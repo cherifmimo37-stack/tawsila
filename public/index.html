@@ -3982,7 +3982,7 @@ async function submitHiddenAdminLogin(event){
 
         sessionStorage.setItem("tawsilaAdminKey", key);
 
-        closeAdminLoginModal();
+                closeAdminLoginModal();
 
         showPage("admin");
 
@@ -4028,11 +4028,11 @@ if(!adminKey){
 
         const data = await response.json();
 
-        if(response.status === 401){
+               if(response.status === 401){
 
             sessionStorage.removeItem("tawsilaAdminKey");
 
-            alert("انتهت جلسة الإدارة. أعد تسجيل الدخول.");
+            openAdminLoginModal();
 
             return;
         }
