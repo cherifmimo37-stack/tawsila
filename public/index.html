@@ -1862,8 +1862,6 @@ footer {
       <img
     src="/logo.svg"
     alt="شعار توصيلة"
-    onclick="handleAdminLogoTap()"
-    style="cursor:pointer;"
 >
       <h1>توصيلة</h1>
       <p>TAWSILA · OUARGLA</p>
@@ -1889,11 +1887,22 @@ footer {
         <span class="tawsila-entry-icon">🚘</span>
         <strong>دخول السائق</strong>
         <small>تابع طلبات الزبائن واستقبل رحلاتك</small>
+      
       </button>
 
     </div>
 
+    <button type="button"
+      class="tawsila-entry-card"
+      onclick="openAdminLoginModal()"
+      style="margin-top:18px; width:100%;">
+      <span class="tawsila-entry-icon">🔐</span>
+      <strong>دخول الإدارة</strong>
+      <small>الدخول إلى لوحة التحكم</small>
+    </button>
+
     <div class="tawsila-home-footer">
+
       توصيلة · خدمتك للتنقل في ورقلة
     </div>
 
