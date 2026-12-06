@@ -4297,7 +4297,7 @@ const response = await fetch("/api/rides",{
 }
 
 
-async async function clearDriverHistory(){
+async function clearDriverHistory(){
     if(!currentDriver || !currentDriver.id) return;
 
     if(!confirm("تنبيه: سيتم حذف جميع الرحلات المكتملة من سجل حسابك نهائياً. لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟")) return;
