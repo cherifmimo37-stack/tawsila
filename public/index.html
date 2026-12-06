@@ -3372,6 +3372,10 @@ function showPage(page){
     }
 
     // لا نسمح لفشل مؤقتات السائق بمنع تبديل الواجهة.
+    if(page !== "customer" && typeof stopCustomerRideStatusUpdates === "function"){
+        stopCustomerRideStatusUpdates();
+    }
+
     if(page !== "driver"){
         try {
             if(typeof stopDriverRidesAutoRefresh === "function") stopDriverRidesAutoRefresh();
@@ -4522,6 +4526,8 @@ async function acceptRide(id){
         alert("⚠️ رقم الرحلة غير صحيح");
         return;
     }
+
+    if(!confirm("هل تريد قبول هذه الرحلة والالتزام بمتابعتها؟")) return;
 
     const token = localStorage.getItem("driverSessionToken");
 
@@ -6151,6 +6157,8 @@ async function setDriverOnline(online){
         alert("⚠️ سجل السائق أولاً");
         return;
     }
+
+    if(online === false && currentDriver.online && !confirm("هل تريد إيقاف الاتصال؟ لن تستقبل طلبات جديدة، لكن الرحلات الجارية لن تُلغى.")) return;
 
     const token =
         localStorage.getItem("driverSessionToken");
