@@ -73,6 +73,35 @@ content="width=device-width, initial-scale=1.0">
   outline-offset: 3px;
 }
 
+.tawsila-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  margin: 0 0 16px;
+  padding: 10px 17px;
+  border: 1px solid #d7e0e9;
+  border-radius: 12px;
+  color: #15334a;
+  background: linear-gradient(135deg,#fff,#f2f6fa);
+  box-shadow: 0 5px 16px rgba(12,36,58,.08);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: .2s ease;
+}
+.tawsila-back-btn:hover {
+  border-color: #d9a52e;
+  color: #8a6418;
+  transform: translateY(-2px);
+}
+.tawsila-back-btn:focus-visible {
+  outline: 2px solid #d9a52e;
+  outline-offset: 3px;
+}
+
 .tawsila-home::before,
 .tawsila-home::after {
   content: "";
@@ -1980,6 +2009,8 @@ footer {
 <!-- ================= CUSTOMER PREMIUM ================= -->
 <section id="customer" class="page">
 
+  <button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
+
   <div class="customer-welcome">
     <div>
       <span class="customer-tag">TAWSILA • OUARGLA</span>
@@ -2167,6 +2198,8 @@ footer {
 <!-- ================= DRIVER ================= -->
 
 <section id="driver" class="page">
+
+  <button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
 
   <div class="driver-shell">
     <div class="driver-topbar">
@@ -2418,6 +2451,8 @@ footer {
 <!-- ================= ADMIN ================= -->
 
 <section id="admin" class="page">
+
+<button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
 
 <div class="hero">
 
@@ -3962,7 +3997,7 @@ function closeAdminLoginModal(){
 }
 
 
-async function submitHiddenAdminLogin(event){
+async async function submitHiddenAdminLogin(event){
 
     event.preventDefault();
 
