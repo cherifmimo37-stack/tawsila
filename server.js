@@ -44,7 +44,8 @@ function validId(value) {
 }
 
 function validCoordinatePair(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        value.lat === null || value.lat === "" || value.lng === null || value.lng === "") return false;
     const lat = Number(value.lat);
     const lng = Number(value.lng);
     return Number.isFinite(lat) && Number.isFinite(lng) &&
