@@ -1,0 +1,45 @@
+name: Tawsila release checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check backend JavaScript syntax
+        run: node --check server.js
+
+      - name: Extract and check application JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc\\s*=)[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1])
+            .filter(source => source.trim());
+          if (!scripts.length) throw new Error('No inline application script found');
+          fs.writeFileSync('/tmp/tawsila-inline.js', scripts.join('\\n'));
+
+          const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+          const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+          if (duplicates.length) throw new Error('Duplicate HTML ids: ' + duplicates.join(', '));
+
+          const functionNames = new Set([...scripts.join('\\n').matchAll(/(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)].map(match => match[1]));
+          const inlineCalls = [...html.matchAll(/\\bonclick=["'][^"']*?([A-Za-z_$][\\w$]*)\\s*\\(/g)].map(match => match[1]);
+          const missing = [...new Set(inlineCalls)].filter(name => !functionNames.has(name));
+          if (missing.length) throw new Error('Missing inline button handlers: ' + missing.join(', '));
+          console.log('HTML ids and inline handlers verified.');
+          NODE
+          node --check /tmp/tawsila-inline.js
