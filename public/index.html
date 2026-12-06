@@ -4494,27 +4494,26 @@ function enterAdminDashboard(){
     const adminPage = document.getElementById("admin");
     if(!adminPage) throw new Error("تعذر العثور على واجهة الإدارة.");
 
-    document.querySelectorAll(".page").forEach(page => {
-        page.classList.remove("active");
-        page.style.setProperty("display", "none", "important");
-    });
-
+    // استعمال دالة التنقل الموحدة حتى لا تبقى كل الصفحات مخفية
+    // إذا وقع خلل أثناء الانتقال من نافذة الدخول إلى لوحة الإدارة.
     adminPage.hidden = false;
     adminPage.removeAttribute("hidden");
-    adminPage.classList.add("active");
-    adminPage.style.setProperty("display", "block", "important");
-    adminPage.style.setProperty("visibility", "visible", "important");
-    adminPage.style.setProperty("opacity", "1", "important");
+
+    if(typeof showPage !== "function"){
+        throw new Error("تعذر تشغيل نظام التنقل داخل التطبيق.");
+    }
+
+    const opened = showPage("admin");
+    if(!opened || !adminPage.classList.contains("active")){
+        throw new Error("تعذر إظهار لوحة الإدارة.");
+    }
+
+    adminPage.style.setProperty("visibility", "visible");
+    adminPage.style.setProperty("opacity", "1");
 
     const status = document.getElementById("adminStatus");
     if(status) status.textContent = "تم تسجيل الدخول، جارٍ تحميل بيانات الإدارة...";
-    const ridesBox = document.getElementById("adminRides");
-    const driversBox = document.getElementById("adminDrivers");
-    if(ridesBox) ridesBox.textContent = "جارٍ تحميل الرحلات...";
-    if(driversBox) driversBox.textContent = "جارٍ تحميل السائقين...";
-
     try { window.scrollTo(0, 0); } catch(error) {}
-    loadAdmin();
     return true;
 }
 
@@ -4559,8 +4558,9 @@ async function submitHiddenAdminLogin(event){
         }
 
         sessionStorage.setItem("tawsilaAdminKey", key);
-        closeAdminLoginModal();
+        // لا نغلق نافذة الدخول إلا بعد التأكد من فتح لوحة الإدارة.
         enterAdminDashboard();
+        closeAdminLoginModal();
         return true;
 
     }catch(err){
