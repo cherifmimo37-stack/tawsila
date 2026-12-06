@@ -3466,8 +3466,6 @@ async function createRide(){
 
     if(customerRideSubmitting) return;
     const orderButton = document.getElementById("customerOrderButton");
-    customerRideSubmitting = true;
-    if(orderButton){ orderButton.disabled = true; orderButton.dataset.originalText = orderButton.textContent; orderButton.textContent = "جارٍ إرسال طلبك..."; }
 
     const customerName =
         document.getElementById("customerName").value.trim();
@@ -3523,10 +3521,11 @@ async function createRide(){
 
     if(!Number.isFinite(price) || price <= 0){
         alert("⚠️ سعر الرحلة غير صحيح");
-        customerRideSubmitting = false;
-        if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
         return;
     }
+
+    customerRideSubmitting = true;
+    if(orderButton){ orderButton.disabled = true; orderButton.dataset.originalText = orderButton.textContent; orderButton.textContent = "جارٍ إرسال طلبك..."; }
 
     if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري: " + price + " دج")){
         customerRideSubmitting = false;
