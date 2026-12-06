@@ -6343,7 +6343,7 @@ function showDriverPanel(){
 
     const driverService = (currentDriver.car || "غير محددة").split(" — ")[0];
     const driverVehicle = (currentDriver.car || "غير محددة").split(" — ").slice(1).join(" — ") || "غير محددة";
-    const subscriptionLabel = isActive ? "اشتراك نشط" : (isPending ? "في انتظار التفعيل" : "يحتاج إلى التجديد");
+    const subscriptionLabel = isActive ? "اشتراك نشط" : (subscriptionStatus === "pending" ? "في انتظار التفعيل" : "يحتاج إلى التجديد");
 
     panel.innerHTML = `
         <div class="driver-profile-hero">
