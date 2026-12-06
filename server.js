@@ -1865,6 +1865,33 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
 // ================= END ADMIN DRIVER SUBSCRIPTION =================
 
 
+// ADMIN CUSTOMER AND DRIVER DELETE
+function requireAdminKey(req,res){
+ const key=process.env.ADMIN_KEY;
+ if(!key){res.status(503).json({success:false,message:"إعداد دخول الإدارة غير مكتمل"});return false;}
+ if(req.get("x-admin-key")!==key){res.status(401).json({success:false,message:"يجب تسجيل الدخول إلى الإدارة"});return false;}
+ return true;
+}
+app.delete("/api/admin/customers/:id",async(req,res)=>{
+ try{if(!requireAdminKey(req,res))return;const id=req.params.id;if(!validId(id))return res.status(400).json({success:false,message:"رقم الزبون غير صحيح"});const r=await pool.query("DELETE FROM customers WHERE id=$1 RETURNING id",[id]);if(!r.rowCount)return res.status(404).json({success:false,message:"سجل الزبون غير موجود"});return res.json({success:true,message:"تم حذف السجل مع الاحتفاظ بالرحلات"});}catch(e){return sendError(res,e);}
+});
+app.delete("/api/admin/drivers/:id",async(req,res)=>{
+ let client;
+ try{
+  if(!requireAdminKey(req,res))return;const id=req.params.id;if(!validId(id))return res.status(400).json({success:false,message:"رقم السائق غير صحيح"});
+  client=await pool.connect();await client.query("BEGIN");
+  const found=await client.query("SELECT id FROM drivers WHERE id=$1 FOR UPDATE",[id]);
+  if(!found.rowCount){await client.query("ROLLBACK");return res.status(404).json({success:false,message:"حساب السائق غير موجود"});}
+  await client.query("DELETE FROM driver_sessions WHERE driver_id=$1",[id]);
+  await client.query("UPDATE rides SET driver_id=NULL WHERE driver_id=$1",[id]);
+  await client.query("DELETE FROM driver_subscription_history WHERE driver_id=$1",[id]);
+  await client.query("DELETE FROM drivers WHERE id=$1",[id]);await client.query("COMMIT");
+  return res.json({success:true,message:"تم حذف الحساب مع الاحتفاظ بالرحلات السابقة"});
+ }catch(e){if(client){try{await client.query("ROLLBACK");}catch(rollback){console.error(rollback);}}return sendError(res,e);}
+ finally{if(client)client.release();}
+});
+// END ADMIN CUSTOMER AND DRIVER DELETE
+
 // ================= ADMIN DATA =================
 
 app.get("/api/admin", async (req, res) => {
