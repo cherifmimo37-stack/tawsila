@@ -5465,42 +5465,49 @@ function initMap(){
         }
     ).addTo(map);
 
-  map.on("click", function(e){
+  map.on("click", async function(e){
 
     const lat = e.latlng.lat;
     const lng = e.latlng.lng;
 
-    destinationLocation = {
-        lat: lat,
-        lng: lng
-    };
+    destinationLocation = { lat, lng };
+    selectedDestinationPlace = null;
 
-    document.getElementById("destination").value =
-    "وجهة محددة على الخريطة (" +
-    lat.toFixed(5) + ", " +
-    lng.toFixed(5) + ")";
+    const destinationInput = document.getElementById("destination");
+    const destinationInfo = document.getElementById("destinationInfo");
+    const selectedLat = lat;
+    const selectedLng = lng;
 
-document.getElementById("destinationInfo").textContent =
-    "🏁 تم اختيار موقع الوجهة بنجاح";
+    destinationInput.value = "⏳ جارٍ تحديد اسم المنطقة...";
+    destinationInfo.textContent = "⏳ جارٍ التعرف على اسم المنطقة المحددة";
 
     if(destinationMarker){
-
-        destinationMarker.setLatLng(
-            [lat, lng]
-        );
-
+        destinationMarker.setLatLng([lat, lng]);
     }else{
-
-        destinationMarker =
-        L.marker([lat, lng])
-        .addTo(map)
-        .bindPopup("🏁 الوجهة");
-
+        destinationMarker = L.marker([lat, lng]).addTo(map);
     }
 
-    destinationMarker.openPopup();
-    
+    destinationMarker.bindPopup("🏁 جارٍ تحديد اسم الوجهة...").openPopup();
     calculateDistance();
+
+    const readablePlace = await getReadableLocationName(lat, lng);
+
+    // لا تستبدل الوجهة إذا اختار الزبون نقطة أخرى أثناء انتظار النتيجة
+    if(
+        !destinationLocation ||
+        destinationLocation.lat !== selectedLat ||
+        destinationLocation.lng !== selectedLng
+    ){
+        return;
+    }
+
+    const placeName = readablePlace || "وجهة محددة على الخريطة";
+    destinationInput.value = placeName;
+    destinationInfo.textContent = "🏁 الوجهة: " + placeName;
+
+    if(destinationMarker){
+        destinationMarker.bindPopup("🏁 " + placeName).openPopup();
+    }
 
 });
 
