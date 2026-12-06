@@ -37,7 +37,7 @@ content="width=device-width, initial-scale=1.0">
   border-radius: 28px;
   background:
     linear-gradient(135deg, rgba(4,17,30,.88), rgba(8,35,55,.78)),
-    url("https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=2400&q=85") center/cover no-repeat,
+    url("/images/tawsila-ouargla-taxi.svg") center/cover no-repeat,
     linear-gradient(135deg,#061525 0%,#102c43 55%,#071827 100%);
   box-shadow: 0 24px 60px rgba(3,16,29,.24);
 }
@@ -1902,6 +1902,105 @@ footer {
   }
 }
 
+
+/* ===== TAWSILA 3D ENTRY & BUTTON POLISH ===== */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+html, body, button, input, select, textarea {
+  font-family: 'Cairo', Tahoma, Arial, sans-serif !important;
+}
+.tawsila-home {
+  min-height: min(760px, calc(100svh - 36px));
+  border: 1px solid rgba(255,255,255,.24);
+  background:
+    linear-gradient(115deg,rgba(4,17,31,.86) 0%,rgba(7,27,46,.58) 52%,rgba(7,27,46,.72) 100%),
+    url("/images/tawsila-ouargla-taxi.svg") center 58%/cover no-repeat,
+    linear-gradient(135deg,#071a30,#123b61);
+  box-shadow: 0 28px 70px rgba(3,16,29,.34), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.tawsila-home-brand { margin-bottom: 24px; }
+.tawsila-home-brand h1 {
+  font-family:'Cairo',Tahoma,sans-serif;
+  font-size:clamp(38px,5vw,54px);
+  letter-spacing:0;
+  text-shadow:0 4px 18px rgba(0,0,0,.35);
+}
+.tawsila-home-title {
+  margin-bottom:30px;
+  font-size:clamp(19px,2.5vw,26px);
+  text-shadow:0 3px 14px rgba(0,0,0,.45);
+}
+.tawsila-entry-cards { max-width:760px; gap:22px; }
+.tawsila-entry-card {
+  min-height:220px;
+  border:1px solid rgba(255,255,255,.32);
+  border-radius:25px;
+  background:linear-gradient(150deg,rgba(26,75,112,.94),rgba(5,24,43,.96));
+  box-shadow:0 15px 0 rgba(2,13,25,.55),0 22px 35px rgba(0,0,0,.34),inset 0 2px 0 rgba(255,255,255,.2);
+  transform:translateY(0);
+}
+.tawsila-entry-card:nth-child(2) {
+  background:linear-gradient(150deg,#ffd85a 0%,#e4a51d 55%,#a96d0d 100%);
+  border-color:rgba(255,244,190,.85);
+  color:#142b42;
+  box-shadow:0 15px 0 #80500b,0 22px 35px rgba(0,0,0,.32),inset 0 2px 0 rgba(255,255,255,.65);
+}
+.tawsila-entry-card:nth-child(2) strong { color:#10283e; }
+.tawsila-entry-card:nth-child(2) small { color:#273b4e; }
+.tawsila-entry-card:hover { transform:translateY(-5px); filter:brightness(1.08); }
+.tawsila-entry-card:active { transform:translateY(7px); box-shadow:0 7px 0 rgba(2,13,25,.55),0 12px 20px rgba(0,0,0,.25); }
+.tawsila-entry-icon {
+  width:72px;height:72px;border-radius:22px;
+  background:linear-gradient(145deg,#fff4c6,#eab12c);
+  box-shadow:0 8px 0 #95650e,0 13px 22px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.8);
+}
+.tawsila-entry-card:nth-child(2) .tawsila-entry-icon {
+  background:linear-gradient(145deg,#173e60,#071a30);
+  color:#ffcf45;
+  box-shadow:0 8px 0 #04101e,0 13px 22px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.2);
+}
+.tawsila-entry-card strong { font-size:22px; }
+.tawsila-entry-card small { font-size:14px; }
+.tawsila-home-footer { color:rgba(255,255,255,.86);font-weight:700;text-shadow:0 2px 8px #000; }
+.tawsila-admin-gear {
+  box-shadow:0 6px 0 #805b14,0 12px 22px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.2);
+}
+.tawsila-back-btn,.btn,button:not(.tawsila-entry-card):not(.tawsila-admin-gear):not(.switch):not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out) {
+  font-family:'Cairo',Tahoma,Arial,sans-serif;
+  font-weight:800;
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+.btn-primary {
+  background:linear-gradient(145deg,#23679a,#0b2a49);
+  box-shadow:0 5px 0 #061a2e,0 10px 18px rgba(7,26,48,.22),inset 0 1px 0 rgba(255,255,255,.24);
+}
+.btn-green {
+  color:#142b42;
+  background:linear-gradient(145deg,#ffe16a,#e9a900);
+  box-shadow:0 5px 0 #966b0a,0 10px 18px rgba(130,91,0,.2),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.btn-red {
+  background:linear-gradient(145deg,#52677c,#1c344b);
+  box-shadow:0 5px 0 #0b1b2a,0 10px 18px rgba(7,26,48,.2),inset 0 1px 0 rgba(255,255,255,.2);
+}
+button:not(.tawsila-entry-card):not(.tawsila-admin-gear):not(.switch):not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out):not(.leaflet-marker-icon):hover,
+.btn:hover,.tawsila-back-btn:hover { transform:translateY(-2px);filter:brightness(1.07); }
+button:not(.tawsila-entry-card):not(.tawsila-admin-gear):not(.switch):not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out):active,
+.btn:active { transform:translateY(2px); }
+button:focus-visible,.btn:focus-visible { outline:3px solid rgba(255,201,40,.7);outline-offset:3px; }
+@media(max-width:600px) {
+ .tawsila-home { min-height:calc(100svh - 20px);padding:34px 14px 24px;background-position:58% center; }
+ .tawsila-home-brand { margin-bottom:18px; }
+ .tawsila-home-title { margin-bottom:20px; }
+ .tawsila-entry-cards { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+ .tawsila-entry-card { min-height:175px;padding:15px 9px;gap:9px;border-radius:18px; }
+ .tawsila-entry-icon { width:53px;height:53px;border-radius:16px;font-size:25px; }
+ .tawsila-entry-card strong { font-size:16px; }
+ .tawsila-entry-card small { font-size:11px;line-height:1.65; }
+}
+@media(max-width:360px) {
+ .tawsila-entry-card small { font-size:10px; }
+}
+
 </style>
 
 </head>
@@ -1928,7 +2027,7 @@ footer {
     </div>
 
     <h2 class="tawsila-home-title">
-      مرحباً بك، اختر طريقة الدخول
+      تنقّل براحة وأمان في ورقلة
     </h2>
 
     <div class="tawsila-entry-cards">
@@ -1938,7 +2037,7 @@ footer {
         onclick="showPage('customer')">
         <span class="tawsila-entry-icon">👤</span>
         <strong>دخول الزبون</strong>
-        <small>اطلب رحلتك وحدد مكان الانطلاق والوجهة بسهولة</small>
+        <small>اطلب سيارة الأجرة وحدد وجهتك في خطوات بسيطة</small>
       </button>
 
       <button type="button"
@@ -1946,7 +2045,7 @@ footer {
         onclick="showPage('driver')">
         <span class="tawsila-entry-icon">🚘</span>
         <strong>دخول السائق</strong>
-        <small>تابع طلبات الزبائن واستقبل رحلاتك</small>
+        <small>استقبل الطلبات ونظّم رحلاتك بكل سهولة</small>
       
       </button>
 
