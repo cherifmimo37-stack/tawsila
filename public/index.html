@@ -4976,6 +4976,7 @@ function loadAdminRides(){
 
     if(!rides.length){
         container.innerHTML = `<div class="empty">${adminRideRecords.length ? "لا توجد نتائج مطابقة للبحث" : "لا توجد رحلات حتى الآن"}</div>`;
+        updateAdminRideSelection();
         return;
     }
 
