@@ -2484,6 +2484,22 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 .admin-action-btn{min-height:42px;padding:9px 13px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:900}
 .admin-action-btn:hover{background:rgba(255,255,255,.17)}
 .admin-logout-btn{border-color:rgba(255,220,220,.35);background:rgba(140,35,42,.22)}
+.admin-logout-modal{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,13,25,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.admin-logout-modal.is-open{display:flex;animation:adminLogoutFade .2s ease}
+.admin-logout-dialog{width:min(100%,410px);padding:25px 22px 20px;border:1px solid rgba(255,201,40,.42);border-radius:23px;background:linear-gradient(155deg,#102d49,#071a30);color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.38);text-align:center;animation:adminLogoutPop .22s ease}
+.admin-logout-icon{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 15px;border:1px solid rgba(255,201,40,.38);border-radius:20px;background:rgba(255,201,40,.12);font-size:30px}
+.admin-logout-dialog h3{margin:0 0 9px;color:#ffd45c;font-size:21px;font-weight:900}
+.admin-logout-dialog p{margin:0;color:#d5e1ec;font-size:14px;line-height:1.9}
+.admin-logout-note{display:block;margin:13px 0 19px;padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.06);color:#f0dca5;font-size:12px;line-height:1.8}
+.admin-logout-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.admin-logout-actions button{min-height:46px;border:0;border-radius:12px;font:inherit;font-size:14px;font-weight:900;cursor:pointer}
+.admin-logout-cancel{background:#e8eef5;color:#17334e}
+.admin-logout-confirm{background:linear-gradient(135deg,#ffd65b,#e5a91d);color:#182b3c;box-shadow:0 6px 16px rgba(229,169,29,.2)}
+.admin-logout-actions button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes adminLogoutFade{from{opacity:0}to{opacity:1}}
+@keyframes adminLogoutPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:420px){.admin-logout-dialog{padding:22px 17px 17px}.admin-logout-dialog h3{font-size:19px}}
+
 .admin-status{margin:12px 0;padding:12px 15px;border:1px solid #dce6ed;border-radius:12px;background:#fff;color:#4d667a;font-size:12px;line-height:1.7}
 .admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
 .admin-stat-card{min-width:0;padding:16px;border:1px solid #e2e9ef;border-radius:16px;background:#fff;box-shadow:0 7px 18px rgba(8,32,54,.04)}
@@ -3155,6 +3171,18 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
       <button type="button" onclick="logoutAdmin()"><span>🚪</span><small>خروج</small></button>
     </nav>
     <button type="button" class="tawsila-back-btn admin-home-btn" onclick="showPage('welcome')">← الرجوع إلى واجهة البداية</button>
+    <div id="adminLogoutModal" class="admin-logout-modal" role="dialog" aria-modal="true" aria-labelledby="adminLogoutTitle" aria-describedby="adminLogoutDescription" onclick="if(event.target===this) closeAdminLogoutModal()">
+      <div class="admin-logout-dialog">
+        <div class="admin-logout-icon" aria-hidden="true">🔐</div>
+        <h3 id="adminLogoutTitle">تأكيد الخروج من الإدارة</h3>
+        <p id="adminLogoutDescription">هل أنت متأكد أنك تريد إنهاء جلسة الإدارة والعودة إلى واجهة البداية؟</p>
+        <span class="admin-logout-note">سيتم إغلاق جلسة الدخول الحالية، ولن تتأثر بيانات الرحلات أو السائقين أو الزبائن.</span>
+        <div class="admin-logout-actions">
+          <button type="button" class="admin-logout-cancel" onclick="closeAdminLogoutModal()">البقاء في اللوحة</button>
+          <button type="button" class="admin-logout-confirm" onclick="confirmAdminLogout()">نعم، تسجيل الخروج</button>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -5134,13 +5162,31 @@ async function adminDeleteDriver(id,name){
 }
 
 function logoutAdmin(){
-    if(!confirm("هل تريد تسجيل الخروج من لوحة الإدارة؟")) return;
+    const modal = document.getElementById("adminLogoutModal");
+    if(!modal) {
+        if(!confirm("هل تريد إنهاء جلسة الإدارة والعودة إلى واجهة البداية؟")) return;
+        confirmAdminLogout();
+        return;
+    }
+    modal.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+    const cancelButton = modal.querySelector(".admin-logout-cancel");
+    if(cancelButton) cancelButton.focus();
+}
+
+function closeAdminLogoutModal(){
+    const modal = document.getElementById("adminLogoutModal");
+    if(modal) modal.classList.remove("is-open");
+    document.body.style.overflow = "";
+}
+
+function confirmAdminLogout(){
+    closeAdminLogoutModal();
     sessionStorage.removeItem("tawsilaAdminKey");
     adminRideRecords = [];
     adminDriverRecords = [];
     adminCustomerRecords = [];
     showPage("welcome");
-    alert("تم تسجيل الخروج من الإدارة بأمان.");
 }
 
 async function adminShowSubscriptionHistory(driverId, driverName){
