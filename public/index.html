@@ -2535,6 +2535,18 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 .admin-member-card .member-status{display:inline-flex;padding:5px 9px;border-radius:20px;background:#eaf7ef;color:#237348;font-size:11px;font-weight:900}
 .admin-history-box{margin-top:12px;padding:13px;border:1px solid #e6eaf0;border-radius:13px;background:#f8fafc}
 @media(max-width:520px){.admin-driver-actions{flex-direction:column}.admin-driver-actions button{width:100%}}
+
+/* ADMIN MOBILE-APP BOTTOM TAB NAVIGATION */
+#admin.admin-page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#admin .admin-shell{padding-bottom:22px}
+#admin .admin-panel.admin-tab-hidden{display:none!important}
+#admin .admin-bottom-nav{position:fixed;z-index:9999;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100% - 22px));display:flex;align-items:stretch;justify-content:space-around;gap:4px;padding:8px 7px;border:1px solid #dce5ec;border-radius:18px;background:rgba(255,255,255,.97);box-shadow:0 9px 30px rgba(7,27,48,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#admin .admin-bottom-nav button{flex:1;min-width:0;min-height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;background:transparent;color:#63788a;font-family:inherit;font-weight:800;cursor:pointer}
+#admin .admin-bottom-nav button span{font-size:20px;line-height:1.15}
+#admin .admin-bottom-nav button small{font-size:10px;white-space:nowrap}
+#admin .admin-bottom-nav button.active{background:linear-gradient(145deg,#fff4d4,#f5e1a8);color:#785b1b;box-shadow:inset 0 0 0 1px rgba(193,151,57,.18)}
+#admin .admin-home-btn{margin-bottom:15px}
+@media(min-width:760px){#admin .admin-bottom-nav{bottom:14px}#admin.admin-page{padding-bottom:100px}}
 </style>
 
 </head>
@@ -3114,27 +3126,34 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
       <div class="admin-stat-card"><span>⏳ بانتظار سائق</span><strong id="pendingCount">0</strong><small>طلبات تحتاج متابعة</small></div>
       <div class="admin-stat-card"><span>🏁 المكتملة</span><strong id="completedCount">0</strong><small>رحلات منتهية</small></div>
     </div>
-    <section class="admin-panel">
+    <section id="adminRidesPanel" class="admin-panel">
       <div class="admin-panel-heading"><div><span>RIDE OPERATIONS</span><h2>🚕 إدارة الرحلات</h2><p>مراجعة الطلبات وحالاتها وتفاصيلها</p></div><span class="admin-panel-icon">🧭</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminRidesSearch" type="search" placeholder="ابحث برقم الرحلة أو اسم الزبون أو الهاتف أو الوجهة..." oninput="loadAdminRides()"></label>
       <select id="adminRideStatusFilter" class="admin-filter-select" aria-label="تصفية الرحلات حسب الحالة" onchange="loadAdminRides()"><option value="">كل حالات الرحلات</option><option value="pending">بانتظار سائق</option><option value="accepted">مقبولة</option><option value="started">قيد التنفيذ</option><option value="completed">مكتملة</option></select>
       <div id="adminRides"><div class="empty">جاري تحميل البيانات...</div></div>
     </section>
-    <section class="admin-panel">
+    <section id="adminDriversPanel" class="admin-panel">
       <div class="admin-panel-heading"><div><span>DRIVER ACCOUNTS</span><h2>🚗 حسابات السائقين</h2><p>السائقون غير المشتركين أو الذين انتهت مدة اشتراكهم</p></div><span class="admin-panel-icon">🧾</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminDriversSearch" type="search" placeholder="ابحث باسم السائق أو الهاتف أو المركبة..." oninput="loadAdminDrivers()"></label>
       <div id="adminDrivers"><div class="empty">لا يوجد سائقون</div></div>
     </section>
-    <section class="admin-panel admin-subscribed-panel">
+    <section id="adminSubscribedDriversPanel" class="admin-panel admin-subscribed-panel">
       <div class="admin-panel-heading"><div><span>ACTIVE MEMBERSHIPS</span><h2>⭐ السائقون المشتركون</h2><p>إدارة الاشتراكات النشطة والتجديد وسجل العمليات</p></div><span class="admin-panel-icon">🛡️</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminSubscribedDriversSearch" type="search" placeholder="ابحث في السائقين المشتركين..." oninput="loadAdminSubscribedDrivers()"></label>
       <div id="adminSubscribedDrivers"><div class="empty">جاري تحميل السائقين المشتركين...</div></div>
     </section>
-    <section class="admin-panel">
+    <section id="adminCustomersPanel" class="admin-panel">
       <div class="admin-panel-heading"><div><span>CUSTOMER DIRECTORY</span><h2>👥 سجل الزبائن</h2><p>قسم مستقل لبيانات الزبائن مع إمكانية حذف السجل عند الحاجة</p></div><span class="admin-panel-icon">📇</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminCustomersSearch" type="search" placeholder="ابحث باسم الزبون أو رقم الهاتف..." oninput="loadAdminCustomers()"></label>
       <div id="adminCustomers"><div class="empty">جاري تحميل بيانات الزبائن...</div></div>
     </section>
+    <nav id="adminBottomNav" class="admin-bottom-nav" aria-label="التنقل في لوحة الإدارة">
+      <button type="button" class="active" data-admin-tab="adminRidesPanel" onclick="showAdminSection('adminRidesPanel')"><span>🚕</span><small>الرحلات</small></button>
+      <button type="button" data-admin-tab="adminDriversPanel" onclick="showAdminSection('adminDriversPanel')"><span>🚗</span><small>السائقون</small></button>
+      <button type="button" data-admin-tab="adminSubscribedDriversPanel" onclick="showAdminSection('adminSubscribedDriversPanel')"><span>⭐</span><small>المشتركون</small></button>
+      <button type="button" data-admin-tab="adminCustomersPanel" onclick="showAdminSection('adminCustomersPanel')"><span>👥</span><small>الزبائن</small></button>
+      <button type="button" onclick="logoutAdmin()"><span>🚪</span><small>خروج</small></button>
+    </nav>
     <button type="button" class="tawsila-back-btn admin-home-btn" onclick="showPage('welcome')">← الرجوع إلى واجهة البداية</button>
   </div>
 </section>
@@ -4798,6 +4817,20 @@ async function submitHiddenAdminLogin(event){
 // ===== END HIDDEN ADMIN LOGIN =====
 
 
+
+function showAdminSection(sectionId){
+    const ids=["adminRidesPanel","adminDriversPanel","adminSubscribedDriversPanel","adminCustomersPanel"];
+    if(!ids.includes(sectionId)) return;
+    ids.forEach(id=>{
+        const panel=document.getElementById(id);
+        if(panel) panel.classList.toggle("admin-tab-hidden",id!==sectionId);
+    });
+    document.querySelectorAll("#adminBottomNav [data-admin-tab]").forEach(button=>{
+        button.classList.toggle("active",button.getAttribute("data-admin-tab")===sectionId);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
 async function loadAdmin(){
     const adminPage = document.getElementById("admin");
     const ridesBox = document.getElementById("adminRides");
@@ -4866,6 +4899,7 @@ async function loadAdmin(){
         loadAdminDrivers();
         loadAdminSubscribedDrivers();
         loadAdminCustomers();
+        showAdminSection("adminRidesPanel");
         if(statusBox) statusBox.textContent = "تم تحميل لوحة الإدارة بنجاح.";
         return true;
 
