@@ -1890,6 +1890,30 @@ app.delete("/api/admin/drivers/:id",async(req,res)=>{
  }catch(e){if(client){try{await client.query("ROLLBACK");}catch(rollback){console.error(rollback);}}return sendError(res,e);}
  finally{if(client)client.release();}
 });
+app.delete("/api/admin/rides/:id",async(req,res)=>{
+  try{
+    if(!requireAdminKey(req,res))return;
+    const id=req.params.id;
+    if(!validId(id))return res.status(400).json({success:false,message:"رقم الرحلة غير صحيح"});
+    const result=await pool.query("DELETE FROM rides WHERE id=$1 RETURNING id",[id]);
+    if(!result.rowCount)return res.status(404).json({success:false,message:"الرحلة غير موجودة"});
+    return res.json({success:true,message:"تم حذف الرحلة",deletedCount:result.rowCount});
+  }catch(error){return sendError(res,error);}
+});
+
+app.delete("/api/admin/rides",async(req,res)=>{
+  try{
+    if(!requireAdminKey(req,res))return;
+    const rawIds=req.body&&req.body.ids;
+    if(!Array.isArray(rawIds)||rawIds.length===0||rawIds.length>500||rawIds.some(id=>!validId(String(id)))){
+      return res.status(400).json({success:false,message:"قائمة الرحلات المحددة غير صحيحة"});
+    }
+    const ids=[...new Set(rawIds.map(id=>String(id)))];
+    const result=await pool.query("DELETE FROM rides WHERE id=ANY($1::bigint[]) RETURNING id",[ids]);
+    return res.json({success:true,message:"تم حذف الرحلات المحددة",deletedCount:result.rowCount});
+  }catch(error){return sendError(res,error);}
+});
+
 // END ADMIN CUSTOMER AND DRIVER DELETE
 
 // ================= ADMIN DATA =================
