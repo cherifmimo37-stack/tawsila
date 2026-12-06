@@ -43,6 +43,11 @@ function validId(value) {
     return /^\d{1,16}$/.test(String(value || ""));
 }
 
+// معرفات فريدة عملياً حتى عند استقبال طلبات متزامنة في نفس اللحظة.
+function generateRecordId() {
+    return Date.now() * 1000 + crypto.randomInt(0, 1000000);
+}
+
 function validCoordinatePair(value) {
     if (!value || typeof value !== "object" || Array.isArray(value) ||
         value.lat === null || value.lat === "" || value.lng === null || value.lng === "") return false;
@@ -534,7 +539,7 @@ app.post("/api/customer", async (req, res) => {
              ON CONFLICT (phone)
              DO UPDATE SET name = EXCLUDED.name
              RETURNING *`,
-            [Date.now(), name, phone]
+            [generateRecordId(), name, phone]
         );
 
         const row = result.rows[0];
@@ -611,10 +616,10 @@ app.post("/api/rides", async (req, res) => {
              VALUES ($1, $2, $3)
              ON CONFLICT (phone)
              DO UPDATE SET name = EXCLUDED.name`,
-            [Date.now(), customerNameClean, customerPhoneClean]
+            [generateRecordId(), customerNameClean, customerPhoneClean]
         );
 
-        const id = Date.now();
+        const id = generateRecordId();
         const trackingToken = crypto.randomBytes(32).toString("hex");
         const trackingTokenHash = hashSessionToken(trackingToken);
 
@@ -853,7 +858,7 @@ app.post("/api/driver", async (req, res) => {
  RETURNING *`,
 
             [
-                Date.now(),
+                generateRecordId(),
                 name,
                 phone,
                 car,
