@@ -2134,6 +2134,41 @@ body:has(#welcome.active) > .container {
   #welcome .tawsila-entry-card { min-height: 122px; }
 }
 
+
+/* ===== CENTERED GLASS ENTRY CARDS ===== */
+#welcome .tawsila-home {
+  justify-content: center;
+}
+#welcome .tawsila-entry-cards {
+  margin-top: clamp(12px, 2vh, 22px);
+  margin-bottom: clamp(12px, 2vh, 22px);
+}
+#welcome .tawsila-entry-card,
+#welcome .tawsila-entry-card:nth-child(2) {
+  color: #fff;
+  background: rgba(7, 25, 43, .34);
+  border: 1px solid rgba(255, 218, 125, .58);
+  box-shadow: 0 12px 30px rgba(0,0,0,.20),
+              inset 0 1px 0 rgba(255,255,255,.24);
+  backdrop-filter: blur(13px) saturate(125%);
+  -webkit-backdrop-filter: blur(13px) saturate(125%);
+}
+#welcome .tawsila-entry-card strong,
+#welcome .tawsila-entry-card:nth-child(2) strong {
+  color: #ffda70;
+}
+#welcome .tawsila-entry-card small,
+#welcome .tawsila-entry-card:nth-child(2) small {
+  color: rgba(255,255,255,.92);
+}
+#welcome .tawsila-entry-card:hover {
+  background: rgba(12, 43, 68, .52);
+  border-color: rgba(255, 222, 145, .9);
+}
+#welcome .tawsila-home-footer {
+  margin-top: clamp(12px, 2vh, 24px);
+}
+
 </style>
 
 </head>
