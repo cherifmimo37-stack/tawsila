@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102b49"/><stop offset=".58" stop-color="#d28a4c"/><stop offset="1" stop-color="#f2c27c"/></linearGradient>
+ <linearGradient id="road" x2="0" y2="1"><stop stop-color="#37495a"/><stop offset="1" stop-color="#101c2b"/></linearGradient>
+ <linearGradient id="car" x2="0" y2="1"><stop stop-color="#fff5c9"/><stop offset=".5" stop-color="#e8b52d"/><stop offset="1" stop-color="#a66b12"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#9ed4e7"/><stop offset="1" stop-color="#244e69"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="20"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<circle cx="1230" cy="205" r="100" fill="#ffd991" opacity=".55"/>
+<path d="M0 470 Q280 390 530 470 T1050 450 T1600 440 V650 H0Z" fill="#b97846" opacity=".55"/>
+<g fill="#172e3e" opacity=".8">
+ <path d="M0 510V370h100v-70h90v210zM220 510V350h120v-60h80v220zM450 510V400h100v-90h75v200zM1260 510V350h100v-60h80v220zM1460 510V390h140v120z"/>
+ <path d="M270 360h22v35h-22zm160 40h20v35h-20zm-370-5h20v35H60zm1010 5h22v35h-22zm170-25h20v35h-20z" fill="#e9b56e"/>
+</g>
+<g fill="#102c34">
+ <path d="M90 560q-8-110 30-180q-50 35-70 5q60-12 90-80q-8 60 45 80q-35 30-73-5q35 75 30 180z"/>
+ <path d="M1360 560q-8-120 35-200q-55 35-82 0q65-15 98-90q-5 65 52 90q-42 32-82 0q35 80 30 200z"/>
+</g>
+<path d="M0 625 Q800 570 1600 625V900H0Z" fill="url(#road)"/>
+<path d="M0 740 Q800 685 1600 740" fill="none" stroke="#e7c98d" stroke-width="5" opacity=".35"/>
+<ellipse cx="810" cy="735" rx="470" ry="70" fill="#07111d" opacity=".55" filter="url(#shadow)"/>
+<!-- taxi -->
+<g transform="translate(290 360)">
+ <path d="M165 245L225 130Q250 85 315 75L650 75Q705 80 745 140L830 245Q865 265 870 315L860 390H95L85 315Q90 270 165 245Z" fill="url(#car)" stroke="#fff0bd" stroke-width="9"/>
+ <path d="M260 145Q280 112 322 108H640Q675 112 705 151L755 235H210Z" fill="url(#glass)" stroke="#fff0c2" stroke-width="9"/>
+ <path d="M480 112V235" stroke="#fff0c2" stroke-width="9"/>
+ <path d="M185 258H770" stroke="#704c22" stroke-width="8" opacity=".55"/>
+ <rect x="430" y="43" width="150" height="42" rx="10" fill="#f7d45e" stroke="#fff1b2" stroke-width="6"/>
+ <text x="505" y="72" text-anchor="middle" font-family="Arial,sans-serif" font-size="23" font-weight="900" fill="#142c43">TAXI</text>
+ <rect x="90" y="285" width="95" height="44" rx="16" fill="#fff5d4"/>
+ <rect x="770" y="285" width="90" height="44" rx="16" fill="#fff5d4"/>
+ <path d="M105 345H850" stroke="#fff2c5" stroke-width="12" opacity=".8"/>
+ <circle cx="250" cy="390" r="74" fill="#101c2a" stroke="#8e9aa4" stroke-width="15"/>
+ <circle cx="250" cy="390" r="32" fill="#d7e1e5"/>
+ <circle cx="700" cy="390" r="74" fill="#101c2a" stroke="#8e9aa4" stroke-width="15"/>
+ <circle cx="700" cy="390" r="32" fill="#d7e1e5"/>
+ <path d="M365 300h250" stroke="#fff6d7" stroke-width="8" opacity=".65"/>
+</g>
+<rect width="1600" height="900" fill="#06182a" opacity=".28"/>
+</svg>
