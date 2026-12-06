@@ -2006,6 +2006,134 @@ button:focus-visible,.btn:focus-visible { outline:3px solid rgba(255,201,40,.7);
  .tawsila-entry-card small { font-size:10px; }
 }
 
+
+/* ===== FULL-SCREEN RESPONSIVE WELCOME — AUTO OUARGLA ===== */
+body:has(#welcome.active) {
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: hidden;
+}
+body:has(#welcome.active) > .container {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  padding: 0;
+}
+#welcome.page {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 0;
+}
+#welcome .tawsila-home {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  height: auto;
+  margin: 0;
+  padding: clamp(22px, 5vh, 58px) clamp(14px, 4vw, 42px) 26px;
+  border: 0;
+  border-radius: 0;
+  justify-content: flex-start;
+  background:
+    linear-gradient(180deg,rgba(3,15,28,.48) 0%,rgba(4,18,32,.40) 38%,rgba(3,15,28,.78) 100%),
+    url("/images/ouargla-taxi-night.jpg.png") center center / cover no-repeat,
+    linear-gradient(135deg,#071a30,#123b61);
+}
+#welcome .tawsila-home-brand {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin: 0 auto clamp(14px, 2.5vh, 25px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#welcome .tawsila-home-brand img {
+  width: clamp(76px, 12vh, 112px);
+  height: clamp(76px, 12vh, 112px);
+  padding: 8px;
+  margin: 0 auto 8px;
+  object-fit: contain;
+}
+#welcome .tawsila-home-brand h1 {
+  margin: 0;
+  color: #ffd45a;
+  font-family: Arial, Tahoma, sans-serif !important;
+  font-size: clamp(34px, 5.5vw, 52px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 2px;
+  direction: ltr;
+  text-shadow: 0 4px 18px rgba(0,0,0,.55),0 0 24px rgba(255,201,40,.18);
+}
+#welcome .tawsila-home-brand p {
+  margin: 8px 0 0;
+  padding: 6px 15px;
+  border: 1px solid rgba(255,215,110,.48);
+  border-radius: 30px;
+  background: rgba(5,20,35,.48);
+  color: #fff;
+  font-size: clamp(10px, 1.8vw, 13px);
+  font-weight: 800;
+  letter-spacing: 3px;
+  direction: ltr;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#welcome .tawsila-home-title {
+  margin: 0 0 clamp(18px, 4vh, 34px);
+  font-size: clamp(18px, 3vw, 26px);
+  line-height: 1.7;
+  text-shadow: 0 3px 14px rgba(0,0,0,.7);
+}
+#welcome .tawsila-entry-cards {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  gap: clamp(12px, 2.2vw, 22px);
+}
+#welcome .tawsila-home-footer {
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 12px;
+  letter-spacing: .5px;
+}
+#welcome .tawsila-admin-gear {
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+}
+@media (max-width: 600px) {
+  #welcome .tawsila-home {
+    padding: max(20px, env(safe-area-inset-top)) 13px max(20px, env(safe-area-inset-bottom));
+    background-position: 58% center;
+  }
+  #welcome .tawsila-home-brand { margin-bottom: 12px; }
+  #welcome .tawsila-home-brand img {
+    width: clamp(70px, 10vh, 92px);
+    height: clamp(70px, 10vh, 92px);
+  }
+  #welcome .tawsila-home-title { margin-bottom: 18px; }
+  #welcome .tawsila-entry-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #welcome .tawsila-entry-card {
+    min-height: clamp(142px, 22vh, 180px);
+    padding: 13px 8px;
+  }
+}
+@media (max-width: 360px) {
+  #welcome .tawsila-home { padding-left: 10px; padding-right: 10px; }
+  #welcome .tawsila-entry-cards { gap: 8px; }
+  #welcome .tawsila-entry-card { min-height: 138px; }
+}
+@media (max-height: 650px) and (max-width: 900px) {
+  #welcome .tawsila-home { padding-top: 12px; }
+  #welcome .tawsila-home-brand { margin-bottom: 8px; }
+  #welcome .tawsila-home-brand img { width: 62px; height: 62px; margin-bottom: 4px; }
+  #welcome .tawsila-home-title { margin-bottom: 10px; }
+  #welcome .tawsila-entry-card { min-height: 122px; }
+}
+
 </style>
 
 </head>
@@ -2027,12 +2155,12 @@ button:focus-visible,.btn:focus-visible { outline:3px solid rgba(255,201,40,.7);
     src="/logo.svg"
     alt="شعار توصيلة"
 >
-      <h1>توصيلة</h1>
-      <p>TAWSILA · OUARGLA</p>
+      <h1 dir="ltr">AOUTO</h1>
+      <p dir="ltr">AUTO OUARGLA</p>
     </div>
 
     <h2 class="tawsila-home-title">
-      تنقّل براحة وأمان في ورقلة
+      تنقّل براحة وأمان
     </h2>
 
     <div class="tawsila-entry-cards">
@@ -2064,7 +2192,7 @@ button:focus-visible,.btn:focus-visible { outline:3px solid rgba(255,201,40,.7);
 
     <div class="tawsila-home-footer">
 
-      توصيلة · خدمتك للتنقل في ورقلة
+      AUTO OUARGLA · تنقّلك يبدأ براحة وأمان
     </div>
 
   </div>
