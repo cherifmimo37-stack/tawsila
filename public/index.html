@@ -36,10 +36,41 @@ content="width=device-width, initial-scale=1.0">
   border: 1px solid rgba(255,255,255,.16);
   border-radius: 28px;
   background:
-    radial-gradient(ellipse at 15% 15%, rgba(32,112,153,.42), transparent 38%),
-    radial-gradient(ellipse at 90% 85%, rgba(240,180,45,.20), transparent 35%),
+    linear-gradient(135deg, rgba(4,17,30,.88), rgba(8,35,55,.78)),
+    url("https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=2400&q=85") center/cover no-repeat,
     linear-gradient(135deg,#061525 0%,#102c43 55%,#071827 100%);
   box-shadow: 0 24px 60px rgba(3,16,29,.24);
+}
+
+.tawsila-admin-gear {
+  position: absolute;
+  top: 17px;
+  left: 17px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(245,195,79,.55);
+  border-radius: 14px;
+  color: #f5c34f;
+  background: rgba(5,20,34,.62);
+  box-shadow: 0 8px 22px rgba(0,0,0,.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 23px;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease, border-color .2s ease;
+}
+.tawsila-admin-gear:hover {
+  transform: rotate(35deg);
+  background: rgba(245,195,79,.16);
+  border-color: #f5c34f;
+}
+.tawsila-admin-gear:focus-visible {
+  outline: 2px solid #f5c34f;
+  outline-offset: 3px;
 }
 
 .tawsila-home::before,
@@ -1893,13 +1924,10 @@ footer {
     </div>
 
     <button type="button"
-      class="tawsila-entry-card"
+      class="tawsila-admin-gear"
       onclick="openAdminLoginModal()"
-      style="margin-top:18px; width:100%;">
-      <span class="tawsila-entry-icon">🔐</span>
-      <strong>دخول الإدارة</strong>
-      <small>الدخول إلى لوحة التحكم</small>
-    </button>
+      aria-label="دخول الإدارة"
+      title="دخول الإدارة">⚙</button>
 
     <div class="tawsila-home-footer">
 
