@@ -2792,37 +2792,57 @@ function showPage(page){
     const targetPage = document.getElementById(page);
     if(!targetPage){
         console.error("Unknown page:", page);
-        return;
+        return false;
     }
 
+    // لا نسمح لفشل مؤقتات السائق بمنع تبديل الواجهة.
     if(page !== "driver"){
-        stopDriverRidesAutoRefresh();
-        stopDriverSubscriptionAutoRefresh();
+        try {
+            if(typeof stopDriverRidesAutoRefresh === "function") stopDriverRidesAutoRefresh();
+            if(typeof stopDriverSubscriptionAutoRefresh === "function") stopDriverSubscriptionAutoRefresh();
+        } catch(navError) {
+            console.error("Page navigation cleanup:", navError);
+        }
     }
 
-    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(p => {
+        p.classList.remove("active");
+        p.style.display = "none";
+    });
     targetPage.classList.add("active");
+    targetPage.style.display = "block";
 
     if(page === "customer"){
         setTimeout(() => {
-            if(typeof initMap === "function") initMap();
-            if(typeof initDestinationSearch === "function") initDestinationSearch();
-            if(map && typeof map.invalidateSize === "function") map.invalidateSize();
+            try {
+                if(typeof initMap === "function") initMap();
+                if(typeof initDestinationSearch === "function") initDestinationSearch();
+                if(typeof map !== "undefined" && map && typeof map.invalidateSize === "function") map.invalidateSize();
+            } catch(mapError) { console.error("Customer map init:", mapError); }
         }, 250);
     }
 
     if(page === "driver"){
-        if(!currentDriver) restoreDriverSession();
-        else loadDriverRides();
+        try {
+            if(!currentDriver) restoreDriverSession();
+            else loadDriverRides();
+        } catch(driverError) { console.error("Driver page init:", driverError); }
     }
 
     if(page === "admin"){
         const ridesBox = document.getElementById("adminRides");
+        const driversBox = document.getElementById("adminDrivers");
         if(ridesBox) ridesBox.innerHTML = '<div class="empty">جارٍ تحميل لوحة الإدارة...</div>';
-        loadAdmin();
+        if(driversBox) driversBox.innerHTML = '<div class="empty">جارٍ تحميل بيانات السائقين...</div>';
+        if(typeof loadAdmin === "function") {
+            loadAdmin();
+        } else {
+            if(ridesBox) ridesBox.innerHTML = '<div class="empty" role="alert">تعذر تشغيل لوحة الإدارة. أعد تحميل الصفحة.</div>';
+        }
     }
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    try { window.scrollTo(0, 0); } catch(scrollError) {}
+    return true;
 }
 // ================= PRICE =================
 
@@ -4058,69 +4078,71 @@ async function submitHiddenAdminLogin(event){
 
 
 async function loadAdmin(){
+    const adminPage = document.getElementById("admin");
+    const ridesBox = document.getElementById("adminRides");
+    const driversBox = document.getElementById("adminDrivers");
+    const showAdminError = (message) => {
+        if(ridesBox) ridesBox.innerHTML = '<div class="empty" role="alert">' + message + '</div>';
+        if(driversBox) driversBox.innerHTML = '<div class="empty">تعذر تحميل بيانات السائقين.</div>';
+    };
+
+    // تأكيد إظهار لوحة الإدارة حتى عند تعذر تحميل البيانات.
+    if(adminPage) {
+        adminPage.classList.add("active");
+        adminPage.style.display = "block";
+    }
 
     try{
-
         const adminKey = sessionStorage.getItem("tawsilaAdminKey");
-
-if(!adminKey){
-    openAdminLoginModal();
-    return;
-}
-
-        const response = await fetch("/api/admin",{
-
-    cache: "no-store",
-
-    headers:{
-        "x-admin-key":adminKey
-    }
-
-});
-
-        const data = await response.json();
-
-               if(response.status === 401){
-
-            sessionStorage.removeItem("tawsilaAdminKey");
-
+        if(!adminKey){
+            showAdminError("انتهت جلسة الإدارة. ارجع وسجّل الدخول من جديد.");
             openAdminLoginModal();
-
-            return;
+            return false;
         }
 
-        if(!response.ok || !data.success){
+        const response = await fetch("/api/admin", {
+            method: "GET",
+            cache: "no-store",
+            headers: { "Accept": "application/json", "x-admin-key": adminKey }
+        });
 
-            alert(data.message || "تعذر تحميل بيانات الإدارة");
-
-            return;
+        const raw = await response.text();
+        let data;
+        try { data = JSON.parse(raw); }
+        catch(parseError) {
+            throw new Error("الخادم لم يُرجع بيانات الإدارة بصيغة صحيحة (HTTP " + response.status + ").");
         }
 
-        document.getElementById("customersCount").textContent =
-            data.statistics.customers;
+        if(response.status === 401){
+            sessionStorage.removeItem("tawsilaAdminKey");
+            showAdminError("انتهت صلاحية الدخول. أعد تسجيل الدخول.");
+            openAdminLoginModal();
+            return false;
+        }
 
-        document.getElementById("driversCount").textContent =
-            data.statistics.drivers;
+        if(!response.ok || !data || !data.success){
+            throw new Error((data && data.message) || "تعذر تحميل بيانات الإدارة (HTTP " + response.status + ").");
+        }
 
-        document.getElementById("ridesCount").textContent =
-            data.statistics.rides;
+        const stats = data.statistics || {};
+        const setCount = (id, value) => {
+            const node = document.getElementById(id);
+            if(node) node.textContent = Number(value || 0).toLocaleString("ar-DZ");
+        };
+        setCount("customersCount", stats.customers);
+        setCount("driversCount", stats.drivers);
+        setCount("ridesCount", stats.rides);
+        setCount("completedCount", stats.completed);
 
-        document.getElementById("completedCount").textContent =
-            data.statistics.completed;
-
-        loadAdminRides(data.rides);
-
-        loadAdminDrivers(data.drivers);
+        if(typeof loadAdminRides === "function") loadAdminRides(Array.isArray(data.rides) ? data.rides : []);
+        if(typeof loadAdminDrivers === "function") loadAdminDrivers(Array.isArray(data.drivers) ? data.drivers : []);
+        return true;
 
     }catch(error){
-        console.error("Admin error:", error);
-        const message = "تعذر فتح لوحة الإدارة. تحقق من اتصال الخادم ثم أعد المحاولة.";
-        const ridesBox = document.getElementById("adminRides");
-        const driversBox = document.getElementById("adminDrivers");
-        if(ridesBox) ridesBox.innerHTML = '<div class="empty" role="alert">' + message + '</div>';
-        if(driversBox) driversBox.innerHTML = '<div class="empty">لم يتم تحميل بيانات السائقين.</div>';
+        console.error("Admin dashboard load error:", error);
+        showAdminError(error && error.message ? error.message : "تعذر فتح لوحة الإدارة. حاول مجدداً.");
+        return false;
     }
-
 }
 
 
