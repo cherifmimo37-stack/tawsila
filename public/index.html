@@ -2499,6 +2499,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 .admin-search{display:flex;align-items:center;gap:9px;margin:0 0 14px;padding:0 13px;border:1px solid #dce5ec;border-radius:12px;background:#f9fbfc;color:#7b8b99}
 .admin-search>span{font-size:21px}
 .admin-search input{width:100%;min-height:46px;border:0;outline:0;background:transparent;color:#193a54;font-size:13px}
+.admin-filter-select{width:100%;min-height:44px;margin:-5px 0 14px;padding:9px 12px;border:1px solid #dce5ec;border-radius:11px;background:#f9fbfc;color:#29465f;font-weight:800}
 .admin-panel .ride{margin:10px 0;padding:15px;border:1px solid #e3eaf0;border-radius:15px;background:#fff;box-shadow:0 6px 16px rgba(8,32,54,.035)}
 .admin-panel .ride>strong{display:block;margin-bottom:8px;color:#143a57;font-size:14px;font-weight:900}
 .admin-panel .ride-row{padding:5px 0;color:#526b7f;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
@@ -3097,11 +3098,13 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
       <div class="admin-stat-card"><span>👤 الزبائن</span><strong id="customersCount">0</strong><small>إجمالي المسجلين</small></div>
       <div class="admin-stat-card"><span>🚗 السائقون</span><strong id="driversCount">0</strong><small>كل حسابات السائقين</small></div>
       <div class="admin-stat-card"><span>🚕 الرحلات</span><strong id="ridesCount">0</strong><small>إجمالي الطلبات</small></div>
+      <div class="admin-stat-card"><span>⏳ بانتظار سائق</span><strong id="pendingCount">0</strong><small>طلبات تحتاج متابعة</small></div>
       <div class="admin-stat-card"><span>🏁 المكتملة</span><strong id="completedCount">0</strong><small>رحلات منتهية</small></div>
     </div>
     <section class="admin-panel">
       <div class="admin-panel-heading"><div><span>RIDE OPERATIONS</span><h2>🚕 إدارة الرحلات</h2><p>مراجعة الطلبات وحالاتها وتفاصيلها</p></div><span class="admin-panel-icon">🧭</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminRidesSearch" type="search" placeholder="ابحث برقم الرحلة أو اسم الزبون أو الهاتف أو الوجهة..." oninput="loadAdminRides()"></label>
+      <select id="adminRideStatusFilter" class="admin-filter-select" aria-label="تصفية الرحلات حسب الحالة" onchange="loadAdminRides()"><option value="">كل حالات الرحلات</option><option value="pending">بانتظار سائق</option><option value="accepted">مقبولة</option><option value="started">قيد التنفيذ</option><option value="completed">مكتملة</option></select>
       <div id="adminRides"><div class="empty">جاري تحميل البيانات...</div></div>
     </section>
     <section class="admin-panel">
@@ -4832,6 +4835,7 @@ async function loadAdmin(){
         setCount("customersCount", stats.customers);
         setCount("driversCount", stats.drivers);
         setCount("ridesCount", stats.rides);
+        setCount("pendingCount", stats.pending);
         setCount("completedCount", stats.completed);
 
         adminRideRecords = Array.isArray(data.rides) ? data.rides : [];
@@ -4858,7 +4862,11 @@ function loadAdminRides(){
     const container = document.getElementById("adminRides");
     if(!container) return;
     const query = (document.getElementById("adminRidesSearch")?.value || "").trim().toLowerCase();
-    const rides = adminRideRecords.filter(ride => [ride.id,ride.customerName,ride.customerPhone,ride.pickup,ride.destination,ride.status].join(" ").toLowerCase().includes(query));
+    const statusFilter = document.getElementById("adminRideStatusFilter")?.value || "";
+    const rides = adminRideRecords.filter(ride =>
+        (!statusFilter || ride.status === statusFilter) &&
+        [ride.id,ride.customerName,ride.customerPhone,ride.pickup,ride.destination,ride.status].join(" ").toLowerCase().includes(query)
+    );
 
     if(!rides.length){
         container.innerHTML = `<div class="empty">${adminRideRecords.length ? "لا توجد نتائج مطابقة للبحث" : "لا توجد رحلات حتى الآن"}</div>`;
@@ -4872,7 +4880,8 @@ function loadAdminRides(){
             <strong>🚕 رحلة #${Number(ride.id)}</strong>
 
             <div class="ride-row">👤 ${escapeHTML(ride.customerName)}</div>
-
+            <div class="ride-row">📞 ${escapeHTML(ride.customerPhone || "—")}</div>
+            <div class="ride-row">🕒 ${ride.createdAt ? new Date(ride.createdAt).toLocaleString("ar-DZ") : "تاريخ غير محدد"}</div>
             <div class="ride-row">📍 ${escapeHTML(ride.pickup)}</div>
 
             <div class="ride-row">🏁 ${escapeHTML(ride.destination)}</div>
