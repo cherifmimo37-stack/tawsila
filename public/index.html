@@ -2363,66 +2363,164 @@ body:has(#welcome.active) > .container {
   .auto-page-brand strong { font-size: 44px; }
 }
 
-/* ===== TAWSILA DRIVER EXPERIENCE REFINEMENT ===== */
-#driver .driver-topbar{position:relative;overflow:hidden;background:radial-gradient(circle at 8% 10%,rgba(255,211,78,.16),transparent 34%),linear-gradient(125deg,#06172b 0%,#123b61 58%,#174b75 100%)}
-#driver .driver-topbar:after{content:"";position:absolute;width:190px;height:190px;left:-75px;bottom:-125px;border:1px solid rgba(255,211,78,.18);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.025),0 0 0 45px rgba(255,255,255,.02);pointer-events:none}
-#driver .driver-auth,#driver .driver-content-section,#driver #driverOnlineBox{box-shadow:0 12px 30px rgba(7,26,48,.065)}
-#driver .driver-ride-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid #edf1f5}
-#driver .driver-ride-head strong{color:#102f4d;font-size:15px;font-weight:900}
-#driver .driver-ride-state{display:inline-flex;align-items:center;min-height:28px;padding:5px 10px;border-radius:30px;background:#fff5d7;color:#765600;font-size:11px;font-weight:900}
-#driver .driver-ride-tools{align-items:stretch}
-#driver .driver-navigation-link{display:inline-flex;align-items:center;justify-content:center;min-height:45px;padding:12px 16px;border:1px solid #d9e4ee;border-radius:12px;background:linear-gradient(135deg,#f5f9fc,#eaf1f7);color:#123b61;text-decoration:none;font-size:14px;font-weight:900;box-shadow:0 5px 13px rgba(7,26,48,.06)}
-#driver .driver-navigation-link:focus-visible,#driver button:focus-visible,#driver a:focus-visible{outline:3px solid rgba(217,157,0,.45);outline-offset:2px}
-#driver .driver-bottom-nav{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
-#driver .driver-bottom-nav button.active{color:#775600;background:linear-gradient(145deg,#fff8e5,#ffefbd)}
-@media(max-width:700px){#driver .driver-ride-head{align-items:flex-start}#driver .driver-ride-tools{flex-direction:column}#driver .driver-navigation-link{width:100%}#driver .driver-ride-state{white-space:nowrap}}
-/* ===== DRIVER DASHBOARD PROFESSIONAL PROFILE & HISTORY ===== */
-#driver .driver-profile-hero{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:22px;border-radius:22px;background:linear-gradient(125deg,#071b31,#16486f);color:#fff;box-shadow:0 15px 32px rgba(6,27,49,.18);margin-bottom:16px}
-#driver .driver-profile-avatar{display:grid;place-items:center;width:62px;height:62px;flex:0 0 62px;border-radius:19px;background:linear-gradient(145deg,#ffe28a,#dba928);font-size:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 20px rgba(0,0,0,.16)}
-#driver .driver-profile-welcome{flex:1;min-width:170px}
-#driver .driver-profile-welcome>span{font-size:11px;color:#f6d77d;font-weight:800}
-#driver .driver-profile-welcome h2{margin:4px 0;color:#fff;font-size:21px}
-#driver .driver-profile-welcome p{margin:0;color:rgba(255,255,255,.76);font-size:12px}
-#driver .driver-profile-status{padding:7px 12px;border-radius:30px;font-size:11px;font-weight:900;white-space:nowrap}
-#driver .driver-profile-status.is-online{background:rgba(42,190,119,.18);color:#a5f0c8;border:1px solid rgba(133,241,184,.3)}
-#driver .driver-profile-status.is-offline{background:rgba(255,255,255,.1);color:#e3eaf1;border:1px solid rgba(255,255,255,.15)}
-#driver .driver-profile-card{padding:19px;border:1px solid #e5ebf1;border-radius:20px;background:#fff;box-shadow:0 10px 28px rgba(9,35,59,.06)}
-#driver .driver-profile-card-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
-#driver .driver-profile-card-title span:first-child{font-size:10px;color:#a27a22;font-weight:900;letter-spacing:.6px}
-#driver .driver-profile-card-title h3{margin:4px 0 0;color:#102e4a;font-size:18px}
-#driver .driver-profile-card-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#fff6df;font-size:20px}
-#driver .driver-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#driver .driver-profile-field{min-width:0;padding:12px;border:1px solid #edf1f5;border-radius:13px;background:#f9fbfd}
-#driver .driver-profile-field small{display:block;color:#758496;font-size:10px;margin-bottom:5px}
-#driver .driver-profile-field strong{display:block;color:#183b5a;font-size:13px;overflow-wrap:anywhere}
-#driver .driver-profile-subscription{display:flex;align-items:center;gap:11px;margin-top:13px;padding:12px;border-radius:13px;background:#fff8e8;border:1px solid #f2e3bd}
-#driver .driver-profile-subscription-icon{font-size:22px}
-#driver .driver-profile-subscription strong,.driver-profile-subscription small{display:block}
-#driver .driver-profile-subscription strong{font-size:12px;color:#72541a}
-#driver .driver-profile-subscription small{font-size:11px;color:#8b7443;margin-top:3px}
-#driver .driver-profile-tip{display:flex;gap:10px;align-items:flex-start;margin-top:13px;padding:13px;border-radius:13px;background:#eef5fa;color:#476176}
-#driver .driver-profile-tip p{margin:0;font-size:12px;line-height:1.8}
-#driver .driver-empty-state{display:flex;flex-direction:column;align-items:center;gap:7px;padding:28px 16px;border:1px dashed #d7e1ea;border-radius:17px;background:#f8fbfd;text-align:center;color:#557087}
-#driver .driver-empty-state>span{font-size:27px}
-#driver .driver-empty-state strong{font-size:14px;color:#173b5a}
-#driver .driver-empty-state small{font-size:11px;color:#7c8b99}
-#driver .driver-history-clear{margin-top:12px;padding:9px 13px;border:1px solid #e6c9c9;border-radius:10px;background:#fff7f7;color:#a33e3e;font-size:12px;font-weight:800;cursor:pointer}
-#driver .driver-history-clear:disabled{opacity:.55;cursor:wait}
-#driver .driver-completed-state{background:#e8f7ef;color:#187044}
-#driver .driver-history-card{border-color:#dfeae4}
-#driver #driverBottomNav{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 -8px 28px rgba(7,26,48,.1)}
-@media(max-width:520px){#driver .driver-profile-grid{grid-template-columns:1fr}#driver .driver-profile-hero{padding:17px}#driver .driver-profile-welcome h2{font-size:18px}#driver .driver-profile-status{margin-inline-start:auto}}
-/* DRIVER RIDE CARDS */
-#driver #driverRides .ride,#driver #driverCurrentRides .ride,#driver #driverCompletedRides .ride{position:relative;margin:12px 0;padding:17px;border:1px solid #e3eaf0;border-radius:18px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:0 8px 22px rgba(8,34,57,.055);overflow:hidden}
-#driver #driverRides .ride:before,#driver #driverCurrentRides .ride:before,#driver #driverCompletedRides .ride:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#d9a72e,#f3dc92,#d9a72e)}
-#driver .driver-ride-date{color:#8b6b2d;font-size:11px;background:#fff9e9;border-radius:9px;padding:7px 10px}
-#driver #driverRides .ride .ride-row,#driver #driverCurrentRides .ride .ride-row,#driver #driverCompletedRides .ride .ride-row{padding:7px 2px;border-bottom:1px solid #f0f3f6;line-height:1.65;overflow-wrap:anywhere}
-#driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
-#driver #driverRides .ride .actions button,#driver #driverCurrentRides .ride .actions button{flex:1;min-height:46px;border-radius:12px;font-weight:900}
-#driver .driver-requests-group{margin-top:17px;padding:14px;border:1px solid #e7edf2;border-radius:19px;background:#f8fafc}
-#driver .driver-section-heading h2{color:#102f4d;font-weight:900}
-#driver .driver-section-heading p{color:#738395;line-height:1.7}
-@media(max-width:520px){#driver #driverRides .ride,#driver #driverCurrentRides .ride,#driver #driverCompletedRides .ride{padding:14px}#driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{flex-direction:column}}
+/* ===== TAWSILA UNIFIED FIELD-READY DESIGN SYSTEM ===== */
+:root{--tw-navy:#071b30;--tw-blue:#123b5c;--tw-blue2:#1b5278;--tw-gold:#e2b544;--tw-gold2:#f6d982;--tw-ink:#17334b;--tw-muted:#718296;--tw-line:#e4ebf1;--tw-soft:#f4f7fa;--tw-white:#fff;--tw-danger:#a83d43;--tw-green:#16865b}
+html{scroll-behavior:smooth}
+body{font-family:"Cairo","Tajawal",Arial,sans-serif;background:#eef2f6;color:var(--tw-ink);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit}
+button{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(226,181,68,.55);outline-offset:3px}
+button:disabled{opacity:.58!important;cursor:wait!important;transform:none!important}
+.page{min-height:100vh}
+.tawsila-back-btn{min-height:42px;padding:9px 15px;border:1px solid rgba(226,181,68,.45);border-radius:12px;background:rgba(7,27,48,.92);color:#fff;font-weight:800;box-shadow:0 5px 15px rgba(7,27,48,.13);transition:.2s}
+.tawsila-back-btn:hover{background:#123b5c;transform:translateY(-1px)}
+.card,.customer-card,.driver-auth,.driver-content-section,.admin-panel{border:1px solid var(--tw-line);border-radius:20px;background:#fff;box-shadow:0 10px 28px rgba(8,32,54,.055)}
+#customer,#driver{font-family:"Cairo","Tajawal",Arial,sans-serif}
+#customer{padding:18px clamp(12px,3vw,28px) 38px;background:linear-gradient(180deg,#eaf0f5,#f7f9fb)}
+#driver{padding:18px clamp(12px,3vw,28px) 38px;background:linear-gradient(180deg,#eaf0f5,#f7f9fb)}
+#customer .auto-page-brand,#driver .auto-page-brand{margin:0 auto 22px;transform:none}
+#customer .customer-welcome{max-width:980px;margin:0 auto 17px;padding:22px 24px;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:radial-gradient(circle at 90% 5%,rgba(226,181,68,.2),transparent 34%),linear-gradient(125deg,#071b30,#17496f);color:#fff;box-shadow:0 14px 32px rgba(7,27,48,.16)}
+#customer .customer-welcome h1{font-size:clamp(21px,4vw,30px);font-weight:900;color:#fff}
+#customer .customer-welcome p{color:rgba(255,255,255,.76)}
+#customer .customer-tag{color:var(--tw-gold2);font-weight:900;letter-spacing:1px}
+#customer .customer-steps{max-width:980px;margin:0 auto 17px;padding:12px 16px;border:1px solid var(--tw-line);border-radius:16px;background:#fff}
+#customer .customer-step b{background:#e8eef3;color:#36536c}
+#customer .customer-step.active b{background:linear-gradient(145deg,#f5d77e,#d9a936);color:#102d46}
+#customer .customer-card{max-width:980px;margin:0 auto 15px;padding:clamp(16px,3vw,23px)}
+#customer .customer-section-title{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+#customer .customer-section-title h2{color:#102f4c;font-size:18px;font-weight:900}
+#customer .customer-section-title p{color:#78899a;font-size:12px}
+#customer .customer-icon{display:grid;place-items:center;width:45px;height:45px;flex:0 0 45px;border-radius:14px;background:#fff5d9;color:#73571a;font-size:21px}
+#customer .form-group{margin:0 0 14px}
+#customer .form-group label{display:block;margin-bottom:7px;color:#29465f;font-size:13px;font-weight:800}
+#customer .form-group input,#customer .form-group select{width:100%;min-height:48px;padding:11px 13px;border:1px solid #dce5ed;border-radius:12px;background:#f9fbfc;color:#18364f;transition:border-color .2s,box-shadow .2s}
+#customer .form-group input:focus,#customer .form-group select:focus{border-color:#c99b35;box-shadow:0 0 0 3px rgba(226,181,68,.13);outline:0}
+#customer .form-group input::placeholder{color:#9aa8b5}
+#customer .field-hint{display:block;margin-top:6px;color:#78899a;font-size:11px}
+#customer .gps-button{width:100%;min-height:49px;border:1px solid #cbd9e4;border-radius:13px;background:linear-gradient(135deg,#f4f8fb,#e8f0f6);color:#174365;font-weight:900;box-shadow:0 5px 13px rgba(10,45,70,.06)}
+#customer .location-message,#customer .distance-message{margin-top:10px;padding:11px 13px;border:1px solid #e3eaf0;border-radius:12px;background:#f7fafc;color:#536b7f;font-size:12px;line-height:1.8}
+#customer #map{z-index:1;min-height:260px;border:1px solid #d8e2ea;border-radius:16px;overflow:hidden}
+#customer #destinationSuggestions{position:relative;z-index:5}
+#customer .car-choices{gap:12px}
+#customer .car-choice{border:1px solid #dce5ed;border-radius:16px;background:#f9fbfc;transition:.2s}
+#customer .car-choice.selected{border-color:#d4a43c;background:#fff9e9;box-shadow:0 0 0 2px rgba(226,181,68,.12)}
+#customer .car-choice strong{color:#183a55;font-weight:900}
+#customer .car-choice small{color:#75879a}
+#customer .customer-price-card{max-width:980px;margin:0 auto 15px;padding:18px 20px;border:1px solid #ead9ad;border-radius:18px;background:linear-gradient(120deg,#fffdf6,#fff5d9);box-shadow:0 8px 20px rgba(111,83,20,.07)}
+#customer .customer-price-card span{color:#73571a;font-weight:800}
+#customer .customer-price strong{color:#102f4c;font-size:clamp(26px,5vw,34px);font-weight:1000}
+#customer .customer-order-button{display:block;width:min(100%,980px);min-height:56px;margin:0 auto;padding:14px 18px;border:1px solid #e7c66c;border-radius:15px;background:linear-gradient(135deg,#f3d274,#d6a32e);color:#102b43;font-size:16px;font-weight:1000;box-shadow:0 9px 22px rgba(147,105,20,.18);transition:transform .2s,box-shadow .2s}
+#customer .customer-order-button:hover{transform:translateY(-2px);box-shadow:0 13px 25px rgba(147,105,20,.22)}
+#customer .customer-ride-status{max-width:980px;margin:13px auto;padding:14px 16px;border:1px solid #dce6ee;border-radius:14px;background:#fff;color:#31536d;font-weight:800;line-height:1.8}
+#customer .customer-security{max-width:980px;margin:12px auto;color:#7b8b99;font-size:11px;text-align:center}
+#driver .driver-shell{max-width:1080px;margin:0 auto}
+#driver .driver-topbar{padding:23px;border:1px solid rgba(255,255,255,.08);border-radius:22px;background:radial-gradient(circle at 8% 8%,rgba(226,181,68,.18),transparent 32%),linear-gradient(125deg,#06182b,#16466d);box-shadow:0 14px 32px rgba(7,27,48,.15)}
+#driver .driver-topbar h1{color:#fff;font-size:clamp(22px,4vw,29px);font-weight:1000}
+#driver .driver-topbar p{color:rgba(255,255,255,.72)}
+#driver .driver-eyebrow{color:#f2d27c;font-size:10px;font-weight:900;letter-spacing:1px}
+#driver .driver-auth{max-width:680px;margin:18px auto;padding:clamp(17px,3vw,25px)}
+#driver .driver-auth-heading h2{color:#123652;font-weight:900}
+#driver .driver-auth-heading p{color:#78899a}
+#driver .driver-auth-mark{background:#fff3d2;color:#73551a}
+#driver .driver-auth-switch{padding:5px;border:1px solid #e1e8ee;border-radius:13px;background:#f4f7f9}
+#driver .driver-auth-switch button{min-height:43px;border-radius:10px;color:#50687d;font-weight:800}
+#driver .driver-auth-switch button.active{background:linear-gradient(135deg,#143e60,#0b2944);color:#fff;box-shadow:0 5px 13px rgba(7,27,48,.15)}
+#driver .driver-auth-card h3{color:#163b58;font-weight:900}
+#driver .driver-auth input,#driver .driver-service-picker{width:100%;min-height:47px;padding:11px 13px;border:1px solid #dce5ed;border-radius:12px;background:#f9fbfc;color:#18364f}
+#driver .driver-auth input::placeholder{color:#9aa8b5}
+#driver .driver-service-option{min-height:84px;border:1px solid #dce5ed;border-radius:14px;background:#f9fbfc;color:#294a64;transition:.2s}
+#driver .driver-service-option.selected{border-color:#d1a23d;background:#fff7e1;box-shadow:0 0 0 2px rgba(226,181,68,.13)}
+#driver .driver-main-action{width:100%;min-height:50px;border:1px solid #e3c16c;border-radius:13px;background:linear-gradient(135deg,#f1d078,#d6a432);color:#102b43;font-weight:1000;box-shadow:0 8px 18px rgba(130,94,22,.14)}
+#driver .driver-main-action:hover{filter:brightness(1.03);transform:translateY(-1px)}
+#driver .driver-content-section,#driver #driverOnlineBox{margin:15px 0;padding:clamp(15px,3vw,22px);border:1px solid var(--tw-line);border-radius:19px;background:#fff;box-shadow:0 9px 25px rgba(8,32,54,.05)}
+#driver .driver-profile-hero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:20px;border-radius:18px;background:linear-gradient(125deg,#071b30,#17496f);color:#fff}
+#driver .driver-profile-avatar{display:grid;place-items:center;width:58px;height:58px;border-radius:17px;background:linear-gradient(145deg,#f6dd91,#d5a22f);font-size:28px}
+#driver .driver-profile-welcome{flex:1;min-width:160px}
+#driver .driver-profile-welcome h2{color:#fff;font-size:20px;font-weight:900}
+#driver .driver-profile-welcome p{color:rgba(255,255,255,.72)}
+#driver .driver-profile-status{padding:7px 11px;border-radius:30px;font-size:11px;font-weight:900}
+#driver .driver-profile-status.is-online{background:rgba(31,170,108,.2);color:#b3f1d0}
+#driver .driver-profile-status.is-offline{background:rgba(255,255,255,.12);color:#e7edf3}
+#driver .driver-profile-card{margin-top:13px;padding:18px;border:1px solid #e3eaf0;border-radius:17px;background:#fff}
+#driver .driver-profile-card-title h3{color:#173a56;font-size:17px;font-weight:900}
+#driver .driver-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#driver .driver-profile-field{padding:12px;border:1px solid #e8edf2;border-radius:12px;background:#f8fafc}
+#driver .driver-profile-field small{display:block;color:#82909d;font-size:10px}
+#driver .driver-profile-field strong{display:block;margin-top:4px;color:#183b56;font-size:13px;overflow-wrap:anywhere}
+#driver .driver-profile-subscription{display:flex;gap:10px;align-items:center;margin-top:12px;padding:12px;border:1px solid #f0dfb5;border-radius:12px;background:#fff8e8}
+#driver .driver-profile-subscription strong,#driver .driver-profile-subscription small{display:block}
+#driver .driver-profile-subscription strong{color:#71551b;font-size:12px}
+#driver .driver-profile-subscription small{color:#8b7444;font-size:11px}
+#driver .driver-profile-tip{margin-top:12px;padding:12px;border-radius:12px;background:#eef4f8;color:#536e82}
+#driver .driver-profile-tip p{font-size:12px;line-height:1.8}
+#driver .driver-section-heading h2{color:#133652;font-weight:1000}
+#driver .driver-section-heading p{color:#7a8a98;line-height:1.8}
+#driver .driver-requests-group{margin-top:15px;padding:15px;border:1px solid #e5ebf0;border-radius:17px;background:#f8fafc}
+#driver #driverRides .ride,#driver #driverCurrentRides .ride,#driver #driverCompletedRides .ride{position:relative;margin:12px 0;padding:16px;border:1px solid #e1e8ee;border-radius:16px;background:#fff;box-shadow:0 7px 18px rgba(8,32,54,.045);overflow:hidden}
+#driver #driverRides .ride:before,#driver #driverCurrentRides .ride:before,#driver #driverCompletedRides .ride:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#d4a02b,#f1d98d,#d4a02b)}
+#driver .driver-ride-head{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #edf1f4}
+#driver .driver-ride-head strong{color:#153a56;font-weight:900}
+#driver .driver-ride-state{padding:6px 10px;border-radius:30px;background:#fff5dc;color:#785b1c;font-size:11px;font-weight:900}
+#driver .driver-completed-state{background:#e7f6ee;color:#18714b}
+#driver .driver-ride-date{display:inline-block;margin:8px 0;padding:6px 9px;border-radius:9px;background:#fff8e8;color:#82662b;font-size:11px}
+#driver #driverRides .ride .ride-row,#driver #driverCurrentRides .ride .ride-row,#driver #driverCompletedRides .ride .ride-row{padding:7px 1px;border-bottom:1px solid #f0f3f6;color:#435d72;line-height:1.7;overflow-wrap:anywhere}
+#driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+#driver #driverRides .ride .actions button,#driver #driverCurrentRides .ride .actions button{flex:1;min-height:45px;border-radius:11px;font-weight:900}
+#driver .driver-navigation-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #d7e2ea;border-radius:11px;background:#f2f6f9;color:#19415f;text-decoration:none;font-weight:900}
+#driver .driver-history-clear{min-height:39px;margin-top:12px;padding:8px 13px;border:1px solid #e5c7c7;border-radius:10px;background:#fff5f5;color:#a23e43;font-size:12px;font-weight:900}
+#driver #driverBottomNav{padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid #e1e8ee;border-radius:17px;background:rgba(255,255,255,.96);box-shadow:0 -7px 25px rgba(7,27,48,.1);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+#driver #driverBottomNav button{min-height:48px;border-radius:11px;color:#617588;font-weight:800}
+#driver #driverBottomNav button.active{background:#fff5d9;color:#785b1b}
+#driver .empty{padding:24px 14px;border:1px dashed #d6e0e8;border-radius:14px;background:#f8fafc;color:#748596;text-align:center;line-height:1.8}
+.admin-page{padding:16px clamp(12px,3vw,30px) 36px;background:linear-gradient(180deg,#eaf0f5,#f6f8fa);direction:rtl}
+.admin-shell{max-width:1180px;margin:0 auto}
+.admin-topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:22px;border-radius:22px;background:radial-gradient(circle at 6% 10%,rgba(226,181,68,.17),transparent 30%),linear-gradient(125deg,#06182b,#16466d);color:#fff;box-shadow:0 14px 30px rgba(7,27,48,.15)}
+.admin-brand{display:flex;align-items:center;gap:13px}
+.admin-brand-mark{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#f4d77f,#d6a32e);font-size:27px}
+.admin-brand>div>span{color:#f2d27c;font-size:10px;font-weight:900;letter-spacing:1px}
+.admin-brand h1{margin:3px 0;color:#fff;font-size:clamp(20px,4vw,27px);font-weight:1000}
+.admin-brand p{margin:0;color:rgba(255,255,255,.7);font-size:12px}
+.admin-top-actions{display:flex;gap:9px;flex-wrap:wrap}
+.admin-action-btn{min-height:42px;padding:9px 13px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(255,255,255,.1);color:#fff;font-size:12px;font-weight:900}
+.admin-action-btn:hover{background:rgba(255,255,255,.17)}
+.admin-logout-btn{border-color:rgba(255,220,220,.35);background:rgba(140,35,42,.22)}
+.admin-status{margin:12px 0;padding:12px 15px;border:1px solid #dce6ed;border-radius:12px;background:#fff;color:#4d667a;font-size:12px;line-height:1.7}
+.admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.admin-stat-card{min-width:0;padding:16px;border:1px solid #e2e9ef;border-radius:16px;background:#fff;box-shadow:0 7px 18px rgba(8,32,54,.04)}
+.admin-stat-card span{display:block;color:#536d81;font-size:12px;font-weight:900}
+.admin-stat-card strong{display:block;margin:6px 0;color:#123a59;font-size:29px;font-weight:1000;font-variant-numeric:tabular-nums}
+.admin-stat-card small{color:#8795a2;font-size:10px}
+.admin-panel{margin:14px 0;padding:clamp(15px,3vw,22px)}
+.admin-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.admin-panel-heading>div>span{color:#a17a25;font-size:10px;font-weight:900;letter-spacing:1px}
+.admin-panel-heading h2{margin:4px 0;color:#123652;font-size:19px;font-weight:1000}
+.admin-panel-heading p{margin:0;color:#81909d;font-size:11px}
+.admin-panel-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#fff5d9;font-size:21px}
+.admin-search{display:flex;align-items:center;gap:9px;margin:0 0 14px;padding:0 13px;border:1px solid #dce5ec;border-radius:12px;background:#f9fbfc;color:#7b8b99}
+.admin-search>span{font-size:21px}
+.admin-search input{width:100%;min-height:46px;border:0;outline:0;background:transparent;color:#193a54;font-size:13px}
+.admin-panel .ride{margin:10px 0;padding:15px;border:1px solid #e3eaf0;border-radius:15px;background:#fff;box-shadow:0 6px 16px rgba(8,32,54,.035)}
+.admin-panel .ride>strong{display:block;margin-bottom:8px;color:#143a57;font-size:14px;font-weight:900}
+.admin-panel .ride-row{padding:5px 0;color:#526b7f;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.admin-panel .btn{min-height:43px;border-radius:11px;font-weight:900}
+.admin-customer-card{display:flex;align-items:center;gap:12px;margin:9px 0;padding:13px;border:1px solid #e4ebf0;border-radius:14px;background:#fbfcfd}
+.admin-customer-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#edf3f7;font-size:20px}
+.admin-customer-details{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.admin-customer-details strong{color:#173a55;font-size:13px}
+.admin-customer-details span{color:#506a7f;font-size:12px}
+.admin-customer-details small{color:#8a98a5;font-size:10px}
+.admin-call-link{padding:8px 12px;border:1px solid #cfe3d9;border-radius:10px;background:#edf8f2;color:#17704a;text-decoration:none;font-size:11px;font-weight:900}
+.admin-home-btn{display:block;margin:18px auto 0}
+#adminLoginModal{z-index:100000;padding:16px;background:rgba(4,18,31,.78);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#adminLoginModal .admin-login-card{width:min(100%,420px);padding:26px;border:1px solid #e5ebf0;border-radius:22px;box-shadow:0 24px 65px rgba(0,0,0,.28)}
+#adminLoginModal .admin-login-card h2{color:#143a58;font-weight:1000}
+#adminLoginModal .admin-login-card p{color:#7c8c99}
+#adminLoginModal input{min-height:49px;border:1px solid #dce5ec;border-radius:12px;background:#f8fafc}
+#adminLoginModal #adminLoginSubmit{min-height:49px;border-radius:12px;background:linear-gradient(135deg,#153f61,#092943);font-weight:900}
+@media(max-width:760px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-topbar{align-items:flex-start}.admin-top-actions{width:100%}.admin-top-actions button{flex:1}}
+@media(max-width:520px){#customer,#driver{padding:10px 10px 26px}.admin-page{padding:10px 10px 28px}.admin-topbar{padding:17px}.admin-brand-mark{width:46px;height:46px}.admin-stats{gap:8px}.admin-stat-card{padding:12px}.admin-stat-card strong{font-size:24px}.admin-panel{padding:14px}.admin-panel-heading h2{font-size:17px}#driver .driver-profile-grid{grid-template-columns:1fr}#driver .driver-profile-hero{padding:16px}#driver .driver-profile-welcome h2{font-size:18px}#driver .driver-ride-tools{flex-direction:column}#driver .driver-navigation-link{width:100%}#driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{flex-direction:column}.admin-customer-card{gap:8px}.admin-call-link{padding:8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+/* ===== END TAWSILA UNIFIED FIELD-READY DESIGN SYSTEM ===== */
 </style>
 
 </head>
@@ -2701,7 +2799,7 @@ body:has(#welcome.active) > .container {
     </div>
   </div>
 
-  <button type="button" class="customer-order-button"
+  <button type="button" id="customerOrderButton" class="customer-order-button"
     onclick="createRide()">
     🚕 تأكيد وطلب السيارة
   </button>
@@ -2982,105 +3080,42 @@ body:has(#welcome.active) > .container {
 
 <!-- ================= ADMIN ================= -->
 
-<section id="admin" class="page">
-
-<button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
-
-<div class="hero">
-
-<h1>
-👨‍💼 لوحة الإدارة
-</h1>
-
-<p>
-متابعة الزبائن والسائقين والرحلات.
-</p>
-
-<div id="adminStatus" role="status" aria-live="polite"
-     style="margin-top:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;">
-    لوحة الإدارة جاهزة.
-</div>
-
-</div>
-
-
-<div class="stats">
-
-<div class="stat">
-
-👤 الزبائن
-
-<strong id="customersCount">
-0
-</strong>
-
-</div>
-
-
-<div class="stat">
-
-🚗 السائقون
-
-<strong id="driversCount">
-0
-</strong>
-
-</div>
-
-
-<div class="stat">
-
-🚕 الرحلات
-
-<strong id="ridesCount">
-0
-</strong>
-
-</div>
-
-
-<div class="stat">
-
-✅ المكتملة
-
-<strong id="completedCount">
-0
-</strong>
-
-</div>
-
-</div>
-
-
-<div class="card" style="margin-top:20px">
-
-<h2>🚕 الرحلات</h2>
-
-<div id="adminRides">
-
-<div class="empty">
-جاري تحميل البيانات...
-</div>
-
-</div>
-
-</div>
-
-
-<div class="card">
-
-<h2>🚗 السائقون</h2>
-
-<div id="adminDrivers">
-
-<div class="empty">
-لا يوجد سائقون
-</div>
-
-</div>
-
-</div>
-
+<section id="admin" class="page admin-page">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <span class="admin-brand-mark">🚕</span>
+        <div><span>TAWSILA • OUARGLA</span><h1>مركز إدارة توصيلة</h1><p>متابعة التشغيل والسائقين والرحلات</p></div>
+      </div>
+      <div class="admin-top-actions">
+        <button type="button" class="admin-action-btn" onclick="loadAdmin()">↻ تحديث البيانات</button>
+        <button type="button" class="admin-action-btn admin-logout-btn" onclick="logoutAdmin()">خروج آمن ↗</button>
+      </div>
+    </header>
+    <div class="admin-status" id="adminStatus" role="status" aria-live="polite">لوحة الإدارة جاهزة.</div>
+    <div class="admin-stats">
+      <div class="admin-stat-card"><span>👤 الزبائن</span><strong id="customersCount">0</strong><small>إجمالي المسجلين</small></div>
+      <div class="admin-stat-card"><span>🚗 السائقون</span><strong id="driversCount">0</strong><small>كل حسابات السائقين</small></div>
+      <div class="admin-stat-card"><span>🚕 الرحلات</span><strong id="ridesCount">0</strong><small>إجمالي الطلبات</small></div>
+      <div class="admin-stat-card"><span>🏁 المكتملة</span><strong id="completedCount">0</strong><small>رحلات منتهية</small></div>
+    </div>
+    <section class="admin-panel">
+      <div class="admin-panel-heading"><div><span>RIDE OPERATIONS</span><h2>🚕 إدارة الرحلات</h2><p>مراجعة الطلبات وحالاتها وتفاصيلها</p></div><span class="admin-panel-icon">🧭</span></div>
+      <label class="admin-search"><span>⌕</span><input id="adminRidesSearch" type="search" placeholder="ابحث برقم الرحلة أو اسم الزبون أو الهاتف أو الوجهة..." oninput="loadAdminRides()"></label>
+      <div id="adminRides"><div class="empty">جاري تحميل البيانات...</div></div>
+    </section>
+    <section class="admin-panel">
+      <div class="admin-panel-heading"><div><span>DRIVER MANAGEMENT</span><h2>🚗 إدارة السائقين</h2><p>متابعة الاتصال والاشتراكات وسجلها</p></div><span class="admin-panel-icon">🛡️</span></div>
+      <label class="admin-search"><span>⌕</span><input id="adminDriversSearch" type="search" placeholder="ابحث باسم السائق أو الهاتف أو المركبة..." oninput="loadAdminDrivers()"></label>
+      <div id="adminDrivers"><div class="empty">لا يوجد سائقون</div></div>
+    </section>
+    <section class="admin-panel">
+      <div class="admin-panel-heading"><div><span>CUSTOMER DIRECTORY</span><h2>👥 سجل الزبائن</h2><p>مراجعة بيانات التواصل للزبائن المسجلين</p></div><span class="admin-panel-icon">📇</span></div>
+      <label class="admin-search"><span>⌕</span><input id="adminCustomersSearch" type="search" placeholder="ابحث باسم الزبون أو رقم الهاتف..." oninput="loadAdminCustomers()"></label>
+      <div id="adminCustomers"><div class="empty">جاري تحميل بيانات الزبائن...</div></div>
+    </section>
+    <button type="button" class="tawsila-back-btn admin-home-btn" onclick="showPage('welcome')">← الرجوع إلى واجهة البداية</button>
+  </div>
 </section>
 
 </div>
@@ -3099,6 +3134,10 @@ RideDZ V1 © 2026
 
 let currentDriver = null;
 let selectedDriverService = "car";
+let customerRideSubmitting = false;
+let adminRideRecords = [];
+let adminDriverRecords = [];
+let adminCustomerRecords = [];
 
 // تحديث تلقائي لطلبات السائق
 let driverRidesRefreshTimer = null;
@@ -3350,6 +3389,7 @@ function showPage(page){
     targetPage.style.display = "block";
 
     if(page === "customer"){
+        if(localStorage.getItem("currentRideId")) startCustomerRideStatusUpdates();
         setTimeout(() => {
             try {
                 if(typeof initMap === "function") initMap();
@@ -3424,6 +3464,11 @@ document.getElementById("carType")
 
 async function createRide(){
 
+    if(customerRideSubmitting) return;
+    const orderButton = document.getElementById("customerOrderButton");
+    customerRideSubmitting = true;
+    if(orderButton){ orderButton.disabled = true; orderButton.dataset.originalText = orderButton.textContent; orderButton.textContent = "جارٍ إرسال طلبك..."; }
+
     const customerName =
         document.getElementById("customerName").value.trim();
 
@@ -3478,6 +3523,14 @@ async function createRide(){
 
     if(!Number.isFinite(price) || price <= 0){
         alert("⚠️ سعر الرحلة غير صحيح");
+        customerRideSubmitting = false;
+        if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
+        return;
+    }
+
+    if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري: " + price + " دج")){
+        customerRideSubmitting = false;
+        if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
         return;
     }
 
@@ -3553,6 +3606,8 @@ async function createRide(){
             data.ride.id
         );
 
+        const customerStatusBox = document.getElementById("customerRideStatus");
+        if(customerStatusBox) customerStatusBox.textContent = "✅ تم إرسال طلبك بنجاح. رقم الرحلة: " + data.ride.id + " — نبحث لك عن سائق الآن.";
         alert("✅ تم إرسال طلب الرحلة بنجاح!");
 
         // الاحتفاظ بالعناوين ومسح إحداثيات الرحلة السابقة
@@ -3596,6 +3651,9 @@ async function createRide(){
 
         alert("❌ حدث خطأ في الاتصال بالخادم");
 
+    }finally{
+        customerRideSubmitting = false;
+        if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
     }
 
 }
@@ -4771,8 +4829,12 @@ async function loadAdmin(){
         setCount("ridesCount", stats.rides);
         setCount("completedCount", stats.completed);
 
-        if(typeof loadAdminRides === "function") loadAdminRides(Array.isArray(data.rides) ? data.rides : []);
-        if(typeof loadAdminDrivers === "function") loadAdminDrivers(Array.isArray(data.drivers) ? data.drivers : []);
+        adminRideRecords = Array.isArray(data.rides) ? data.rides : [];
+        adminDriverRecords = Array.isArray(data.drivers) ? data.drivers : [];
+        adminCustomerRecords = Array.isArray(data.customers) ? data.customers : [];
+        loadAdminRides();
+        loadAdminDrivers();
+        loadAdminCustomers();
         if(statusBox) statusBox.textContent = "تم تحميل لوحة الإدارة بنجاح.";
         return true;
 
@@ -4786,14 +4848,15 @@ async function loadAdmin(){
 
 // ================= ADMIN RIDES =================
 
-function loadAdminRides(rides){
+function loadAdminRides(){
 
     const container = document.getElementById("adminRides");
+    if(!container) return;
+    const query = (document.getElementById("adminRidesSearch")?.value || "").trim().toLowerCase();
+    const rides = adminRideRecords.filter(ride => [ride.id,ride.customerName,ride.customerPhone,ride.pickup,ride.destination,ride.status].join(" ").toLowerCase().includes(query));
 
-    if(!Array.isArray(rides) || rides.length === 0){
-
-        container.innerHTML = `<div class="empty">لا توجد رحلات</div>`;
-
+    if(!rides.length){
+        container.innerHTML = `<div class="empty">${adminRideRecords.length ? "لا توجد نتائج مطابقة للبحث" : "لا توجد رحلات حتى الآن"}</div>`;
         return;
     }
 
@@ -4825,14 +4888,15 @@ function loadAdminRides(rides){
 // ================= ADMIN DRIVERS =================
 
 
-function loadAdminDrivers(drivers){
+function loadAdminDrivers(){
 
     const container = document.getElementById("adminDrivers");
+    if(!container) return;
+    const query = (document.getElementById("adminDriversSearch")?.value || "").trim().toLowerCase();
+    const drivers = adminDriverRecords.filter(driver => [driver.name,driver.phone,driver.car,driver.plate].join(" ").toLowerCase().includes(query));
 
-    if(!Array.isArray(drivers) || drivers.length === 0){
-
-        container.innerHTML = `<div class="empty">لا يوجد سائقون</div>`;
-
+    if(!drivers.length){
+        container.innerHTML = `<div class="empty">${adminDriverRecords.length ? "لا توجد نتائج مطابقة للبحث" : "لا يوجد سائقون"}</div>`;
         return;
     }
 
@@ -4939,6 +5003,34 @@ function loadAdminDrivers(drivers){
 
     }).join("");
 
+}
+
+function loadAdminCustomers(){
+    const container = document.getElementById("adminCustomers");
+    if(!container) return;
+    const query = (document.getElementById("adminCustomersSearch")?.value || "").trim().toLowerCase();
+    const customers = adminCustomerRecords.filter(customer => [customer.name,customer.phone,customer.id].join(" ").toLowerCase().includes(query));
+    if(!customers.length){
+        container.innerHTML = `<div class="empty">${adminCustomerRecords.length ? "لا توجد نتائج مطابقة للبحث" : "لا يوجد زبائن مسجلون بعد"}</div>`;
+        return;
+    }
+    container.innerHTML = customers.map(customer => `
+        <article class="admin-customer-card">
+            <div class="admin-customer-avatar">👤</div>
+            <div class="admin-customer-details"><strong>${escapeHTML(customer.name || "زبون")}</strong><span dir="ltr">${escapeHTML(customer.phone || "—")}</span><small>رقم الحساب: ${Number(customer.id) || "—"}</small></div>
+            <a class="admin-call-link" href="tel:${encodeURIComponent(String(customer.phone || "").replace(/[^+0-9]/g,""))}">اتصال</a>
+        </article>
+    `).join("");
+}
+
+function logoutAdmin(){
+    if(!confirm("هل تريد تسجيل الخروج من لوحة الإدارة؟")) return;
+    sessionStorage.removeItem("tawsilaAdminKey");
+    adminRideRecords = [];
+    adminDriverRecords = [];
+    adminCustomerRecords = [];
+    showPage("welcome");
+    alert("تم تسجيل الخروج من الإدارة بأمان.");
 }
 
 async function adminShowSubscriptionHistory(driverId, driverName){
