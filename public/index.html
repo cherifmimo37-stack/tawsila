@@ -2213,6 +2213,124 @@ body:has(#welcome.active) > .container {
   background: rgba(12, 43, 68, .22);
 }
 
+
+/* ===== AUTO OUARGLA: CUSTOMER & DRIVER GLASS SCREENS ===== */
+#customer,
+#driver {
+  min-height: 100svh;
+  padding: 14px 12px 28px;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(7,5,25,.24), rgba(10,5,25,.78)),
+    url("/images/ouargla-taxi-night.jpg.png") center top / cover fixed no-repeat,
+    #100c24;
+}
+#customer .auto-page-brand,
+#driver .auto-page-brand {
+  max-width: 760px;
+  margin: 12px auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  text-align: right;
+  direction: rtl;
+}
+.auto-page-brand img {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 12px rgba(0,0,0,.35));
+}
+.auto-page-brand div { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+.auto-page-brand strong {
+  color:#fff;
+  font-size: clamp(34px, 8vw, 48px);
+  line-height:1.05;
+  font-weight:1000;
+  text-shadow:0 3px 0 #7b4a08, 0 7px 18px rgba(0,0,0,.65);
+}
+.auto-page-brand span {
+  color:#ffd34e;
+  font-size:13px;
+  font-weight:900;
+  letter-spacing:2px;
+}
+.auto-page-brand small { color:#fff; font-size:12px; font-weight:700; }
+#customer .customer-welcome,
+#driver .driver-topbar {
+  color:#fff;
+  background:rgba(19,12,43,.34);
+  border:1px solid rgba(190,125,255,.58);
+  border-radius:22px;
+  box-shadow:0 12px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(9px) saturate(125%);
+  -webkit-backdrop-filter:blur(9px) saturate(125%);
+}
+#customer .customer-welcome h1,
+#driver .driver-topbar h1 { color:#ffd34e; }
+#customer .customer-welcome p,
+#driver .driver-topbar p { color:rgba(255,255,255,.92); }
+#customer .customer-welcome img { display:none; }
+#customer .customer-card,
+#customer .customer-price-card,
+#driver .driver-auth {
+  color:#fff;
+  background:rgba(18,12,39,.40);
+  border:1px solid rgba(184,119,255,.52);
+  box-shadow:0 12px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.13);
+  backdrop-filter:blur(10px) saturate(120%);
+  -webkit-backdrop-filter:blur(10px) saturate(120%);
+}
+#customer .customer-section-title h2,
+#customer .customer-section-title p,
+#customer .customer-card label,
+#customer .customer-price-card,
+#driver .driver-auth-heading h2,
+#driver .driver-auth-card h3,
+#driver .driver-auth-heading p,
+#driver .driver-form-note,
+#driver .driver-form-footnote { color:#fff; }
+#customer .customer-card input:not([type=radio]),
+#customer .customer-card select,
+#driver .driver-auth input,
+#driver .driver-service-picker {
+  color:#fff;
+  background:rgba(255,255,255,.10);
+  border:1px solid rgba(220,190,255,.35);
+}
+#customer .customer-card input::placeholder,
+#driver .driver-auth input::placeholder { color:rgba(255,255,255,.68); }
+#driver .driver-auth-switch { background:rgba(255,255,255,.10); }
+#driver .driver-auth-switch button { color:rgba(255,255,255,.8); }
+#driver .driver-auth-switch button.active {
+  background:linear-gradient(120deg,#8d28e8,#5410a8);
+  color:#fff;
+}
+#driver .driver-auth-mark { background:rgba(137,45,224,.3); color:#ffd34e; }
+#driver .driver-main-action,
+#customer .customer-order-button {
+  color:#fff;
+  background:linear-gradient(120deg,#a13cff,#6412c4);
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 8px 22px rgba(91,16,170,.38);
+}
+#customer .tawsila-back-btn,
+#driver .tawsila-back-btn {
+  color:#fff;
+  background:rgba(22,12,47,.48);
+  border:1px solid rgba(195,139,255,.55);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+@media (max-width:600px) {
+  #customer, #driver { padding:10px 10px 22px; background-attachment:scroll; }
+  .auto-page-brand { margin:8px auto 14px; }
+  .auto-page-brand img { width:62px; height:62px; }
+  .auto-page-brand span { font-size:11px; }
+  #customer .customer-card, #driver .driver-auth { padding:17px; }
+}
+
 </style>
 
 </head>
@@ -2318,6 +2436,11 @@ body:has(#welcome.active) > .container {
 <section id="customer" class="page">
 
   <button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
+
+  <div class="auto-page-brand" dir="rtl">
+    <img src="/logo.svg" alt="شعار أوطو" loading="eager">
+    <div><strong>أوطو</strong><span dir="ltr">AUTO OUARGLA</span><small>تنقّل براحة وأمان</small></div>
+  </div>
 
   <div class="customer-welcome">
     <div>
@@ -2508,6 +2631,11 @@ body:has(#welcome.active) > .container {
 <section id="driver" class="page">
 
   <button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
+
+  <div class="auto-page-brand" dir="rtl">
+    <img src="/logo.svg" alt="شعار أوطو" loading="eager">
+    <div><strong>أوطو</strong><span dir="ltr">AUTO OUARGLA</span><small>تنقّل براحة وأمان</small></div>
+  </div>
 
   <div class="driver-shell">
     <div class="driver-topbar">
