@@ -2464,6 +2464,11 @@ footer {
 متابعة الزبائن والسائقين والرحلات.
 </p>
 
+<div id="adminStatus" role="status" aria-live="polite"
+     style="margin-top:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;">
+    لوحة الإدارة جاهزة.
+</div>
+
 </div>
 
 
@@ -4017,6 +4022,34 @@ function closeAdminLoginModal(){
 }
 
 
+function enterAdminDashboard(){
+    const adminPage = document.getElementById("admin");
+    if(!adminPage) throw new Error("تعذر العثور على واجهة الإدارة.");
+
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+        page.style.setProperty("display", "none", "important");
+    });
+
+    adminPage.hidden = false;
+    adminPage.removeAttribute("hidden");
+    adminPage.classList.add("active");
+    adminPage.style.setProperty("display", "block", "important");
+    adminPage.style.setProperty("visibility", "visible", "important");
+    adminPage.style.setProperty("opacity", "1", "important");
+
+    const status = document.getElementById("adminStatus");
+    if(status) status.textContent = "تم تسجيل الدخول، جارٍ تحميل بيانات الإدارة...";
+    const ridesBox = document.getElementById("adminRides");
+    const driversBox = document.getElementById("adminDrivers");
+    if(ridesBox) ridesBox.textContent = "جارٍ تحميل الرحلات...";
+    if(driversBox) driversBox.textContent = "جارٍ تحميل السائقين...";
+
+    try { window.scrollTo(0, 0); } catch(error) {}
+    loadAdmin();
+    return true;
+}
+
 async function submitHiddenAdminLogin(event){
     if(event) event.preventDefault();
 
@@ -4059,7 +4092,7 @@ async function submitHiddenAdminLogin(event){
 
         sessionStorage.setItem("tawsilaAdminKey", key);
         closeAdminLoginModal();
-        showPage("admin");
+        enterAdminDashboard();
         return true;
 
     }catch(err){
@@ -4081,10 +4114,13 @@ async function loadAdmin(){
     const adminPage = document.getElementById("admin");
     const ridesBox = document.getElementById("adminRides");
     const driversBox = document.getElementById("adminDrivers");
+    const statusBox = document.getElementById("adminStatus");
     const showAdminError = (message) => {
-        if(ridesBox) ridesBox.innerHTML = '<div class="empty" role="alert">' + message + '</div>';
-        if(driversBox) driversBox.innerHTML = '<div class="empty">تعذر تحميل بيانات السائقين.</div>';
+        if(statusBox) statusBox.textContent = message;
+        if(ridesBox) ridesBox.textContent = message;
+        if(driversBox) driversBox.textContent = "تعذر تحميل بيانات السائقين.";
     };
+    if(statusBox) statusBox.textContent = "جارٍ الاتصال بالخادم وتحميل البيانات...";
 
     // تأكيد إظهار لوحة الإدارة حتى عند تعذر تحميل البيانات.
     if(adminPage) {
@@ -4136,6 +4172,7 @@ async function loadAdmin(){
 
         if(typeof loadAdminRides === "function") loadAdminRides(Array.isArray(data.rides) ? data.rides : []);
         if(typeof loadAdminDrivers === "function") loadAdminDrivers(Array.isArray(data.drivers) ? data.drivers : []);
+        if(statusBox) statusBox.textContent = "تم تحميل لوحة الإدارة بنجاح.";
         return true;
 
     }catch(error){
