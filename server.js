@@ -43,6 +43,14 @@ function validId(value) {
     return /^\d{1,16}$/.test(String(value || ""));
 }
 
+function validCoordinatePair(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const lat = Number(value.lat);
+    const lng = Number(value.lng);
+    return Number.isFinite(lat) && Number.isFinite(lng) &&
+        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+}
+
 
 // ================= TAWSILA PLACE SEARCH =================
 
@@ -567,20 +575,27 @@ app.post("/api/rides", async (req, res) => {
             });
         }
 
-        const numericPrice = Number(price);
         const numericDistance = Number(distance);
+        const normalizedCarType = carType === "comfort" ? "comfort" : "normal";
 
         if (
-            !Number.isFinite(numericPrice) ||
-            numericPrice < 0 ||
             !Number.isFinite(numericDistance) ||
-            numericDistance < 0
+            numericDistance <= 0 ||
+            numericDistance > 300 ||
+            !validCoordinatePair(pickupLocation) ||
+            !validCoordinatePair(destinationCoords)
         ) {
             return res.status(400).json({
                 success: false,
-                message: "السعر أو المسافة غير صحيحين"
+                message: "المسافة أو إحداثيات الرحلة غير صحيحة. أعد تحديد الموقع والوجهة."
             });
         }
+
+        // السعر المعتمد يُحسب في الخادم حتى لا يمكن تغييره بتعديل طلب المتصفح.
+        const basePrice = 200 + numericDistance * 50;
+        const calculatedPrice = Math.round(
+            (normalizedCarType === "comfort" ? basePrice * 1.4 : basePrice) / 10
+        ) * 10;
 
         const customerPhoneClean = String(customerPhone).trim();
         const customerNameClean = String(customerName).trim();
@@ -609,9 +624,9 @@ app.post("/api/rides", async (req, res) => {
                 customerPhoneClean,
                 String(pickup).trim(),
                 String(destination).trim(),
-                numericPrice,
+                calculatedPrice,
                 numericDistance,
-                carType === "comfort" ? "comfort" : "normal",
+                normalizedCarType,
                 pickupLocation || null,
                 destinationCoords || null
             ]
