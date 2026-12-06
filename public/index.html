@@ -2412,6 +2412,17 @@ body:has(#welcome.active) > .container {
 #driver .driver-history-card{border-color:#dfeae4}
 #driver #driverBottomNav{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 -8px 28px rgba(7,26,48,.1)}
 @media(max-width:520px){#driver .driver-profile-grid{grid-template-columns:1fr}#driver .driver-profile-hero{padding:17px}#driver .driver-profile-welcome h2{font-size:18px}#driver .driver-profile-status{margin-inline-start:auto}}
+/* DRIVER RIDE CARDS */
+#driver #driverRides .ride,#driver #driverCurrentRides .ride,#driver #driverCompletedRides .ride{position:relative;margin:12px 0;padding:17px;border:1px solid #e3eaf0;border-radius:18px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:0 8px 22px rgba(8,34,57,.055);overflow:hidden}
+#driver #driverRides .ride:before,#driver #driverCurrentRides .ride:before,#driver #driverCompletedRides .ride:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#d9a72e,#f3dc92,#d9a72e)}
+#driver .driver-ride-date{color:#8b6b2d;font-size:11px;background:#fff9e9;border-radius:9px;padding:7px 10px}
+#driver #driverRides .ride .ride-row,#driver #driverCurrentRides .ride .ride-row,#driver #driverCompletedRides .ride .ride-row{padding:7px 2px;border-bottom:1px solid #f0f3f6;line-height:1.65;overflow-wrap:anywhere}
+#driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+#driver #driverRides .ride .actions button,#driver #driverCurrentRides .ride .actions button{flex:1;min-height:46px;border-radius:12px;font-weight:900}
+#driver .driver-requests-group{margin-top:17px;padding:14px;border:1px solid #e7edf2;border-radius:19px;background:#f8fafc}
+#driver .driver-section-heading h2{color:#102f4d;font-weight:900}
+#driver .driver-section-heading p{color:#738395;line-height:1.7}
+@media(max-width:520px){#driver #driverRides .ride,#driver #driverCurrentRides .ride,#driver #driverCompletedRides .ride{padding:14px}#driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{flex-direction:column}}
 </style>
 
 </head>
@@ -4117,6 +4128,9 @@ const response = await fetch("/api/rides",{
                 </div>
                 <div class="ride-row">
                     👤 ${escapeHTML(ride.customerName)}
+                </div>
+                <div class="ride-row driver-ride-date">
+                    🕒 ${ride.createdAt ? new Date(ride.createdAt).toLocaleString("ar-DZ") : "وقت الطلب غير متوفر"}
                 </div>
 
                 <div class="ride-row">
