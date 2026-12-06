@@ -2522,6 +2522,19 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 @media(max-width:520px){#customer,#driver{padding:10px 10px 26px}.admin-page{padding:10px 10px 28px}.admin-topbar{padding:17px}.admin-brand-mark{width:46px;height:46px}.admin-stats{gap:8px}.admin-stat-card{padding:12px}.admin-stat-card strong{font-size:24px}.admin-panel{padding:14px}.admin-panel-heading h2{font-size:17px}#driver .driver-profile-grid{grid-template-columns:1fr}#driver .driver-profile-hero{padding:16px}#driver .driver-profile-welcome h2{font-size:18px}#driver .driver-ride-tools{flex-direction:column}#driver .driver-navigation-link{width:100%}#driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{flex-direction:column}.admin-customer-card{gap:8px}.admin-call-link{padding:8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 /* ===== END TAWSILA UNIFIED FIELD-READY DESIGN SYSTEM ===== */
+
+/* ADMIN CUSTOMER & MEMBERSHIP MANAGEMENT */
+.admin-subscribed-panel{border-color:#ead9ad;background:linear-gradient(180deg,#fffefa,#fff)}
+.admin-subscribed-panel .admin-panel-icon{background:linear-gradient(145deg,#fff1c4,#f3d77f)}
+.admin-customer-card{flex-wrap:wrap}
+.admin-delete-btn{min-height:36px;padding:7px 11px;border:1px solid #e8c9c9;border-radius:10px;background:#fff4f3;color:#a33a3a;font-size:11px;font-weight:900}
+.admin-delete-btn:hover{background:#ffe9e7}
+.admin-driver-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.admin-driver-actions button{flex:1;min-width:130px}
+.admin-member-card{border-color:#ead9ad;background:linear-gradient(145deg,#fffefa,#fff8e8)}
+.admin-member-card .member-status{display:inline-flex;padding:5px 9px;border-radius:20px;background:#eaf7ef;color:#237348;font-size:11px;font-weight:900}
+.admin-history-box{margin-top:12px;padding:13px;border:1px solid #e6eaf0;border-radius:13px;background:#f8fafc}
+@media(max-width:520px){.admin-driver-actions{flex-direction:column}.admin-driver-actions button{width:100%}}
 </style>
 
 </head>
@@ -3108,12 +3121,17 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
       <div id="adminRides"><div class="empty">جاري تحميل البيانات...</div></div>
     </section>
     <section class="admin-panel">
-      <div class="admin-panel-heading"><div><span>DRIVER MANAGEMENT</span><h2>🚗 إدارة السائقين</h2><p>متابعة الاتصال والاشتراكات وسجلها</p></div><span class="admin-panel-icon">🛡️</span></div>
+      <div class="admin-panel-heading"><div><span>DRIVER ACCOUNTS</span><h2>🚗 حسابات السائقين</h2><p>السائقون غير المشتركين أو الذين انتهت مدة اشتراكهم</p></div><span class="admin-panel-icon">🧾</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminDriversSearch" type="search" placeholder="ابحث باسم السائق أو الهاتف أو المركبة..." oninput="loadAdminDrivers()"></label>
       <div id="adminDrivers"><div class="empty">لا يوجد سائقون</div></div>
     </section>
+    <section class="admin-panel admin-subscribed-panel">
+      <div class="admin-panel-heading"><div><span>ACTIVE MEMBERSHIPS</span><h2>⭐ السائقون المشتركون</h2><p>إدارة الاشتراكات النشطة والتجديد وسجل العمليات</p></div><span class="admin-panel-icon">🛡️</span></div>
+      <label class="admin-search"><span>⌕</span><input id="adminSubscribedDriversSearch" type="search" placeholder="ابحث في السائقين المشتركين..." oninput="loadAdminSubscribedDrivers()"></label>
+      <div id="adminSubscribedDrivers"><div class="empty">جاري تحميل السائقين المشتركين...</div></div>
+    </section>
     <section class="admin-panel">
-      <div class="admin-panel-heading"><div><span>CUSTOMER DIRECTORY</span><h2>👥 سجل الزبائن</h2><p>مراجعة بيانات التواصل للزبائن المسجلين</p></div><span class="admin-panel-icon">📇</span></div>
+      <div class="admin-panel-heading"><div><span>CUSTOMER DIRECTORY</span><h2>👥 سجل الزبائن</h2><p>قسم مستقل لبيانات الزبائن مع إمكانية حذف السجل عند الحاجة</p></div><span class="admin-panel-icon">📇</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminCustomersSearch" type="search" placeholder="ابحث باسم الزبون أو رقم الهاتف..." oninput="loadAdminCustomers()"></label>
       <div id="adminCustomers"><div class="empty">جاري تحميل بيانات الزبائن...</div></div>
     </section>
@@ -4846,6 +4864,7 @@ async function loadAdmin(){
         adminCustomerRecords = Array.isArray(data.customers) ? data.customers : [];
         loadAdminRides();
         loadAdminDrivers();
+        loadAdminSubscribedDrivers();
         loadAdminCustomers();
         if(statusBox) statusBox.textContent = "تم تحميل لوحة الإدارة بنجاح.";
         return true;
@@ -4910,7 +4929,11 @@ function loadAdminDrivers(){
     const container = document.getElementById("adminDrivers");
     if(!container) return;
     const query = (document.getElementById("adminDriversSearch")?.value || "").trim().toLowerCase();
-    const drivers = adminDriverRecords.filter(driver => [driver.name,driver.phone,driver.car,driver.plate].join(" ").toLowerCase().includes(query));
+    const drivers = adminDriverRecords.filter(driver => {
+        const expiry = driver.subscriptionExpiresAt ? new Date(driver.subscriptionExpiresAt) : null;
+        const active = driver.subscriptionStatus === "active" && (!expiry || expiry > new Date());
+        return !active && [driver.name,driver.phone,driver.car,driver.plate].join(" ").toLowerCase().includes(query);
+    });
 
     if(!drivers.length){
         container.innerHTML = `<div class="empty">${adminDriverRecords.length ? "لا توجد نتائج مطابقة للبحث" : "لا يوجد سائقون"}</div>`;
@@ -5007,6 +5030,7 @@ function loadAdminDrivers(){
                 >
                     📜 سجل الاشتراكات
                 </button>
+                <button type="button" class="admin-delete-btn" style="width:100%;margin-top:8px" onclick="adminDeleteDriver(${Number(driver.id)}, '${escapeHTML(driver.name)}')">🗑️ حذف حساب السائق</button>
 
                 <div
                     id="subscriptionHistory-${Number(driver.id)}"
@@ -5020,6 +5044,29 @@ function loadAdminDrivers(){
 
     }).join("");
 
+}
+
+function loadAdminSubscribedDrivers(){
+ const box=document.getElementById("adminSubscribedDrivers"); if(!box)return;
+ const q=(document.getElementById("adminSubscribedDriversSearch")?.value||"").trim().toLowerCase();
+ const rows=adminDriverRecords.filter(d=>{const ex=d.subscriptionExpiresAt?new Date(d.subscriptionExpiresAt):null;return d.subscriptionStatus==="active"&&(!ex||ex>new Date())&&[d.name,d.phone,d.car,d.plate].join(" ").toLowerCase().includes(q);});
+ if(!rows.length){box.innerHTML='<div class="empty">لا يوجد سائقون باشتراك نشط حالياً</div>';return;}
+ const fmt=v=>{if(!v)return"غير محدد";const x=new Date(v);return Number.isNaN(x.getTime())?"غير محدد":x.toLocaleDateString("ar-DZ");};
+ box.innerHTML=rows.map(d=>`
+ <article class="ride admin-member-card">
+ <strong>⭐ ${escapeHTML(d.name||"سائق")}</strong>
+ <div class="ride-row">📱 ${escapeHTML(d.phone||"—")}</div>
+ <div class="ride-row">🚘 ${escapeHTML(d.car||"—")} · ${escapeHTML(d.plate||"—")}</div>
+ <div class="ride-row">${d.online?"🟢 متصل الآن":"⚪ غير متصل"}</div>
+ <div class="ride-row"><span class="member-status">● اشتراك نشط</span></div>
+ <div class="ride-row">📅 بداية الاشتراك: ${fmt(d.subscriptionStartedAt)}</div>
+ <div class="ride-row">⏳ نهاية الاشتراك: ${fmt(d.subscriptionExpiresAt)}</div>
+ <div class="admin-driver-actions">
+ <button type="button" class="btn btn-primary" onclick="adminUpdateSubscription(${Number(d.id)},'renew')">🔄 تجديد شهر</button>
+ <button type="button" class="btn btn-secondary" onclick="adminShowSubscriptionHistory(${Number(d.id)},'${escapeHTML(d.name)}')">📜 سجل الاشتراكات</button>
+ <button type="button" class="admin-delete-btn" onclick="adminDeleteDriver(${Number(d.id)},'${escapeHTML(d.name)}')">🗑️ حذف الحساب</button>
+ </div><div id="subscriptionHistory-${Number(d.id)}" class="admin-history-box" style="display:none"></div>
+ </article>`).join("");
 }
 
 function loadAdminCustomers(){
@@ -5036,8 +5083,20 @@ function loadAdminCustomers(){
             <div class="admin-customer-avatar">👤</div>
             <div class="admin-customer-details"><strong>${escapeHTML(customer.name || "زبون")}</strong><span dir="ltr">${escapeHTML(customer.phone || "—")}</span><small>رقم الحساب: ${Number(customer.id) || "—"}</small></div>
             <a class="admin-call-link" href="tel:${encodeURIComponent(String(customer.phone || "").replace(/[^+0-9]/g,""))}">اتصال</a>
+            <button type="button" class="admin-delete-btn" onclick="adminDeleteCustomer(${Number(customer.id)}, '${escapeHTML(customer.name || "الزبون")}')">🗑️ حذف السجل</button>
         </article>
     `).join("");
+}
+
+async function adminDeleteCustomer(id,name){
+ if(!confirm(`تأكيد حذف سجل الزبون "${name}"؟\nسيتم حذف بياناته فقط ولن تُحذف رحلاته السابقة.`))return;
+ const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
+ try{const r=await fetch(`/api/admin/customers/${Number(id)}`,{method:"DELETE",headers:{"x-admin-key":key}});const d=await r.json();if(!r.ok||!d.success){alert(d.message||"تعذر الحذف");return;}await loadAdmin();alert("تم حذف سجل الزبون مع الاحتفاظ برحلاته.");}catch(e){console.error(e);alert("تعذر الاتصال بالخادم");}
+}
+async function adminDeleteDriver(id,name){
+ if(!confirm(`تحذير: حذف حساب السائق "${name}" نهائياً؟\nستنتهي جلساته ويحذف سجل اشتراكاته، مع الاحتفاظ بالرحلات السابقة دون ربطها بالحساب المحذوف. لا يمكن التراجع.`))return;
+ const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
+ try{const r=await fetch(`/api/admin/drivers/${Number(id)}`,{method:"DELETE",headers:{"x-admin-key":key}});const d=await r.json();if(!r.ok||!d.success){alert(d.message||"تعذر حذف الحساب");return;}await loadAdmin();alert("تم حذف حساب السائق.");}catch(e){console.error(e);alert("تعذر الاتصال بالخادم");}
 }
 
 function logoutAdmin(){
