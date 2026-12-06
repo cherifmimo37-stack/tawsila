@@ -3611,6 +3611,9 @@ async function createRide(){
             "currentRideId",
             data.ride.id
         );
+        if(data.trackingToken){
+            localStorage.setItem("currentRideTrackingToken", data.trackingToken);
+        }
 
         const customerStatusBox = document.getElementById("customerRideStatus");
         if(customerStatusBox) customerStatusBox.textContent = "✅ تم إرسال طلبك بنجاح. رقم الرحلة: " + data.ride.id + " — نبحث لك عن سائق الآن.";
@@ -5972,18 +5975,26 @@ async function updateCustomerRideStatus(){
 
     const rideId =
         localStorage.getItem("currentRideId");
+    const trackingToken =
+        localStorage.getItem("currentRideTrackingToken");
 
     const statusBox =
         document.getElementById("customerRideStatus");
 
     if(!rideId || !statusBox) return;
+    if(!trackingToken){
+        statusBox.textContent = "لا يتوفر رابط تتبع آمن لهذا الطلب على هذا الجهاز.";
+        stopCustomerRideStatusUpdates();
+        return;
+    }
 
     try{
 
         const response = await fetch(
             `/api/rides/${encodeURIComponent(rideId)}`,
             {
-                cache: "no-store"
+                cache: "no-store",
+                headers: { "Authorization": "Bearer " + trackingToken }
             }
         );
 
