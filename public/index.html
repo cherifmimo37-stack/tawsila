@@ -2771,6 +2771,93 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
   #customer .car-choices{grid-template-columns:1fr}
 }
 
+
+
+/* ===== TAWSILA PREMIUM VISUAL FINISH — ALL APP AREAS ===== */
+:root{
+  --tw-ink:#102a43;--tw-navy:#071b30;--tw-blue:#16466b;
+  --tw-gold:#e4b64f;--tw-gold-soft:#fff4d7;--tw-paper:#f4f7fa;
+  --tw-line:#dce5ed;--tw-muted:#718397;--tw-radius:18px;
+  --tw-elev:0 12px 30px rgba(7,27,48,.09);
+}
+html,body,#welcome,#customer,#driver,#admin{font-family:"Cairo",Tahoma,Arial,sans-serif!important}
+body{background:linear-gradient(145deg,#f7f9fc 0%,#edf2f7 100%);color:var(--tw-ink);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit!important}
+button{ -webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(228,182,79,.55)!important;outline-offset:2px}
+::selection{background:rgba(228,182,79,.3);color:var(--tw-navy)}
+/* Typography and hierarchy */
+h1,h2,h3,h4,strong,label{letter-spacing:0}
+p{line-height:1.85}
+#customer .customer-welcome{background:linear-gradient(118deg,rgba(7,27,48,.94),rgba(22,70,107,.9));border-color:rgba(228,182,79,.38)}
+#customer .customer-welcome h1,#customer .customer-tag{color:#f5d88d}
+#customer .customer-steps{background:rgba(7,27,48,.78);border-color:rgba(228,182,79,.25)}
+#customer .customer-step.active{border-color:var(--tw-gold);background:rgba(228,182,79,.16);color:#ffe7ae}
+#customer .customer-step.active b{background:linear-gradient(145deg,#f7dfa0,#d9aa42);color:#102a43}
+#customer .customer-icon{border-color:#ead9ad;background:linear-gradient(145deg,#fff7e3,#edf3f8);color:#8a6826}
+#customer .customer-section-title h2,#customer .customer-card label{color:var(--tw-ink)}
+#customer .gps-button{background:linear-gradient(120deg,#16466b,#0a2944);box-shadow:0 8px 18px rgba(7,27,48,.18)}
+#customer .customer-card input:focus,#customer .customer-card select:focus{border-color:#c59a3e;box-shadow:0 0 0 3px rgba(228,182,79,.17)}
+#customer .customer-price-card{background:linear-gradient(120deg,#071b30,#16466b);border-color:rgba(228,182,79,.5)}
+#customer .customer-order-button{background:linear-gradient(125deg,#f4d98f,#d9aa42);color:#102a43;box-shadow:0 8px 20px rgba(137,99,25,.2),inset 0 1px 0 rgba(255,255,255,.65)}
+#customer .customer-order-button:hover{filter:brightness(1.04);transform:translateY(-2px)}
+#customer .car-choice.selected{border-color:#d2a33e!important;background:linear-gradient(145deg,#fff9e9,#f5f8fb)!important;box-shadow:0 0 0 2px rgba(210,163,62,.14),0 8px 18px rgba(7,27,48,.07)!important}
+/* Driver workspace */
+#driver .driver-topbar{border-color:rgba(228,182,79,.42);box-shadow:0 16px 34px rgba(7,27,48,.18)}
+#driver .driver-eyebrow{color:#f4d58b}
+#driver .driver-content-section,#driver #driverOnlineBox,#driver .driver-profile-card{border-color:#e1e8ef;box-shadow:var(--tw-elev)}
+#driver .driver-section-heading h2,#driver .driver-auth-heading h2{color:var(--tw-ink)}
+#driver .driver-main-action{background:linear-gradient(135deg,#f3d88f,#d9aa42);border-color:#d2a13c;color:#102a43;box-shadow:0 8px 18px rgba(137,99,25,.17)}
+#driver .driver-auth-switch button.active{background:linear-gradient(135deg,#16466b,#071b30)}
+#driver .driver-service-option.selected{border-color:#d2a13c;background:#fff8e6;box-shadow:0 0 0 2px rgba(210,163,62,.14)}
+#driver .driver-bottom-nav,#admin .admin-bottom-nav{border-color:rgba(203,216,228,.9);background:rgba(255,255,255,.97);box-shadow:0 12px 34px rgba(7,27,48,.2)}
+#driver .driver-bottom-nav button,#admin .admin-bottom-nav button{border-radius:13px;color:#62788b;transition:background .2s ease,color .2s ease,transform .2s ease}
+#driver .driver-bottom-nav button.active,#admin .admin-bottom-nav button.active{background:linear-gradient(145deg,#fff5dc,#f4e2b4);color:#76591c;box-shadow:inset 0 0 0 1px rgba(193,151,57,.2)}
+#driver .driver-bottom-nav button:active,#admin .admin-bottom-nav button:active{transform:scale(.95)}
+/* Administration */
+#admin .admin-topbar{border-color:rgba(228,182,79,.42);box-shadow:0 14px 30px rgba(7,27,48,.16)}
+#admin .admin-panel,#admin .admin-stat-card{border-color:#e1e8ef;box-shadow:var(--tw-elev);border-radius:19px}
+#admin .admin-panel-heading h2{color:var(--tw-ink)}
+#admin .admin-panel-icon{border-radius:14px}
+#admin .admin-search input{border-color:#dce5ed;background:#f8fafc}
+#admin .admin-search input:focus{border-color:#c59a3e;box-shadow:0 0 0 3px rgba(228,182,79,.16)}
+/* Shared buttons: tactile, clear hierarchy, consistent geometry */
+#customer button,#driver button,#admin button,.tawsila-home button,.tawsila-back-btn{
+  font-family:"Cairo",Tahoma,Arial,sans-serif!important;
+  font-weight:800;letter-spacing:0;
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease,filter .2s ease;
+}
+#customer button:hover,#driver button:hover,#admin button:hover,.tawsila-home button:hover{filter:brightness(1.035)}
+#customer button:active,#driver button:active,#admin button:active,.tawsila-home button:active{transform:scale(.975)}
+#customer .customer-order-button,#driver .driver-main-action,#driver .btn-primary,#admin .btn-primary{min-height:49px;border-radius:14px}
+#customer .customer-card,#driver .driver-content-section,#admin .admin-panel{backdrop-filter:saturate(115%)}
+.btn-secondary,.tawsila-back-btn{border:1px solid #d5e0e9;background:linear-gradient(145deg,#fff,#f1f5f8);color:#24445f;box-shadow:0 5px 14px rgba(7,27,48,.07)}
+.btn-green{background:linear-gradient(135deg,#238b70,#176c58);box-shadow:0 6px 15px rgba(23,108,88,.16)}
+.btn-red,.admin-delete-btn{background:linear-gradient(135deg,#fff5f3,#ffe9e5);color:#9c4141;border:1px solid #efd0ca}
+input,select,textarea{border-radius:13px}
+.card,.panel,.ride{border-radius:18px}
+.page.active{animation:tawsilaAppear .28s cubic-bezier(.2,.7,.25,1)}
+/* Consistent icon tiles and micro-interactions */
+.tawsila-entry-icon,.admin-panel-icon,.driver-section-symbol,.driver-top-icon,.customer-icon{transition:transform .22s ease,box-shadow .22s ease}
+.tawsila-entry-card:hover .tawsila-entry-icon{transform:translateY(-3px) scale(1.04)}
+.admin-panel-icon,.driver-section-symbol{box-shadow:0 5px 14px rgba(7,27,48,.07)}
+/* Modals and notices */
+.driver-logout-modal,.admin-logout-modal{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.admin-logout-dialog{border:1px solid rgba(228,182,79,.42);border-radius:22px;box-shadow:0 24px 65px rgba(4,18,32,.3)}
+/* Smaller screens: breathing room, thumb-friendly targets, safe-area */
+@media(max-width:700px){
+  #customer,#driver,#admin.admin-page{font-size:14px}
+  #customer button,#driver button,#admin button{touch-action:manipulation}
+  #driver .driver-bottom-nav,#admin .admin-bottom-nav{padding:7px 6px calc(8px + env(safe-area-inset-bottom));border-radius:17px}
+  #driver .driver-bottom-nav button,#admin .admin-bottom-nav button{min-height:52px}
+  #driver .driver-bottom-nav button small,#admin .admin-bottom-nav button small{font-size:10px;font-weight:800}
+  .card,.panel{padding:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important}
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 
 </head>
