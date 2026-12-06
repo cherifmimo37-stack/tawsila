@@ -6008,7 +6008,7 @@ async function updateCustomerRideStatus(){
         ){
 
             statusBox.textContent =
-                "❌ تعذر جلب حالة الرحلة";
+                "❌ " + (data && data.message ? data.message : "تعذر جلب حالة الرحلة");
 
             return;
         }
