@@ -2563,6 +2563,23 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 #admin .admin-bottom-nav button.active{background:linear-gradient(145deg,#fff4d4,#f5e1a8);color:#785b1b;box-shadow:inset 0 0 0 1px rgba(193,151,57,.18)}
 #admin .admin-home-btn{margin-bottom:15px}
 @media(min-width:760px){#admin .admin-bottom-nav{bottom:14px}#admin.admin-page{padding-bottom:100px}}
+
+/* تنظيم أدوات إدارة الرحلات والحذف */
+.admin-rides-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 18px;padding:12px 14px;border:1px solid #e3eaf2;border-radius:15px;background:linear-gradient(135deg,#fff,#f5f8fc)}
+.admin-select-all,.admin-ride-select{display:flex;align-items:center;gap:8px;margin:0;color:#233d59;font-weight:800;font-size:13px;cursor:pointer}
+.admin-select-all input,.admin-ride-select input{width:18px;height:18px;min-height:18px;accent-color:#d5a21b;cursor:pointer}
+.admin-bulk-delete,.admin-ride-delete{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 14px;border:1px solid #cbd5e1;border-radius:11px;background:linear-gradient(135deg,#263d55,#10283f);color:#fff;font:inherit;font-size:13px;font-weight:900}
+.admin-bulk-delete:disabled{opacity:.45;cursor:not-allowed}
+.admin-bulk-delete span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:20px;background:#f5c84b;color:#172b40}
+.admin-ride-card{padding:17px 18px}
+.admin-ride-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #e8edf3}
+.admin-ride-card-head>strong{font-size:16px;color:#102f4d}
+.admin-ride-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px;padding:8px 0}
+.admin-ride-details .ride-row{margin:5px 0;font-size:13px}
+.admin-ride-details b{color:#29425e}
+.admin-ride-actions{display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #edf1f5}
+.admin-ride-delete{background:linear-gradient(135deg,#f4f6f9,#e5ebf2);border-color:#d5dee8;color:#34465a}
+@media(max-width:600px){.admin-ride-details{grid-template-columns:1fr}.admin-rides-tools{align-items:stretch}.admin-bulk-delete{width:100%}.admin-ride-actions .admin-ride-delete{width:100%}}
 </style>
 
 </head>
@@ -2582,7 +2599,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
     <div class="tawsila-home-brand">
 
       <h1 dir="rtl">أوطو</h1>
-      <p dir="ltr">AUTO OUARGLA</p>
+      <p dir="rtl">أوطو ورقلة</p>
     </div>
 
     <h2 class="tawsila-home-title">
@@ -2676,7 +2693,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 
   <div class="customer-welcome">
     <div>
-      <span class="customer-tag">TAWSILA • OUARGLA</span>
+      <span class="customer-tag">توصيلة • ورقلة</span>
       <h1>رحلتك تبدأ من هنا 🚕</h1>
       <p>حدد موقعك ووجهتك، واترك علينا تسهيل تنقلك.</p>
     </div>
@@ -2872,7 +2889,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
   <div class="driver-shell">
     <div class="driver-topbar">
       <div>
-        <span class="driver-eyebrow">TAWSILA • DRIVER CENTER</span>
+        <span class="driver-eyebrow">توصيلة • مركز السائق</span>
         <h1>مساحة السائق</h1>
         <p>كل رحلاتك وطلباتك في مكان واحد.</p>
       </div>
@@ -2998,7 +3015,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 
     <div class="driver-section-heading">
       <div>
-        <span class="driver-section-kicker">MY RIDE REQUESTS</span>
+        <span class="driver-section-kicker">طلبات الرحلات</span>
         <h2>📋 طلباتي</h2>
         <p>تابع الطلبات الجديدة والرحلات التي تعمل عليها.</p>
       </div>
@@ -3008,7 +3025,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
     <div class="driver-requests-group">
       <div class="driver-section-heading">
         <div>
-          <span class="driver-section-kicker">NEW REQUESTS</span>
+          <span class="driver-section-kicker">الطلبات الجديدة</span>
           <h2>🆕 الطلبات الجديدة</h2>
           <p>الطلبات المتاحة التي يمكنك قبولها.</p>
         </div>
@@ -3056,7 +3073,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
     <div class="driver-requests-group">
       <div class="driver-section-heading">
         <div>
-          <span class="driver-section-kicker">ACTIVE RIDES</span>
+          <span class="driver-section-kicker">الرحلات الجارية</span>
           <h2>🚘 الطلبات الجارية</h2>
           <p>الرحلات التي قبلتها أو بدأت تنفيذها.</p>
         </div>
@@ -3072,7 +3089,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
   <section id="driverHistorySection" class="driver-tab-page driver-content-section">
     <div class="driver-section-heading">
       <div>
-        <span class="driver-section-kicker">RIDE HISTORY</span>
+        <span class="driver-section-kicker">سجل الرحلات</span>
         <h2>📚 سجل الرحلات</h2>
         <p>الرحلات التي أنهيتها بنجاح، مرتبة من الأحدث إلى الأقدم.</p>
         <button type="button" class="driver-history-clear" onclick="clearDriverHistory()">حذف سجل الرحلات</button>
@@ -3127,7 +3144,7 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
     <header class="admin-topbar">
       <div class="admin-brand">
         <span class="admin-brand-mark">🚕</span>
-        <div><span>TAWSILA • OUARGLA</span><h1>مركز إدارة توصيلة</h1><p>متابعة التشغيل والسائقين والرحلات</p></div>
+        <div><span>توصيلة • ورقلة</span><h1>مركز إدارة توصيلة</h1><p>متابعة التشغيل والسائقين والرحلات</p></div>
       </div>
       <div class="admin-top-actions">
         <button type="button" class="admin-action-btn" onclick="loadAdmin()">↻ تحديث البيانات</button>
@@ -3137,17 +3154,18 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
     <div class="admin-status" id="adminStatus" role="status" aria-live="polite">لوحة الإدارة جاهزة.</div>
 
     <section id="adminRidesPanel" class="admin-panel">
-      <div class="admin-panel-heading"><div><span>RIDE OPERATIONS</span><h2>🚕 إدارة الرحلات</h2><p>مراجعة الطلبات وحالاتها وتفاصيلها</p></div><span class="admin-panel-icon">🧭</span></div>
+      <div class="admin-panel-heading"><div><h2>🚕 إدارة الرحلات</h2><p>مراجعة الطلبات وحالاتها وتفاصيلها</p></div><span class="admin-panel-icon">🧭</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminRidesSearch" type="search" placeholder="ابحث برقم الرحلة أو اسم الزبون أو الهاتف أو الوجهة..." oninput="loadAdminRides()"></label>
       <select id="adminRideStatusFilter" class="admin-filter-select" aria-label="تصفية الرحلات حسب الحالة" onchange="loadAdminRides()"><option value="">كل حالات الرحلات</option><option value="pending">بانتظار سائق</option><option value="accepted">مقبولة</option><option value="started">قيد التنفيذ</option><option value="completed">مكتملة</option></select>
+      <div class="admin-rides-tools"><label class="admin-select-all"><input type="checkbox" id="adminSelectAllRides" onchange="toggleAllAdminRides(this.checked)"><span>تحديد الرحلات الظاهرة</span></label><button type="button" class="admin-bulk-delete" onclick="deleteSelectedAdminRides()" disabled>🗑️ حذف المحدد <span id="adminSelectedRidesCount">0</span></button></div>
       <div id="adminRides"><div class="empty">جاري تحميل البيانات...</div></div>
     </section>
     <section id="adminDriversPanel" class="admin-panel">
-      <div class="admin-panel-heading"><div><span>DRIVER ACCOUNTS</span><h2>🚗 حسابات السائقين</h2><p>السائقون غير المشتركين أو الذين انتهت مدة اشتراكهم</p></div><span class="admin-panel-icon">🧾</span></div>
+      <div class="admin-panel-heading"><div><h2>🚗 حسابات السائقين</h2><p>السائقون غير المشتركين أو الذين انتهت مدة اشتراكهم</p></div><span class="admin-panel-icon">🧾</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminDriversSearch" type="search" placeholder="ابحث باسم السائق أو الهاتف أو المركبة..." oninput="loadAdminDrivers()"></label>
       <div id="adminDrivers"><div class="empty">لا يوجد سائقون</div></div>
       <div id="adminSubscribedDriversPanel" class="admin-panel admin-subscribed-panel admin-subscribed-inline">
-      <div class="admin-panel-heading"><div><span>ACTIVE MEMBERSHIPS</span><h2>⭐ السائقون المشتركون</h2><p>إدارة الاشتراكات النشطة والتجديد وسجل العمليات</p></div><span class="admin-panel-icon">🛡️</span></div>
+      <div class="admin-panel-heading"><div><h2>⭐ السائقون المشتركون</h2><p>إدارة الاشتراكات النشطة والتجديد وسجل العمليات</p></div><span class="admin-panel-icon">🛡️</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminSubscribedDriversSearch" type="search" placeholder="ابحث في السائقين المشتركين..." oninput="loadAdminSubscribedDrivers()"></label>
       <div id="adminSubscribedDrivers"><div class="empty">جاري تحميل السائقين المشتركين...</div></div>
       </div>
@@ -4962,30 +4980,61 @@ function loadAdminRides(){
     }
 
     container.innerHTML = rides.slice().reverse().map(ride => `
-
-        <div class="ride">
-
-            <strong>🚕 رحلة #${Number(ride.id)}</strong>
-
-            <div class="ride-row">👤 ${escapeHTML(ride.customerName)}</div>
-            <div class="ride-row">📞 ${escapeHTML(ride.customerPhone || "—")}</div>
-            <div class="ride-row">🕒 ${ride.createdAt ? new Date(ride.createdAt).toLocaleString("ar-DZ") : "تاريخ غير محدد"}</div>
-            <div class="ride-row">📍 ${escapeHTML(ride.pickup)}</div>
-
-            <div class="ride-row">🏁 ${escapeHTML(ride.destination)}</div>
-
-            <div class="ride-row">💰 ${Number(ride.price) || 0} دج</div>
-
-            <div class="ride-row">
+        <article class="ride admin-ride-card">
+            <div class="admin-ride-card-head">
+                <label class="admin-ride-select"><input type="checkbox" class="admin-ride-checkbox" value="${Number(ride.id)}" onchange="updateAdminRideSelection()"><span>تحديد</span></label>
+                <strong>🚕 رحلة رقم ${Number(ride.id)}</strong>
                 <span class="status">${escapeHTML(getStatus(ride.status))}</span>
             </div>
-
-        </div>
-
+            <div class="admin-ride-details">
+                <div class="ride-row">👤 <b>الزبون:</b> ${escapeHTML(ride.customerName)}</div>
+                <div class="ride-row">📞 <b>الهاتف:</b> ${escapeHTML(ride.customerPhone || "—")}</div>
+                <div class="ride-row">🕒 <b>التاريخ:</b> ${ride.createdAt ? new Date(ride.createdAt).toLocaleString("ar-DZ") : "تاريخ غير محدد"}</div>
+                <div class="ride-row">📍 <b>نقطة الانطلاق:</b> ${escapeHTML(ride.pickup)}</div>
+                <div class="ride-row">🏁 <b>الوجهة:</b> ${escapeHTML(ride.destination)}</div>
+                <div class="ride-row">💰 <b>السعر:</b> ${Number(ride.price) || 0} دج</div>
+            </div>
+            <div class="admin-ride-actions"><button type="button" class="admin-ride-delete" onclick="deleteAdminRide(${Number(ride.id)})">🗑️ حذف هذه الرحلة</button></div>
+        </article>
     `).join("");
-
+    updateAdminRideSelection();
 }
 
+
+function updateAdminRideSelection(){
+    const boxes=[...document.querySelectorAll("#adminRides .admin-ride-checkbox")];
+    const selected=boxes.filter(box=>box.checked).length;
+    const count=document.getElementById("adminSelectedRidesCount");
+    const button=document.querySelector(".admin-bulk-delete");
+    const all=document.getElementById("adminSelectAllRides");
+    if(count)count.textContent=selected;
+    if(button)button.disabled=selected===0;
+    if(all){all.checked=boxes.length>0&&selected===boxes.length;all.indeterminate=selected>0&&selected<boxes.length;}
+}
+function toggleAllAdminRides(checked){
+    document.querySelectorAll("#adminRides .admin-ride-checkbox").forEach(box=>box.checked=checked);
+    updateAdminRideSelection();
+}
+async function deleteAdminRide(id){
+    if(!confirm("هل أنت متأكد من حذف هذه الرحلة نهائياً؟ لا يمكن التراجع عن هذا الإجراء."))return;
+    const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
+    try{
+        const r=await fetch("/api/admin/rides/"+encodeURIComponent(id),{method:"DELETE",headers:{"x-admin-key":key}});
+        const d=await r.json();if(!r.ok||!d.success){alert(d.message||"تعذر حذف الرحلة");return;}
+        await loadAdmin();alert("تم حذف الرحلة بنجاح.");
+    }catch(e){console.error("Delete admin ride error:",e);alert("تعذر الاتصال بالخادم");}
+}
+async function deleteSelectedAdminRides(){
+    const ids=[...document.querySelectorAll("#adminRides .admin-ride-checkbox:checked")].map(x=>Number(x.value)).filter(x=>Number.isSafeInteger(x)&&x>0);
+    if(!ids.length){alert("حدد رحلة واحدة على الأقل للحذف");return;}
+    if(!confirm("سيتم حذف "+ids.length+" رحلة محددة نهائياً. هل تريد المتابعة؟"))return;
+    const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
+    try{
+        const r=await fetch("/api/admin/rides",{method:"DELETE",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify({ids})});
+        const d=await r.json();if(!r.ok||!d.success){alert(d.message||"تعذر حذف الرحلات المحددة");return;}
+        await loadAdmin();alert("تم حذف "+Number(d.deletedCount||0)+" رحلة بنجاح.");
+    }catch(e){console.error("Bulk delete admin rides error:",e);alert("تعذر الاتصال بالخادم");}
+}
 
 // ================= ADMIN DRIVERS =================
 
