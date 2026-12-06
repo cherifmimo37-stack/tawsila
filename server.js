@@ -434,6 +434,11 @@ async function initializeDatabase() {
 
 
     await pool.query(`
+        ALTER TABLE rides
+        ADD COLUMN IF NOT EXISTS tracking_token_hash TEXT
+    `);
+
+    await pool.query(`
         CREATE INDEX IF NOT EXISTS rides_status_idx
         ON rides(status)
     `);
@@ -609,14 +614,17 @@ app.post("/api/rides", async (req, res) => {
         );
 
         const id = Date.now();
+        const trackingToken = crypto.randomBytes(32).toString("hex");
+        const trackingTokenHash = hashSessionToken(trackingToken);
 
         const result = await pool.query(
             `INSERT INTO rides (
                 id, customer_name, customer_phone,
                 pickup, destination, price, distance,
-                car_type, pickup_location, destination_coords
+                car_type, pickup_location, destination_coords,
+                tracking_token_hash
              )
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
              RETURNING *`,
             [
                 id,
@@ -627,14 +635,16 @@ app.post("/api/rides", async (req, res) => {
                 calculatedPrice,
                 numericDistance,
                 normalizedCarType,
-                pickupLocation || null,
-                destinationCoords || null
+                pickupLocation,
+                destinationCoords,
+                trackingTokenHash
             ]
         );
 
         res.json({
             success: true,
-            ride: formatRide(result.rows[0])
+            ride: formatRide(result.rows[0]),
+            trackingToken
         });
     } catch (error) {
         return sendError(res, error);
@@ -1556,10 +1566,20 @@ app.get("/api/rides/:id", async (req, res) => {
             });
         }
 
+        const authHeader = req.get("authorization") || "";
+        const trackingToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+        if (!/^[a-f0-9]{64}$/i.test(trackingToken)) {
+            return res.status(401).json({
+                success: false,
+                message: "رابط التتبع غير صالح. استخدم الجهاز الذي أرسلت منه الطلب."
+            });
+        }
+
         const result = await pool.query(
             `SELECT
                 r.id,
                 r.status,
+                r.tracking_token_hash,
                 d.latitude,
                 d.longitude,
                 d.location_updated_at
@@ -1578,6 +1598,20 @@ app.get("/api/rides/:id", async (req, res) => {
         }
 
         const ride = result.rows[0];
+        const storedTokenHash = String(ride.tracking_token_hash || "");
+        const suppliedTokenHash = hashSessionToken(trackingToken);
+        const storedHashBuffer = Buffer.from(storedTokenHash, "hex");
+        const suppliedHashBuffer = Buffer.from(suppliedTokenHash, "hex");
+        if (
+            storedHashBuffer.length !== suppliedHashBuffer.length ||
+            storedHashBuffer.length !== 32 ||
+            !crypto.timingSafeEqual(storedHashBuffer, suppliedHashBuffer)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "لا تملك صلاحية متابعة هذه الرحلة."
+            });
+        }
 
         let driverLocation = null;
 
