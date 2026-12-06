@@ -2376,6 +2376,42 @@ body:has(#welcome.active) > .container {
 #driver .driver-bottom-nav{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
 #driver .driver-bottom-nav button.active{color:#775600;background:linear-gradient(145deg,#fff8e5,#ffefbd)}
 @media(max-width:700px){#driver .driver-ride-head{align-items:flex-start}#driver .driver-ride-tools{flex-direction:column}#driver .driver-navigation-link{width:100%}#driver .driver-ride-state{white-space:nowrap}}
+/* ===== DRIVER DASHBOARD PROFESSIONAL PROFILE & HISTORY ===== */
+#driver .driver-profile-hero{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:22px;border-radius:22px;background:linear-gradient(125deg,#071b31,#16486f);color:#fff;box-shadow:0 15px 32px rgba(6,27,49,.18);margin-bottom:16px}
+#driver .driver-profile-avatar{display:grid;place-items:center;width:62px;height:62px;flex:0 0 62px;border-radius:19px;background:linear-gradient(145deg,#ffe28a,#dba928);font-size:30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 8px 20px rgba(0,0,0,.16)}
+#driver .driver-profile-welcome{flex:1;min-width:170px}
+#driver .driver-profile-welcome>span{font-size:11px;color:#f6d77d;font-weight:800}
+#driver .driver-profile-welcome h2{margin:4px 0;color:#fff;font-size:21px}
+#driver .driver-profile-welcome p{margin:0;color:rgba(255,255,255,.76);font-size:12px}
+#driver .driver-profile-status{padding:7px 12px;border-radius:30px;font-size:11px;font-weight:900;white-space:nowrap}
+#driver .driver-profile-status.is-online{background:rgba(42,190,119,.18);color:#a5f0c8;border:1px solid rgba(133,241,184,.3)}
+#driver .driver-profile-status.is-offline{background:rgba(255,255,255,.1);color:#e3eaf1;border:1px solid rgba(255,255,255,.15)}
+#driver .driver-profile-card{padding:19px;border:1px solid #e5ebf1;border-radius:20px;background:#fff;box-shadow:0 10px 28px rgba(9,35,59,.06)}
+#driver .driver-profile-card-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+#driver .driver-profile-card-title span:first-child{font-size:10px;color:#a27a22;font-weight:900;letter-spacing:.6px}
+#driver .driver-profile-card-title h3{margin:4px 0 0;color:#102e4a;font-size:18px}
+#driver .driver-profile-card-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#fff6df;font-size:20px}
+#driver .driver-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#driver .driver-profile-field{min-width:0;padding:12px;border:1px solid #edf1f5;border-radius:13px;background:#f9fbfd}
+#driver .driver-profile-field small{display:block;color:#758496;font-size:10px;margin-bottom:5px}
+#driver .driver-profile-field strong{display:block;color:#183b5a;font-size:13px;overflow-wrap:anywhere}
+#driver .driver-profile-subscription{display:flex;align-items:center;gap:11px;margin-top:13px;padding:12px;border-radius:13px;background:#fff8e8;border:1px solid #f2e3bd}
+#driver .driver-profile-subscription-icon{font-size:22px}
+#driver .driver-profile-subscription strong,.driver-profile-subscription small{display:block}
+#driver .driver-profile-subscription strong{font-size:12px;color:#72541a}
+#driver .driver-profile-subscription small{font-size:11px;color:#8b7443;margin-top:3px}
+#driver .driver-profile-tip{display:flex;gap:10px;align-items:flex-start;margin-top:13px;padding:13px;border-radius:13px;background:#eef5fa;color:#476176}
+#driver .driver-profile-tip p{margin:0;font-size:12px;line-height:1.8}
+#driver .driver-empty-state{display:flex;flex-direction:column;align-items:center;gap:7px;padding:28px 16px;border:1px dashed #d7e1ea;border-radius:17px;background:#f8fbfd;text-align:center;color:#557087}
+#driver .driver-empty-state>span{font-size:27px}
+#driver .driver-empty-state strong{font-size:14px;color:#173b5a}
+#driver .driver-empty-state small{font-size:11px;color:#7c8b99}
+#driver .driver-history-clear{margin-top:12px;padding:9px 13px;border:1px solid #e6c9c9;border-radius:10px;background:#fff7f7;color:#a33e3e;font-size:12px;font-weight:800;cursor:pointer}
+#driver .driver-history-clear:disabled{opacity:.55;cursor:wait}
+#driver .driver-completed-state{background:#e8f7ef;color:#187044}
+#driver .driver-history-card{border-color:#dfeae4}
+#driver #driverBottomNav{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 -8px 28px rgba(7,26,48,.1)}
+@media(max-width:520px){#driver .driver-profile-grid{grid-template-columns:1fr}#driver .driver-profile-hero{padding:17px}#driver .driver-profile-welcome h2{font-size:18px}#driver .driver-profile-status{margin-inline-start:auto}}
 </style>
 
 </head>
@@ -2886,8 +2922,9 @@ body:has(#welcome.active) > .container {
     <div class="driver-section-heading">
       <div>
         <span class="driver-section-kicker">RIDE HISTORY</span>
-        <h2>📚 سجل الرحلات المكتملة</h2>
-        <p>راجع الرحلات التي أنهيتها سابقاً.</p>
+        <h2>📚 سجل الرحلات</h2>
+        <p>الرحلات التي أنهيتها بنجاح، مرتبة من الأحدث إلى الأقدم.</p>
+        <button type="button" class="driver-history-clear" onclick="clearDriverHistory()">حذف سجل الرحلات</button>
       </div>
       <span class="driver-section-symbol">🏁</span>
     </div>
@@ -4053,20 +4090,11 @@ const response = await fetch("/api/rides",{
             return;
         }
 
-        if(!Array.isArray(data.rides) || !data.rides.length){
-
-            container.innerHTML = `
-                <div class="empty">
-                    لا توجد طلبات حاليًا
-                </div>
-            `;
-
-            return;
+        if(!Array.isArray(data.rides)){
+            throw new Error("قائمة الرحلات غير صالحة");
         }
 
-        container.innerHTML = data.rides.map(ride => {
-
-            const pickup = ride.pickupLocation;
+        const renderDriverRideCard = ride => {            const pickup = ride.pickupLocation;
             const destination = ride.destinationCoords;
 
             const validPickup =
@@ -4217,8 +4245,24 @@ const response = await fetch("/api/rides",{
             </div>
 
             `;
+        };
 
-        }).join("");
+        const newRequests = data.rides.filter(ride => ride.status === "pending");
+        const activeRides = data.rides.filter(ride =>
+            (ride.status === "accepted" || ride.status === "started") &&
+            String(ride.driverId) === String(currentDriver.id)
+        );
+
+        container.innerHTML = newRequests.length
+            ? newRequests.map(renderDriverRideCard).join("")
+            : '<div class="driver-empty-state"><span>🔔</span><strong>لا توجد طلبات جديدة</strong><small>سنُظهر لك الطلبات فور توفرها.</small></div>';
+
+        const activeContainer = document.getElementById("driverCurrentRides");
+        if(activeContainer){
+            activeContainer.innerHTML = activeRides.length
+                ? activeRides.map(renderDriverRideCard).join("")
+                : '<div class="driver-empty-state"><span>🚘</span><strong>لا توجد رحلات جارية</strong><small>الرحلات التي تقبلها ستظهر هنا.</small></div>';
+        }
 
         }catch(error){
 
@@ -4236,6 +4280,48 @@ const response = await fetch("/api/rides",{
 
     }
 
+}
+
+
+async function clearDriverHistory(){
+    if(!currentDriver || !currentDriver.id) return;
+
+    if(!confirm("تنبيه: سيتم حذف جميع الرحلات المكتملة من سجل حسابك نهائياً. لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟")) return;
+
+    const token = localStorage.getItem("driverSessionToken");
+    if(!token){
+        alert("انتهت جلسة الدخول. سجّل الدخول من جديد.");
+        return;
+    }
+
+    const button = document.querySelector(".driver-history-clear");
+    if(button){
+        button.disabled = true;
+        button.textContent = "جارٍ الحذف...";
+    }
+
+    try{
+        const response = await fetch("/api/driver/completed-rides", {
+            method: "DELETE",
+            headers: { "Authorization": "Bearer " + token }
+        });
+        const data = await response.json();
+
+        if(!response.ok || !data.success){
+            throw new Error(data.message || "تعذر حذف سجل الرحلات");
+        }
+
+        await loadDriverCompletedRides();
+        alert("تم حذف " + Number(data.deletedCount || 0) + " رحلة من سجل حسابك.");
+    }catch(error){
+        console.error("Clear driver history error:", error);
+        alert(error.message || "تعذر الاتصال بالخادم");
+    }finally{
+        if(button){
+            button.disabled = false;
+            button.textContent = "حذف سجل الرحلات";
+        }
+    }
 }
 
 // ================= LOAD DRIVER COMPLETED RIDES =================
@@ -4292,8 +4378,12 @@ async function loadDriverCompletedRides(){
                 : "غير محدد";
 
             return `
-                <div class="ride">
+                <div class="ride driver-history-card">
 
+                    <div class="driver-ride-head">
+                        <strong>رحلة #${Number(ride.id)}</strong>
+                        <span class="driver-ride-state driver-completed-state">مكتملة</span>
+                    </div>
                     <div class="ride-row">
                         👤 ${escapeHTML(ride.customerName)}
                     </div>
@@ -6251,32 +6341,48 @@ function showDriverPanel(){
 
     // ================= DRIVER PANEL =================
 
+    const driverService = (currentDriver.car || "غير محددة").split(" — ")[0];
+    const driverVehicle = (currentDriver.car || "غير محددة").split(" — ").slice(1).join(" — ") || "غير محددة";
+    const subscriptionLabel = isActive ? "اشتراك نشط" : (isPending ? "في انتظار التفعيل" : "يحتاج إلى التجديد");
+
     panel.innerHTML = `
-        <div class="card">
-            <h2>👋 مرحباً ${escapeHTML(currentDriver.name || "سائق توصيلة")}</h2>
-
-            <p style="color:#64748b;margin-bottom:10px;">
-                هذه مساحة عملك لمتابعة الطلبات والرحلات.
-            </p>
-
-            <div class="driver-service-summary">
-                <span class="driver-service-art" aria-hidden="true">🚘</span>
-                <div>
-                    <strong>الخدمة المسجلة في حسابك</strong>
-                    <small>${escapeHTML((currentDriver.car || "مركبة غير محددة").split(" — ")[0])}</small>
-                </div>
+        <div class="driver-profile-hero">
+            <div class="driver-profile-avatar">🚕</div>
+            <div class="driver-profile-welcome">
+                <span>مساحة السائق</span>
+                <h2>مرحباً، ${escapeHTML(currentDriver.name || "سائق توصيلة")}</h2>
+                <p>إدارة حسابك ومتابعة نشاطك في توصيلة.</p>
             </div>
-
-            ${subscriptionCard}
-
-            <div class="driver-status">
-                <strong>حالة الاتصال</strong>
-                <span id="driverState">
-                    ${currentDriver.online ? "🟢 متصل" : "🔴 غير متصل"}
-                </span>
-            </div>
+            <span class="driver-profile-status ${currentDriver.online ? "is-online" : "is-offline"}">
+                ${currentDriver.online ? "متصل الآن" : "غير متصل"}
+            </span>
         </div>
-    `;
+
+        <div class="driver-profile-card">
+            <div class="driver-profile-card-title">
+                <div><span>ملفك المهني</span><h3>معلومات الحساب</h3></div>
+                <span class="driver-profile-card-icon">👤</span>
+            </div>
+            <div class="driver-profile-grid">
+                <div class="driver-profile-field"><small>الاسم الكامل</small><strong>${escapeHTML(currentDriver.name || "—")}</strong></div>
+                <div class="driver-profile-field"><small>رقم الهاتف</small><strong dir="ltr">${escapeHTML(currentDriver.phone || "—")}</strong></div>
+                <div class="driver-profile-field"><small>نوع الخدمة</small><strong>${escapeHTML(driverService)}</strong></div>
+                <div class="driver-profile-field"><small>المركبة</small><strong>${escapeHTML(driverVehicle)}</strong></div>
+                <div class="driver-profile-field"><small>رقم التسجيل</small><strong>${escapeHTML(currentDriver.plate || "—")}</strong></div>
+                <div class="driver-profile-field"><small>حالة الحساب</small><strong>${subscriptionLabel}</strong></div>
+            </div>
+            <div class="driver-profile-subscription">
+                <span class="driver-profile-subscription-icon">🛡️</span>
+                <div><strong>حالة الاشتراك</strong><small>${subscriptionLabel}</small></div>
+            </div>
+            ${subscriptionCard}
+        </div>
+
+        <div class="driver-profile-tip">
+            <span>💡</span>
+            <p>تأكد من صحة معلومات مركبتك، وفعّل الاتصال فقط عندما تكون مستعداً لاستقبال الطلبات.</p>
+        </div>
+    `;;
 
     const onlineBox = document.getElementById("driverOnlineBox");
     if(onlineBox) onlineBox.style.display = "flex";
@@ -6294,6 +6400,8 @@ function showDriverPanel(){
 async function logoutDriver(){
 
     if(!currentDriver) return;
+
+    if(!confirm("هل تريد تسجيل الخروج؟ سيتم إيقاف استقبال الطلبات وتحويل حالتك إلى غير متصل.")) return;
 
     const token = localStorage.getItem("driverSessionToken");
 
