@@ -1462,6 +1462,23 @@ footer {
 /* ===== DRIVER WORKSPACE: CLEAN PREMIUM LAYOUT ===== */
 .driver-shell{max-width:1000px;margin:0 auto;padding-bottom:24px}
 .driver-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 28px;margin-bottom:20px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#071a30,#174b75);box-shadow:0 14px 34px rgba(7,26,48,.14);border:1px solid rgba(255,255,255,.1)}
+/* واجهة علوية سينمائية لمساحة السائق */
+.driver-topbar{position:relative;isolation:isolate;overflow:hidden;min-height:168px;padding:30px 28px;background:linear-gradient(90deg,rgba(4,19,34,.94) 0%,rgba(5,28,47,.78) 58%,rgba(5,28,47,.28) 100%),url("/images/ouargla-taxi-night.jpg.png") center 54%/cover no-repeat,#071a30;border:1px solid rgba(255,211,78,.28);box-shadow:0 16px 38px rgba(7,26,48,.22)}
+.driver-topbar:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(0deg,rgba(3,15,27,.35),transparent 65%);pointer-events:none}
+.driver-topbar>div:first-child{position:relative;z-index:1;max-width:75%}
+.driver-topbar h1{font-size:clamp(23px,4vw,30px);text-shadow:0 3px 14px rgba(0,0,0,.35)}
+.driver-topbar p{max-width:420px;color:#edf4fb}
+.driver-top-icon{position:relative;z-index:1;width:70px;height:70px;border:1px solid rgba(255,220,130,.4);background:rgba(5,20,34,.52);box-shadow:0 8px 25px rgba(0,0,0,.2);backdrop-filter:blur(8px)}
+.driver-logout-modal{position:fixed;inset:0;z-index:10060;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,13,25,.76);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.driver-logout-modal.is-open{display:flex;animation:adminLogoutFade .2s ease}
+.driver-logout-modal .admin-logout-dialog{width:min(100%,420px)}
+.driver-logout-modal .admin-logout-icon{background:rgba(255,201,40,.13)}
+.driver-logout-modal .admin-logout-actions{grid-template-columns:1fr 1fr}
+.driver-logout-modal .admin-logout-confirm:disabled{opacity:.65;cursor:wait}
+.auto-notice{position:fixed;z-index:10080;top:calc(18px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-12px);width:min( calc(100% - 28px),430px);padding:13px 17px;border:1px solid rgba(255,211,78,.42);border-radius:15px;background:linear-gradient(135deg,#102d49,#071a30);color:#fff;box-shadow:0 15px 40px rgba(0,0,0,.25);font-size:13px;font-weight:800;line-height:1.8;text-align:center;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+.auto-notice.is-visible{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:520px){.driver-topbar{min-height:145px;padding:22px 17px;background-position:58% center}.driver-topbar>div:first-child{max-width:78%}.driver-top-icon{width:54px;height:54px;font-size:25px}.driver-logout-modal .admin-logout-dialog{padding:22px 17px 18px}}
+
 .driver-eyebrow,.driver-section-kicker{display:block;color:#ffd34e;font-size:10px;font-weight:900;letter-spacing:2px;direction:ltr;text-align:right}
 .driver-topbar h1{margin:8px 0;color:#fff;font-size:27px;font-weight:900}
 .driver-topbar p{color:#d3dfeb;font-size:13px;line-height:1.7}
@@ -3311,6 +3328,19 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 
 </nav>
 
+<div id="driverLogoutModal" class="driver-logout-modal" role="dialog" aria-modal="true" aria-labelledby="driverLogoutTitle" aria-describedby="driverLogoutDescription" onclick="if(event.target===this) closeDriverLogoutModal()">
+  <div class="admin-logout-dialog">
+    <div class="admin-logout-icon" aria-hidden="true">🚘</div>
+    <h3 id="driverLogoutTitle">تأكيد تسجيل الخروج</h3>
+    <p id="driverLogoutDescription">هل تريد إنهاء جلستك والخروج من مساحة السائق؟</p>
+    <span class="admin-logout-note">سيتم تحويل حالتك إلى غير متصل وإيقاف استقبال الطلبات، مع الاحتفاظ بحسابك ورحلاتك.</span>
+    <div class="admin-logout-actions">
+      <button type="button" class="admin-logout-cancel" onclick="closeDriverLogoutModal()">البقاء متصلاً</button>
+      <button type="button" class="admin-logout-confirm" id="driverLogoutConfirmButton" onclick="confirmDriverLogout()">نعم، خروج آمن</button>
+    </div>
+  </div>
+</div>
+
 </section>
 <!-- ================= END DRIVER PAGE ================= -->
 
@@ -3398,6 +3428,16 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 
 <script>
 
+
+let autoNoticeTimer = null;
+function showAutoNotice(message){
+    let notice=document.getElementById("autoNotice");
+    if(!notice){notice=document.createElement("div");notice.id="autoNotice";notice.className="auto-notice";notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");document.body.appendChild(notice);}
+    notice.textContent=message;
+    notice.classList.add("is-visible");
+    clearTimeout(autoNoticeTimer);
+    autoNoticeTimer=setTimeout(()=>notice.classList.remove("is-visible"),3200);
+}
 
 let currentDriver = null;
 let selectedDriverService = "car";
@@ -4155,7 +4195,7 @@ async function loginDriver(){
 
         await loadDriverRides();
 
-        alert("✅ مرحباً بك، تم تسجيل الدخول بنجاح");
+        showAutoNotice("أهلاً وسهلاً بك في أوطو ورقلة. نتمنى لك يوماً موفقاً ورحلات آمنة.");
 
     }catch(error){
 
@@ -6920,121 +6960,74 @@ function showDriverPanel(){
 
 // ================= DRIVER LOGOUT =================
 
-async function logoutDriver(){
-
+function logoutDriver(){
     if(!currentDriver) return;
-
-    if(!confirm("هل تريد تسجيل الخروج؟ سيتم إيقاف استقبال الطلبات وتحويل حالتك إلى غير متصل.")) return;
-
-    const token = localStorage.getItem("driverSessionToken");
-
-    if(token){
-
-        try{
-
-            // تحويل السائق إلى غير متصل
-            if(currentDriver.online){
-
-                const statusResponse = await fetch("/api/driver/status",{
-
-                    method:"POST",
-
-                    headers:{
-                        "Content-Type":"application/json",
-                        "Authorization":"Bearer " + token
-                    },
-
-                    body:JSON.stringify({
-                        online:false
-                    })
-
-                });
-
-                const statusData = await statusResponse.json();
-
-                if(!statusResponse.ok || !statusData.success){
-
-                    alert("❌ تعذر إيقاف حالة الاتصال");
-
-                    return;
-                }
-
-            }
-
-            // إلغاء جلسة الدخول من الخادم
-            const logoutResponse = await fetch("/api/driver/logout",{
-
-                method:"POST",
-
-                headers:{
-                    "Authorization":"Bearer " + token
-                }
-
-            });
-
-            const logoutData = await logoutResponse.json();
-
-            if(!logoutResponse.ok || !logoutData.success){
-
-                alert("❌ تعذر إنهاء جلسة الدخول");
-
-                return;
-            }
-
-        }catch(error){
-
-            console.error("Driver logout error:",error);
-
-            alert("❌ تعذر الاتصال بالخادم");
-
-            return;
-
-        }
-
-    }
-    stopDriverLocationTracking();
-  
-    stopDriverRidesAutoRefresh();
-
-    stopDriverSubscriptionAutoRefresh();
-
-    localStorage.removeItem("driverSessionToken");
-
-    currentDriver = null;
-
-    const panel = document.getElementById("driverPanel");
-
-    const rides = document.getElementById("driverRides");
-
-    const onlineBox = document.getElementById("driverOnlineBox");
-
-    if(panel) panel.innerHTML = "";
-
-    const auth = document.getElementById("driverAuth");
-    const workspace = document.getElementById("driverWorkspace");
-    const nav = document.getElementById("driverBottomNav");
-    if(auth) auth.style.display = "block";
-    if(workspace) workspace.style.display = "none";
-    if(nav) nav.style.display = "none";
-    showDriverAuthForm("login");
-
-    if(rides){
-
-        rides.innerHTML = `
-            <div class="empty">
-                سجل دخولك كسائق لعرض الرحلات
-            </div>
-        `;
-
-    }
-
-    if(onlineBox){
-        onlineBox.style.display = "none";
-    }
-
-    alert("✅ تم تسجيل الخروج وإلغاء الجلسة بنجاح");
-
+    const modal=document.getElementById("driverLogoutModal");
+    if(!modal){confirmDriverLogout();return;}
+    modal.classList.add("is-open");
+    document.body.style.overflow="hidden";
+    const cancel=modal.querySelector(".admin-logout-cancel");
+    if(cancel) cancel.focus();
 }
+function closeDriverLogoutModal(){
+    const modal=document.getElementById("driverLogoutModal");
+    if(modal) modal.classList.remove("is-open");
+    document.body.style.overflow="";
+}
+async function confirmDriverLogout(){
+    if(!currentDriver) return;
+    const confirmButton=document.getElementById("driverLogoutConfirmButton");
+    if(confirmButton){confirmButton.disabled=true;confirmButton.textContent="جارٍ إنهاء الجلسة...";}
+    const token=localStorage.getItem("driverSessionToken");
+    try{
+        if(token){
+            if(currentDriver.online){
+                const statusResponse=await fetch("/api/driver/status",{
+                    method:"POST",
+                    headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+                    body:JSON.stringify({online:false})
+                });
+                const statusData=await statusResponse.json();
+                if(!statusResponse.ok||!statusData.success) throw new Error("تعذر إيقاف حالة الاتصال. حاول مرة أخرى.");
+            }
+            const logoutResponse=await fetch("/api/driver/logout",{
+                method:"POST",
+                headers:{"Authorization":"Bearer "+token}
+            });
+            const logoutData=await logoutResponse.json();
+            if(!logoutResponse.ok||!logoutData.success) throw new Error("تعذر إنهاء جلسة الدخول. حاول مرة أخرى.");
+        }
+        closeDriverLogoutModal();
+        stopDriverLocationTracking();
+        stopDriverRidesAutoRefresh();
+        stopDriverSubscriptionAutoRefresh();
+        localStorage.removeItem("driverSessionToken");
+        currentDriver=null;
+        const panel=document.getElementById("driverPanel");
+        const rides=document.getElementById("driverRides");
+        const onlineBox=document.getElementById("driverOnlineBox");
+        if(panel) panel.innerHTML="";
+        const auth=document.getElementById("driverAuth");
+        const workspace=document.getElementById("driverWorkspace");
+        const nav=document.getElementById("driverBottomNav");
+        if(auth) auth.style.display="block";
+        if(workspace) workspace.style.display="none";
+        if(nav) nav.style.display="none";
+        showDriverAuthForm("login");
+        if(rides) rides.innerHTML='<div class="empty">سجّل دخولك كسائق لعرض الرحلات.</div>';
+        if(onlineBox) onlineBox.style.display="none";
+        showAutoNotice("تم تسجيل الخروج بأمان. نراك قريباً في أوطو ورقلة.");
+    }catch(error){
+        console.error("Driver logout error:",error);
+        const message=error.message||"تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.";
+        const description=document.getElementById("driverLogoutDescription");
+        if(description) description.textContent=message;
+        if(confirmButton){confirmButton.disabled=false;confirmButton.textContent="إعادة المحاولة";}
+    }finally{
+        if(confirmButton&&!currentDriver){confirmButton.disabled=false;confirmButton.textContent="نعم، خروج آمن";}
+    }
+}
+
 // ================= END DRIVER PANEL & LOGOUT =================
   
 // ================= END COMPLETE RIDE =================
