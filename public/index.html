@@ -2789,40 +2789,40 @@ function entryNotice() {
 // ================= PAGE =================
 
 function showPage(page){
+    const targetPage = document.getElementById(page);
+    if(!targetPage){
+        console.error("Unknown page:", page);
+        return;
+    }
+
     if(page !== "driver"){
         stopDriverRidesAutoRefresh();
         stopDriverSubscriptionAutoRefresh();
     }
 
-    document
-    .querySelectorAll(".page")
-    .forEach(p => p.classList.remove("active"));
-
-    document
-    .getElementById(page)
-    .classList.add("active");
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    targetPage.classList.add("active");
 
     if(page === "customer"){
-    setTimeout(() => {
-        initMap();
-        initDestinationSearch();
-
-        if(map) map.invalidateSize();
-    }, 200);
-}
+        setTimeout(() => {
+            if(typeof initMap === "function") initMap();
+            if(typeof initDestinationSearch === "function") initDestinationSearch();
+            if(map && typeof map.invalidateSize === "function") map.invalidateSize();
+        }, 250);
+    }
 
     if(page === "driver"){
-
-    if(!currentDriver){
-        restoreDriverSession();
-    }else{
-        loadDriverRides();
+        if(!currentDriver) restoreDriverSession();
+        else loadDriverRides();
     }
 
-}
     if(page === "admin"){
+        const ridesBox = document.getElementById("adminRides");
+        if(ridesBox) ridesBox.innerHTML = '<div class="empty">جارٍ تحميل لوحة الإدارة...</div>';
         loadAdmin();
     }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 // ================= PRICE =================
 
@@ -3998,70 +3998,59 @@ function closeAdminLoginModal(){
 
 
 async async function submitHiddenAdminLogin(event){
-
-    event.preventDefault();
+    if(event) event.preventDefault();
 
     const input = document.getElementById("adminLoginPassword");
     const error = document.getElementById("adminLoginError");
     const submit = document.getElementById("adminLoginSubmit");
-
     const key = input ? input.value.trim() : "";
 
-    if(!key) return;
+    if(!key){
+        if(error) error.textContent = "أدخل كلمة سر الإدارة أولاً.";
+        if(input) input.focus();
+        return false;
+    }
 
-    if(submit) submit.disabled = true;
+    if(submit){
+        submit.disabled = true;
+        submit.textContent = "جارٍ التحقق...";
+    }
     if(error) error.textContent = "";
 
     try{
-
         const response = await fetch("/api/admin/login", {
-
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            cache: "no-store",
             body: JSON.stringify({ key })
-
         });
 
-        const data = await response.json();
+        let data = null;
+        try { data = await response.json(); }
+        catch(parseError) {
+            throw new Error("استجابة الخادم غير مفهومة. أعد تحميل الصفحة وحاول مجدداً.");
+        }
 
-        if(!response.ok || !data.success){
-
-            if(error){
-                error.textContent =
-                    data.message || "رمز الإدارة غير صحيح";
-            }
-
-            if(input){
-                input.value = "";
-                input.focus();
-            }
-
-            return;
+        if(!response.ok || !data || !data.success){
+            if(error) error.textContent = (data && data.message) || "كلمة سر الإدارة غير صحيحة.";
+            if(input){ input.value = ""; input.focus(); }
+            return false;
         }
 
         sessionStorage.setItem("tawsilaAdminKey", key);
-
-                closeAdminLoginModal();
-
+        closeAdminLoginModal();
         showPage("admin");
+        return true;
 
     }catch(err){
-
-        console.error("Hidden admin login error:", err);
-
-        if(error){
-            error.textContent =
-                "تعذر الاتصال بالخادم، حاول مجدداً.";
-        }
-
+        console.error("Admin login error:", err);
+        if(error) error.textContent = err.message || "تعذر الاتصال بالخادم، حاول مجدداً.";
+        return false;
     }finally{
-
-        if(submit) submit.disabled = false;
-
+        if(submit){
+            submit.disabled = false;
+            submit.textContent = "دخول آمن";
+        }
     }
 }
 
@@ -4124,11 +4113,12 @@ if(!adminKey){
         loadAdminDrivers(data.drivers);
 
     }catch(error){
-
-        console.error("Admin error:",error);
-
-        alert("تعذر الاتصال بالخادم");
-
+        console.error("Admin error:", error);
+        const message = "تعذر فتح لوحة الإدارة. تحقق من اتصال الخادم ثم أعد المحاولة.";
+        const ridesBox = document.getElementById("adminRides");
+        const driversBox = document.getElementById("adminDrivers");
+        if(ridesBox) ridesBox.innerHTML = '<div class="empty" role="alert">' + message + '</div>';
+        if(driversBox) driversBox.innerHTML = '<div class="empty">لم يتم تحميل بيانات السائقين.</div>';
     }
 
 }
