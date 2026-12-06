@@ -739,6 +739,44 @@ app.get("/api/driver/completed-rides", async (req, res) => {
 
 // ================= END DRIVER COMPLETED RIDES =================
 
+
+// حذف سجل الرحلات المكتملة للسائق الحالي فقط.
+app.delete("/api/driver/completed-rides", async (req, res) => {
+    try {
+        const authHeader = req.get("authorization") || "";
+        if (!authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({
+                success: false,
+                message: "يرجى تسجيل الدخول كسائق"
+            });
+        }
+
+        const token = authHeader.slice(7);
+        const driver = await getDriverFromSession(token);
+        if (!driver) {
+            return res.status(401).json({
+                success: false,
+                message: "جلسة الدخول غير صالحة"
+            });
+        }
+
+        const result = await pool.query(
+            `DELETE FROM rides
+             WHERE driver_id = $1
+               AND status = 'completed'`,
+            [String(driver.id)]
+        );
+
+        return res.json({
+            success: true,
+            deletedCount: result.rowCount || 0,
+            message: "تم حذف سجل الرحلات المكتملة"
+        });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
  // ================= REGISTER DRIVER =================
 
 app.post("/api/driver", async (req, res) => {
