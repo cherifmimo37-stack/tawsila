@@ -2331,6 +2331,38 @@ body:has(#welcome.active) > .container {
   #customer .customer-card, #driver .driver-auth { padding:17px; }
 }
 
+
+/* Arabic AUTO wordmark: raised and prominently styled */
+#customer .auto-page-brand,
+#driver .auto-page-brand {
+  margin-top: 0;
+  margin-bottom: 22px;
+  transform: translateY(-10px);
+}
+.auto-page-brand strong {
+  order: 0;
+  color: #fff;
+  font-family: "Cairo", "Tajawal", sans-serif;
+  font-size: clamp(42px, 10vw, 58px);
+  font-weight: 1000;
+  letter-spacing: 0;
+  text-shadow: 0 3px 0 #8a570d, 0 7px 20px rgba(0,0,0,.7);
+}
+.auto-page-brand .auto-page-brand-location {
+  order: 1;
+  color: #ffd34e;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  direction: rtl;
+}
+.auto-page-brand small { order: 2; }
+@media (max-width:600px) {
+  #customer .auto-page-brand,
+  #driver .auto-page-brand { transform: translateY(-8px); }
+  .auto-page-brand strong { font-size: 44px; }
+}
+
 </style>
 
 </head>
@@ -2439,7 +2471,7 @@ body:has(#welcome.active) > .container {
 
   <div class="auto-page-brand" dir="rtl">
     <img src="/logo.svg" alt="شعار أوطو" loading="eager">
-    <div><strong>أوطو</strong><span dir="ltr">AUTO OUARGLA</span><small>تنقّل براحة وأمان</small></div>
+    <div><strong>أوطو</strong><span class="auto-page-brand-location">ورقلة</span><small>تنقّل براحة وأمان</small></div>
   </div>
 
   <div class="customer-welcome">
@@ -2634,7 +2666,7 @@ body:has(#welcome.active) > .container {
 
   <div class="auto-page-brand" dir="rtl">
     <img src="/logo.svg" alt="شعار أوطو" loading="eager">
-    <div><strong>أوطو</strong><span dir="ltr">AUTO OUARGLA</span><small>تنقّل براحة وأمان</small></div>
+    <div><strong>أوطو</strong><span class="auto-page-brand-location">ورقلة</span><small>تنقّل براحة وأمان</small></div>
   </div>
 
   <div class="driver-shell">
