@@ -5673,7 +5673,10 @@ window.addEventListener("pagehide", function(){
 async function getReadableLocationName(lat, lng){
     try{
         const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng)+"&zoom=18&addressdetails=1";
-        const response=await fetch(url,{headers:{"Accept-Language":"ar"}});
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),6000);
+        const response=await fetch(url,{headers:{"Accept-Language":"ar"},signal:controller.signal});
+        clearTimeout(timeout);
         if(!response.ok)throw new Error("تعذر قراءة اسم المنطقة");
         const data=await response.json();
         const address=data.address||{};
@@ -5726,7 +5729,6 @@ function getMyLocation(){
           document.getElementById("pickup").value = readablePlace;
           document.getElementById("locationInfo").textContent =
               "📍 تم تحديد موقعك: " + readablePlace;
-
 
             initMap();
 
