@@ -6715,6 +6715,8 @@ function ensureCustomerLiveMap(){
     const mapElement=document.getElementById("customerLiveMap");
     if(!panel || !mapElement || typeof L==="undefined") return false;
     panel.hidden=false;
+    const customerPage=document.getElementById("customer");
+    if(customerPage) customerPage.classList.add("is-live-tracking");
     if(!customerLiveMap){
         customerLiveMap=L.map(mapElement,{zoomControl:true,scrollWheelZoom:false})
             .setView([31.9526,5.3330],13);
@@ -6854,6 +6856,8 @@ function resetCustomerLiveRideMap(){
     stopCustomerLiveAnimation();
     const panel=document.getElementById("customerLiveTrackingPanel");
     if(panel) panel.hidden=true;
+    const customerPage=document.getElementById("customer");
+    if(customerPage) customerPage.classList.remove("is-live-tracking");
     const etaBox=document.getElementById("customerLiveEta");
     if(etaBox) etaBox.textContent="⏱️ وقت وصول السائق: بانتظار موقعه...";
     if(customerLiveMap){
