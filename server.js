@@ -409,10 +409,20 @@ async function initializeDatabase() {
             pickup_location JSONB,
             destination_coords JSONB,
             status TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'accepted', 'started', 'completed')),
+                CHECK (status IN ('pending', 'offered', 'accepted', 'started', 'completed', 'rejected')),
             driver_id BIGINT REFERENCES drivers(id),
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
+    `);
+
+    // توسيع حالات الرحلة دون حذف أو تعديل السجلات القديمة.
+    await pool.query(`
+        ALTER TABLE rides DROP CONSTRAINT IF EXISTS rides_status_check
+    `);
+    await pool.query(`
+        ALTER TABLE rides
+        ADD CONSTRAINT rides_status_check
+        CHECK (status IN ('pending', 'offered', 'accepted', 'started', 'completed', 'rejected'))
     `);
 
         // إضافة كلمة المرور دون المساس بالحسابات القديمة
@@ -752,7 +762,7 @@ app.get("/api/rides", async (req, res) => {
  )
  OR (
      driver_id = $1
-     AND status IN ('accepted', 'started')
+     AND status IN ('offered', 'accepted', 'started')
  )
  ORDER BY created_at DESC`
 ,
@@ -1404,103 +1414,107 @@ app.get("/api/drivers/nearby", async (req, res) => {
 
 // ================= ACCEPT RIDE =================
 
-app.post("/api/rides/:id/accept", async (req, res) => {
+app.post("/api/rides/:id/offer", async (req, res) => {
     try {
-
         const rideId = req.params.id;
-
-        if (!validId(rideId)) {
-            return res.status(400).json({
-                success: false,
-                message: "رقم الرحلة غير صحيح"
-            });
-        }
-
-        // التحقق من جلسة السائق
+        if (!validId(rideId)) return res.status(400).json({ success: false, message: "رقم الرحلة غير صحيح" });
         const authHeader = req.get("authorization") || "";
-
-        if (!authHeader.startsWith("Bearer ")) {
-            return res.status(401).json({
-                success: false,
-                message: "يرجى تسجيل الدخول من جديد"
-            });
-        }
-
-        const token = authHeader.slice(7);
-        const driver = await getDriverFromSession(token);
-
-        if (!driver) {
-            return res.status(401).json({
-                success: false,
-                message: "جلسة الدخول غير صالحة"
-            });
-        }
+        if (!authHeader.startsWith("Bearer ")) return res.status(401).json({ success: false, message: "يرجى تسجيل الدخول كسائق" });
+        const driver = await getDriverFromSession(authHeader.slice(7));
+        if (!driver) return res.status(401).json({ success: false, message: "جلسة الدخول غير صالحة" });
 
         const driverId = String(driver.id);
-
-        const driverResult = await pool.query(
-            `SELECT id, online, subscription_status, subscription_expires_at
- FROM drivers WHERE id = $1`,
+        const proposedPrice = Number(req.body.price);
+        if (!Number.isInteger(proposedPrice) || proposedPrice < 100 || proposedPrice > 100000) {
+            return res.status(400).json({ success: false, message: "أدخل سعراً صحيحاً بين 100 و100000 دج" });
+        }
+        const eligibility = await pool.query(
+            `SELECT online, subscription_status, subscription_expires_at FROM drivers WHERE id = $1`,
             [driverId]
         );
-
-        if (!driverResult.rowCount) {
-            return res.status(404).json({
-                success: false,
-                message: "السائق غير موجود"
-            });
+        const driverRow = eligibility.rows[0];
+        if (!driverRow || !driverRow.online) return res.status(403).json({ success: false, message: "يجب أن تكون متصلاً لإرسال السعر" });
+        if (driverRow.subscription_status !== "active" ||
+            (driverRow.subscription_expires_at && new Date(driverRow.subscription_expires_at) <= new Date())) {
+            return res.status(403).json({ success: false, message: "اشتراكك غير مفعل أو انتهت صلاحيته" });
         }
 
-        const subscription = driverResult.rows[0];
-
-                if (
-            subscription.subscription_status !== "active" ||
-            (
-                subscription.subscription_expires_at &&
-                new Date(subscription.subscription_expires_at) <= new Date()
-            )
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: "اشتراكك غير مفعل أو انتهت صلاحيته. يرجى التواصل مع الإدارة."
-            });
-        }
-
-        
-        if (!driverResult.rows[0].online) {
-            return res.status(403).json({
-                success: false,
-                message: "يجب أن تكون متصلاً لقبول الرحلات"
-            });
-        }
-
-        // تحديث ذري: سائق واحد فقط يستطيع قبول الرحلة
         const result = await pool.query(
-            `UPDATE rides
-             SET status = 'accepted', driver_id = $1
-             WHERE id = $2
-               AND status = 'pending'
+            `UPDATE rides SET status = 'offered', driver_id = $1, price = $2
+             WHERE id = $3 AND status = 'pending'
                AND (driver_id IS NULL OR driver_id = $1)
              RETURNING *`,
-            [driverId, rideId]
+            [driverId, proposedPrice, rideId]
         );
-
-        if (!result.rowCount) {
-            return res.status(409).json({
-                success: false,
-                message: "هذه الرحلة تم قبولها مسبقاً أو لم تعد متاحة"
-            });
-        }
-
-        return res.json({
-            success: true,
-            ride: formatRide(result.rows[0])
+        if (!result.rowCount) return res.status(409).json({
+            success: false, message: "هذا الطلب لم يعد متاحاً أو أرسل له سائق آخر عرضاً"
         });
-
+        return res.json({ success: true, ride: formatRide(result.rows[0]) });
     } catch (error) {
         return sendError(res, error);
     }
 });
+
+// التحقق من رمز التتبع قبل السماح للزبون بالرد على السعر.
+async function verifyRideTrackingToken(req, res) {
+    const authHeader = req.get("authorization") || "";
+    const trackingToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!/^[a-f0-9]{64}$/i.test(trackingToken)) {
+        res.status(401).json({ success: false, message: "رابط التتبع غير صالح" });
+        return false;
+    }
+    const result = await pool.query(
+        "SELECT tracking_token_hash FROM rides WHERE id = $1",
+        [req.params.id]
+    );
+    if (!result.rowCount) {
+        res.status(404).json({ success: false, message: "الطلب غير موجود" });
+        return false;
+    }
+    const stored = Buffer.from(String(result.rows[0].tracking_token_hash || ""), "hex");
+    const supplied = Buffer.from(hashSessionToken(trackingToken), "hex");
+    if (stored.length !== 32 || supplied.length !== 32 || !crypto.timingSafeEqual(stored, supplied)) {
+        res.status(403).json({ success: false, message: "لا تملك صلاحية هذا الطلب" });
+        return false;
+    }
+    return true;
+}
+
+app.post("/api/rides/:id/customer-accept", async (req, res) => {
+    try {
+        if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "رقم الطلب غير صحيح" });
+        if (!await verifyRideTrackingToken(req, res)) return;
+        const result = await pool.query(
+            `UPDATE rides SET status = 'accepted'
+             WHERE id = $1 AND status = 'offered' AND price > 0
+             RETURNING *`,
+            [req.params.id]
+        );
+        if (!result.rowCount) return res.status(409).json({ success: false, message: "العرض لم يعد متاحاً أو تم الرد عليه" });
+        return res.json({ success: true, ride: formatRide(result.rows[0]) });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
+app.post("/api/rides/:id/customer-reject", async (req, res) => {
+    try {
+        if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "رقم الطلب غير صحيح" });
+        if (!await verifyRideTrackingToken(req, res)) return;
+        const result = await pool.query(
+            `UPDATE rides SET status = 'rejected'
+             WHERE id = $1 AND status = 'offered'
+             RETURNING id, status`,
+            [req.params.id]
+        );
+        if (!result.rowCount) return res.status(409).json({ success: false, message: "لا يوجد عرض سعر قابل للرفض" });
+        return res.json({ success: true, message: "تم رفض عرض السعر" });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
+// ================= END CUSTOMER PRICE DECISION =================
 
 // ================= END ACCEPT RIDE =================
 
@@ -1656,7 +1670,11 @@ app.get("/api/rides/:id", async (req, res) => {
             `SELECT
                 r.id,
                 r.status,
+                r.price,
                 r.tracking_token_hash,
+                d.name AS driver_name,
+                d.car AS driver_car,
+                d.plate AS driver_plate,
                 d.latitude,
                 d.longitude,
                 d.location_updated_at
@@ -1715,6 +1733,12 @@ app.get("/api/rides/:id", async (req, res) => {
             ride: {
                 id: Number(ride.id),
                 status: ride.status,
+                price: Number(ride.price) || 0,
+                driver: ride.driver_name ? {
+                    name: ride.driver_name,
+                    car: ride.driver_car || "",
+                    plate: ride.driver_plate || ""
+                } : null,
                 driverLocation
             }
         });
