@@ -5844,10 +5844,21 @@ async function loadNearbyDrivers(){
                 iconAnchor:[20,20]
             });
             let marker = nearbyDriverMarkers[driverId];
-            if(marker){ marker.setLatLng([lat,lng]); }
-            else{
+            if(marker){
+                marker.setLatLng([lat,lng]);
+            }else{
                 marker = L.marker([lat,lng],{icon:carIcon,interactive:true});
                 nearbyDriverMarkers[driverId]=marker;
+                marker.on("popupopen",function(event){
+                    const popupElement = event.popup.getElement();
+                    const requestButton = popupElement && popupElement.querySelector(".nearby-driver-request");
+                    const currentDriver = marker._tawsilaDriverData;
+                    if(requestButton && currentDriver){
+                        requestButton.addEventListener("click",function(){
+                            requestSpecificNearbyDriver(currentDriver);
+                        },{once:true});
+                    }
+                });
                 marker.addTo(nearbyDriversLayer);
             }
             const name = escapeNearbyDriverText(driver.name || "سائق توصيلة");
@@ -5859,13 +5870,12 @@ async function loadNearbyDrivers(){
                 '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">🚕 معلومات السائق</div>' +
                 '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
                 '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
-            marker.bindPopup(popup,{closeButton:true,autoPan:true});
-            marker.off("popupopen");
-            marker.on("popupopen",function(event){
-                const popupElement = event.popup.getElement();
-                const requestButton = popupElement && popupElement.querySelector(".nearby-driver-request");
-                if(requestButton) requestButton.addEventListener("click",function(){ requestSpecificNearbyDriver(driver); },{once:true});
-            });
+            marker._tawsilaDriverData = driver;
+            if(marker.getPopup()){
+                marker.setPopupContent(popup);
+            }else{
+                marker.bindPopup(popup,{closeButton:true,autoPan:true});
+            }
         });
         Object.keys(nearbyDriverMarkers).forEach(function(driverId){
             if(!liveIds.has(driverId)){
