@@ -1323,6 +1323,33 @@ button:disabled {
   line-height: 1.8;
 }
 
+.customer-live-tracking{
+  margin:16px 0 4px;padding:14px;border:1px solid #d8e3ee;border-radius:18px;
+  background:linear-gradient(145deg,#fff,#f3f7fb);box-shadow:0 10px 26px rgba(7,26,48,.08)
+}
+.customer-live-tracking[hidden]{display:none!important}
+.customer-live-tracking-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.customer-live-tracking-heading strong{display:block;color:#102f4c;font-size:16px}
+.customer-live-tracking-heading small{display:block;color:#718096;font-size:12px;margin-top:4px}
+.customer-live-pulse{width:11px;height:11px;border-radius:50%;background:#16a36a;box-shadow:0 0 0 5px rgba(22,163,106,.13)}
+#customerLiveMap{width:100%;height:300px;min-height:260px;border-radius:14px;overflow:hidden;background:#eaf0f5}
+.customer-live-map-message{padding:10px 4px 0;text-align:center;color:#48627a;font-size:13px;font-weight:700;line-height:1.7}
+.customer-live-car-icon{background:transparent;border:0}
+.customer-live-car-icon span{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid #d6a63b;box-shadow:0 4px 15px #0005;font-size:27px}
+.customer-fare-offer{
+  position:relative;overflow:hidden;padding:20px;border:1px solid #e4c46d;border-radius:20px;
+  background:linear-gradient(145deg,#fffdf7 0%,#fff4d9 100%);color:#17334d;text-align:right;
+  box-shadow:0 12px 28px rgba(23,51,77,.12)
+}
+.customer-fare-offer:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#d69d19,#ffe08a,#d69d19)}
+.customer-fare-offer>strong{display:flex;align-items:center;gap:8px;font-size:18px;color:#78520b;margin:2px 0 14px}
+.customer-offer-driver{padding:13px;border:1px solid rgba(214,157,25,.18);border-radius:13px;background:rgba(255,255,255,.84);line-height:1.9;color:#42566a}
+.customer-offer-price{margin:14px 0 7px;color:#087451;font-size:34px;font-weight:900;text-align:center;letter-spacing:.3px}
+.customer-fare-offer p{margin:8px 0 14px;color:#526477;text-align:center;font-weight:600}
+.customer-fare-offer .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.customer-fare-offer .actions button{min-height:50px;border-radius:13px;font-weight:800;box-shadow:0 4px 12px rgba(7,26,48,.12)}
+.customer-fare-offer .actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:480px){.customer-fare-offer{padding:17px}.customer-fare-offer .actions{grid-template-columns:1fr}#customerLiveMap{height:270px}}
 .customer-fare-offer{
   padding:18px;
   border:1px solid #f0d58b;
@@ -2882,8 +2909,6 @@ input,select,textarea{border-radius:13px}
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
-.customer-live-car-icon{background:transparent;border:0}
-.customer-live-car-icon span{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:#fff;border:3px solid #d6a63b;box-shadow:0 3px 12px #0005;font-size:25px}
 </style>
 
 </head>
@@ -3174,6 +3199,14 @@ input,select,textarea{border-radius:13px}
     <span>🕒</span>
     لم تقم بطلب رحلة بعد
   </div>
+  <section id="customerLiveTrackingPanel" class="customer-live-tracking" hidden aria-live="polite">
+    <div class="customer-live-tracking-heading">
+      <div><strong id="customerLiveTrackingTitle">متابعة الرحلة مباشرة</strong><small id="customerLiveTrackingHint">يتم تحديث موقع السيارة تلقائياً</small></div>
+      <span class="customer-live-pulse"></span>
+    </div>
+    <div id="customerLiveMap"></div>
+    <div id="customerLiveMapMessage" class="customer-live-map-message">بانتظار إشارة موقع السائق...</div>
+  </section>
 
   <div class="customer-security">
     🔒 حافظ على معلوماتك وتأكد من تفاصيل الرحلة قبل التأكيد
@@ -3738,6 +3771,7 @@ async function restoreDriverSession(){
 
         showDriverPanel();
 
+        if(currentDriver.online) startDriverLocationTracking();
         loadDriverRides();
 
     }catch(error){
@@ -4315,6 +4349,7 @@ async function loginDriver(){
 
         showDriverPanel();
 
+        if(currentDriver.online) startDriverLocationTracking();
         await loadDriverRides();
 
         showAutoNotice("أهلاً وسهلاً بك في أوطو ورقلة. نتمنى لك يوماً موفقاً ورحلات آمنة.");
@@ -4378,6 +4413,9 @@ async function toggleDriver(){
         }
 
         currentDriver = data.driver;
+
+        if(currentDriver.online) startDriverLocationTracking();
+        else stopDriverLocationTracking();
 
         switchElement.classList.toggle("active", !isOnline);
 
@@ -6533,7 +6571,7 @@ function startCustomerRideStatusUpdates(){
 
     customerRideStatusTimer = setInterval(
         refreshStatus,
-        3000
+        1200
     );
 
 }
@@ -6551,134 +6589,184 @@ function stopCustomerRideStatusUpdates(){
 }
  
   // ================= LIVE CUSTOMER RIDE MAP =================
-let customerTrackingDriverMarker = null;
-let customerTrackingRouteLine = null;
-let customerTrackingRouteKey = "";
-let customerTrackingLastPosition = null;
-let customerTrackingAnimation = null;
-let customerTrackingFitDone = false;
-let customerTrackingRouteMode = "";
+let customerLiveMap = null;
+let customerLiveDriverMarker = null;
+let customerLivePickupMarker = null;
+let customerLiveDestinationMarker = null;
+let customerLiveRouteLine = null;
+let customerLiveRouteMode = "";
+let customerLiveRouteOrigin = null;
+let customerLiveLastPosition = null;
+let customerLiveAnimation = null;
+let customerLiveLastRouteAt = 0;
+let customerLiveMapInitialized = false;
 
-function stopCustomerTrackingAnimation(){
-    if(customerTrackingAnimation){
-        cancelAnimationFrame(customerTrackingAnimation);
-        customerTrackingAnimation = null;
+function stopCustomerLiveAnimation(){
+    if(customerLiveAnimation){
+        cancelAnimationFrame(customerLiveAnimation);
+        customerLiveAnimation = null;
     }
 }
 
-function animateCustomerDriverMarker(target){
-    if(!map || !customerTrackingDriverMarker) return;
-    stopCustomerTrackingAnimation();
-    const start = customerTrackingLastPosition || target;
+function animateCustomerLiveCar(target){
+    if(!customerLiveMap || !customerLiveDriverMarker) return;
+    stopCustomerLiveAnimation();
+    const start = customerLiveLastPosition || target;
     const startedAt = performance.now();
-    const duration = 2600;
+    const duration = 1800;
     function frame(now){
-        const progress = Math.min(1, (now - startedAt) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const lat = start.lat + (target.lat - start.lat) * eased;
-        const lng = start.lng + (target.lng - start.lng) * eased;
-        customerTrackingDriverMarker.setLatLng([lat, lng]);
-        if(progress < 1){
-            customerTrackingAnimation = requestAnimationFrame(frame);
+        const progress = Math.min(1,(now-startedAt)/duration);
+        const eased = 1-Math.pow(1-progress,3);
+        customerLiveDriverMarker.setLatLng([
+            start.lat+(target.lat-start.lat)*eased,
+            start.lng+(target.lng-start.lng)*eased
+        ]);
+        if(progress<1){
+            customerLiveAnimation=requestAnimationFrame(frame);
         }else{
-            customerTrackingLastPosition = target;
-            customerTrackingAnimation = null;
+            customerLiveLastPosition=target;
+            customerLiveAnimation=null;
         }
     }
-    customerTrackingAnimation = requestAnimationFrame(frame);
+    customerLiveAnimation=requestAnimationFrame(frame);
+}
+
+function ensureCustomerLiveMap(){
+    const panel=document.getElementById("customerLiveTrackingPanel");
+    const mapElement=document.getElementById("customerLiveMap");
+    if(!panel || !mapElement || typeof L==="undefined") return false;
+    panel.hidden=false;
+    if(!customerLiveMap){
+        customerLiveMap=L.map(mapElement,{zoomControl:true,scrollWheelZoom:false})
+            .setView([31.9526,5.3330],13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+            maxZoom:19,
+            attribution:"&copy; OpenStreetMap contributors"
+        }).addTo(customerLiveMap);
+    }
+    setTimeout(()=>{if(customerLiveMap) customerLiveMap.invalidateSize(true);},180);
+    return true;
+}
+
+async function drawCustomerLiveRoute(from,to,mode){
+    if(!customerLiveMap) return;
+    const routeKey=mode+":"+from.join(",")+":"+to.join(",");
+    const now=Date.now();
+    const originChanged=!customerLiveRouteOrigin ||
+        Math.abs(customerLiveRouteOrigin[0]-from[0])+Math.abs(customerLiveRouteOrigin[1]-from[1])>0.003;
+    const modeChanged=customerLiveRouteMode!==mode;
+    if(customerLiveRouteLine && !modeChanged && (!originChanged || now-customerLiveLastRouteAt<15000)) return;
+    try{
+        const url="https://router.project-osrm.org/route/v1/driving/"+
+            from[1]+","+from[0]+";"+to[1]+","+to[0]+"?overview=full&geometries=geojson";
+        const response=await fetch(url,{cache:"no-store"});
+        if(!response.ok) throw new Error("Route service unavailable");
+        const data=await response.json();
+        if(!data.routes || !data.routes[0]) throw new Error("No route found");
+        const coordinates=data.routes[0].geometry.coordinates.map(p=>[p[1],p[0]]);
+        if(customerLiveRouteLine) customerLiveMap.removeLayer(customerLiveRouteLine);
+        customerLiveRouteLine=L.polyline(coordinates,{
+            color:mode==="started"?"#d6a63b":"#1687d9",
+            weight:6,opacity:.92,lineCap:"round",lineJoin:"round"
+        }).addTo(customerLiveMap);
+        customerLiveRouteMode=mode;
+        customerLiveRouteOrigin=from;
+        customerLiveLastRouteAt=now;
+        if(!customerLiveMapInitialized || modeChanged){
+            customerLiveMap.fitBounds(customerLiveRouteLine.getBounds(),{padding:[35,35],maxZoom:16});
+            customerLiveMapInitialized=true;
+        }
+    }catch(error){
+        console.warn("Customer live route error:",error);
+        const message=document.getElementById("customerLiveMapMessage");
+        if(message) message.textContent="تعذر تحميل خط الطريق حالياً، لكن موقع السيارة سيبقى محدثاً.";
+    }
 }
 
 async function updateCustomerLiveRideMap(ride){
-    if(!ride || !["accepted","started"].includes(ride.status)) return;
-    if(typeof L === "undefined") return;
-    if(!map){
-        try{ initMap(); }catch(error){ console.warn("Customer tracking map init:",error); }
-    }
-    if(!map) return;
+    if(!ride || !["accepted","started"].includes(ride.status) || !ensureCustomerLiveMap()) return;
+    const panelTitle=document.getElementById("customerLiveTrackingTitle");
+    const panelHint=document.getElementById("customerLiveTrackingHint");
+    const message=document.getElementById("customerLiveMapMessage");
+    if(panelTitle) panelTitle.textContent=ride.status==="started"?"مسار رحلتك إلى الوجهة":"السائق في طريقه إليك";
+    if(panelHint) panelHint.textContent=ride.status==="started"?"تتبع مباشر لموقع السيارة أثناء الرحلة":"ستتحرك علامة السيارة كلما تحدّث موقع السائق";
 
-    const pickup = ride.pickupLocation || {};
-    const destination = ride.destinationCoords || {};
-    const validPickup = Number.isFinite(Number(pickup.lat)) && Number.isFinite(Number(pickup.lng));
-    const validDestination = Number.isFinite(Number(destination.lat)) && Number.isFinite(Number(destination.lng));
-    const driver = ride.driverLocation;
-    const validDriver = driver && Number.isFinite(Number(driver.latitude)) && Number.isFinite(Number(driver.longitude));
-    if(!validPickup || !validDestination) return;
-
-    const startPoint = ride.status === "started"
-        ? [Number(pickup.lat), Number(pickup.lng)]
-        : (validDriver ? [Number(driver.latitude), Number(driver.longitude)] : [Number(pickup.lat), Number(pickup.lng)]);
-    const endPoint = ride.status === "started"
-        ? [Number(destination.lat), Number(destination.lng)]
-        : [Number(pickup.lat), Number(pickup.lng)];
-    const staticRouteKey = ride.status + ":" + endPoint.join(",");
-    if(customerTrackingRouteMode !== ride.status){
-        customerTrackingRouteMode = ride.status;
-        customerTrackingFitDone = false;
+    const pickup=ride.pickupLocation || {};
+    const destination=ride.destinationCoords || {};
+    const validPickup=Number.isFinite(Number(pickup.lat)) && Number.isFinite(Number(pickup.lng)) &&
+        pickup.lat!==null && pickup.lng!==null;
+    const validDestination=Number.isFinite(Number(destination.lat)) && Number.isFinite(Number(destination.lng)) &&
+        destination.lat!==null && destination.lng!==null;
+    if(!validPickup || !validDestination){
+        if(message) message.textContent="إحداثيات الانطلاق أو الوجهة غير متوفرة لهذا الطلب.";
+        return;
     }
-    if(!customerTrackingRouteLine || !customerTrackingRouteKey.startsWith(staticRouteKey)){
-        try{
-            const routeResponse = await fetch(
-                "https://router.project-osrm.org/route/v1/driving/" +
-                startPoint[1] + "," + startPoint[0] + ";" + endPoint[1] + "," + endPoint[0] +
-                "?overview=full&geometries=geojson",
-                {cache:"no-store"}
-            );
-            const routeData = await routeResponse.json();
-            if(routeData.code === "Ok" && routeData.routes && routeData.routes[0]){
-                const points = routeData.routes[0].geometry.coordinates.map(point => [point[1],point[0]]);
-                if(customerTrackingRouteLine) map.removeLayer(customerTrackingRouteLine);
-                customerTrackingRouteLine = L.polyline(points,{
-                    color: ride.status === "started" ? "#d6a63b" : "#1687d9",
-                    weight: 6,
-                    opacity: 0.9,
-                    lineCap: "round",
-                    lineJoin: "round"
-                }).addTo(map);
-                customerTrackingRouteKey = staticRouteKey;
-                if(!customerTrackingFitDone){
-                    map.fitBounds(customerTrackingRouteLine.getBounds(),{padding:[45,45],maxZoom:16});
-                    customerTrackingFitDone = true;
-                }
-            }
-        }catch(error){
-            console.warn("تعذر رسم مسار التتبع:",error);
-        }
-    }
+    const pickupPoint=[Number(pickup.lat),Number(pickup.lng)];
+    const destinationPoint=[Number(destination.lat),Number(destination.lng)];
+    if(!customerLivePickupMarker){
+        customerLivePickupMarker=L.marker(pickupPoint).addTo(customerLiveMap).bindPopup("📍 موقع انطلاق الزبون");
+    }else customerLivePickupMarker.setLatLng(pickupPoint);
+    if(!customerLiveDestinationMarker){
+        customerLiveDestinationMarker=L.marker(destinationPoint).addTo(customerLiveMap).bindPopup("🏁 وجهة الرحلة");
+    }else customerLiveDestinationMarker.setLatLng(destinationPoint);
 
+    const driver=ride.driverLocation;
+    const validDriver=driver && Number.isFinite(Number(driver.latitude)) &&
+        Number.isFinite(Number(driver.longitude)) && driver.latitude!==null && driver.longitude!==null;
     if(validDriver){
-        const target = {lat:Number(driver.latitude),lng:Number(driver.longitude)};
-        if(!customerTrackingDriverMarker){
-            const carIcon = L.divIcon({
+        const target={lat:Number(driver.latitude),lng:Number(driver.longitude)};
+        if(!customerLiveDriverMarker){
+            const icon=L.divIcon({
                 className:"customer-live-car-icon",
                 html:"<span>🚕</span>",
-                iconSize:[42,42],
-                iconAnchor:[21,21]
+                iconSize:[46,46],
+                iconAnchor:[23,23]
             });
-            customerTrackingDriverMarker = L.marker([target.lat,target.lng],{icon:carIcon,zIndexOffset:1000})
-                .addTo(map).bindPopup("🚕 موقع سيارة السائق");
-            customerTrackingLastPosition = target;
+            customerLiveDriverMarker=L.marker([target.lat,target.lng],{icon,zIndexOffset:1200})
+                .addTo(customerLiveMap).bindPopup("🚕 سيارة السائق");
+            customerLiveLastPosition=target;
         }else{
-            animateCustomerDriverMarker(target);
+            animateCustomerLiveCar(target);
         }
+        if(message) message.textContent=ride.status==="started"
+            ?"🚕 موقع السيارة يتحدث مباشرة أثناء الرحلة."
+            :"🚕 السائق يقترب من موقعك — يتم تحديث موقعه تلقائياً.";
+    }else{
+        if(message) message.textContent="⏳ ننتظر أول إشارة GPS من هاتف السائق. تأكد أن السائق فعّل الموقع والاتصال بالإنترنت.";
     }
 
-    if(!customerTrackingFitDone && customerTrackingRouteLine){
-        map.fitBounds(customerTrackingRouteLine.getBounds(),{padding:[45,45],maxZoom:16});
-        customerTrackingFitDone = true;
+    if(ride.status==="started"){
+        await drawCustomerLiveRoute(pickupPoint,destinationPoint,"started");
+    }else if(validDriver){
+        await drawCustomerLiveRoute([Number(driver.latitude),Number(driver.longitude)],pickupPoint,"accepted");
     }
-    setTimeout(()=>{ if(map) map.invalidateSize(); },120);
+
+    if(!customerLiveMapInitialized){
+        const bounds=L.latLngBounds([pickupPoint,destinationPoint]);
+        if(validDriver) bounds.extend([Number(driver.latitude),Number(driver.longitude)]);
+        customerLiveMap.fitBounds(bounds,{padding:[35,35],maxZoom:15});
+        customerLiveMapInitialized=true;
+    }
+    setTimeout(()=>{if(customerLiveMap) customerLiveMap.invalidateSize(true);},100);
 }
 
 function resetCustomerLiveRideMap(){
-    stopCustomerTrackingAnimation();
-    if(map && customerTrackingDriverMarker) map.removeLayer(customerTrackingDriverMarker);
-    if(map && customerTrackingRouteLine) map.removeLayer(customerTrackingRouteLine);
-    customerTrackingDriverMarker = null;
-    customerTrackingRouteLine = null;
-    customerTrackingRouteKey = "";
-    customerTrackingLastPosition = null;
-    customerTrackingFitDone = false;
-    customerTrackingRouteMode = "";
+    stopCustomerLiveAnimation();
+    const panel=document.getElementById("customerLiveTrackingPanel");
+    if(panel) panel.hidden=true;
+    if(customerLiveMap){
+        [customerLiveDriverMarker,customerLivePickupMarker,customerLiveDestinationMarker,customerLiveRouteLine]
+            .forEach(layer=>{if(layer) customerLiveMap.removeLayer(layer);});
+    }
+    customerLiveDriverMarker=null;
+    customerLivePickupMarker=null;
+    customerLiveDestinationMarker=null;
+    customerLiveRouteLine=null;
+    customerLiveRouteMode="";
+    customerLiveRouteOrigin=null;
+    customerLiveLastPosition=null;
+    customerLiveLastRouteAt=0;
+    customerLiveMapInitialized=false;
 }
 // ================= END LIVE CUSTOMER RIDE MAP =================
 
