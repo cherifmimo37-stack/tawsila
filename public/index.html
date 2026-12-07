@@ -3601,13 +3601,13 @@ let driverSubscriptionCheckInProgress = false;
 let driverRidesRequestInProgress = false;
 let driverKnownPendingRideIds = null;
 
-function updateDriverNewRequestsBadge(count){
+function updateDriverNewRequestsBadge(count, latestId){
     const badge = document.getElementById("driverNewRequestsBadge");
     if(!badge) return;
     const total = Math.max(0, Number(count) || 0);
-    badge.textContent = total > 99 ? "99+" : String(total);
+    badge.textContent = total > 0 && latestId ? "طلب #" + String(latestId) : "لا توجد طلبات";
     badge.classList.toggle("has-requests", total > 0);
-    badge.setAttribute("aria-label", total + " طلبات جديدة");
+    badge.setAttribute("aria-label", total > 0 ? "رقم آخر طلب جديد " + latestId : "لا توجد طلبات جديدة");
 }
 
 function startDriverRidesAutoRefresh(){
@@ -4694,28 +4694,7 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                     📏 ${Number(ride.distance || 0)} كم
                 </div>
 
-                <div class="ride-row">
-                    📍 موقع الانطلاق:
-                    ${
-                        validPickup
-                        ? Number(pickup.lat).toFixed(5) + ", " +
-                          Number(pickup.lng).toFixed(5)
-                        : "غير متوفر"
-                    }
-                </div>
-
-                
-                <div class="ride-row">
-                    🏁 موقع الوجهة:
-                    ${
-                        validDestination
-                        ? Number(destination.lat).toFixed(5) + ", " +
-                          Number(destination.lng).toFixed(5)
-                        : "غير متوفر"
-                    }
-                </div>
-
-                ${
+                                ${
                     validPickup && validDestination
                     ? `
                     <div class="actions driver-ride-tools">
@@ -4808,29 +4787,39 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
         };
 
         const newRequests = data.rides.filter(ride => ride.status === "pending");
-        updateDriverNewRequestsBadge(newRequests.length);
+        updateDriverNewRequestsBadge(newRequests.length, newRequests.length ? newRequests[0].id : null);
         const currentPendingIds = new Set(newRequests.map(ride => String(ride.id)));
         if(driverKnownPendingRideIds !== null){
             const arrived = newRequests.filter(ride => !driverKnownPendingRideIds.has(String(ride.id)));
             if(arrived.length){
                 showAutoNotice("🔔 وصلك " + arrived.length + " طلب جديد — رقم الطلب #" + Number(arrived[0].id));
                 try{
-                    if("vibrate" in navigator) navigator.vibrate([180,90,180]);
+                    if("vibrate" in navigator) navigator.vibrate([350,120,350,120,550,180,350]);
                     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                     if(AudioContextClass){
                         const audio = new AudioContextClass();
-                        const oscillator = audio.createOscillator();
-                        const gain = audio.createGain();
-                        oscillator.type = "sine";
-                        oscillator.frequency.setValueAtTime(880, audio.currentTime);
-                        gain.gain.setValueAtTime(0.0001, audio.currentTime);
-                        gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.025);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.32);
-                        oscillator.connect(gain);
-                        gain.connect(audio.destination);
-                        oscillator.start();
-                        oscillator.stop(audio.currentTime + 0.34);
-                        oscillator.onended = () => audio.close();
+                        const ring = (start, frequency, duration) => {
+                            const oscillator = audio.createOscillator();
+                            oscillator.type = "sawtooth";
+                            oscillator.frequency.setValueAtTime(frequency, start);
+                            oscillator.frequency.setValueAtTime(frequency * 0.82, start + duration * 0.55);
+                            const envelope = audio.createGain();
+                            envelope.gain.setValueAtTime(0.0001, start);
+                            envelope.gain.linearRampToValueAtTime(0.32, start + 0.025);
+                            envelope.gain.setValueAtTime(0.32, start + duration * 0.65);
+                            envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+                            oscillator.connect(envelope);
+                            envelope.connect(audio.destination);
+                            oscillator.start(start);
+                            oscillator.stop(start + duration);
+                        };
+                        const now = audio.currentTime;
+                        ring(now, 1050, 0.42);
+                        ring(now + 0.55, 1050, 0.42);
+                        ring(now + 1.35, 1250, 0.38);
+                        ring(now + 1.85, 1250, 0.38);
+                        ring(now + 2.55, 1050, 0.55);
+                        setTimeout(() => audio.close().catch(() => {}), 3400);
                     }
                 }catch(notificationError){ console.debug("Ride notification sound unavailable", notificationError); }
             }
