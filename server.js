@@ -745,26 +745,25 @@ app.get("/api/rides", async (req, res) => {
 
         const result = await pool.query(
             
-`SELECT * FROM rides
+`SELECT r.*
+ FROM rides AS r
  WHERE (
-     status = 'pending'
-     AND (driver_id IS NULL OR driver_id = $1)
+     r.status = 'pending'
+     AND (r.driver_id IS NULL OR r.driver_id = $1)
      AND EXISTS (
          SELECT 1
-         FROM drivers
-         WHERE drivers.id = $1
-           AND drivers.subscription_status = 'active'
-           AND (
-               drivers.subscription_expires_at IS NULL
-               OR drivers.subscription_expires_at > NOW()
-           )
+         FROM drivers AS d
+         WHERE d.id = $1
+           AND d.online = TRUE
+           AND d.subscription_status = 'active'
+           AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
      )
  )
  OR (
-     driver_id = $1
-     AND status IN ('offered', 'accepted', 'started')
+     r.driver_id = $1
+     AND r.status IN ('offered', 'accepted', 'started')
  )
- ORDER BY created_at DESC`
+ ORDER BY r.created_at DESC`
 ,
             [driverId]
         );
