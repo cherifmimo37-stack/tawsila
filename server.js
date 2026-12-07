@@ -1284,22 +1284,22 @@ app.post("/api/driver/location", async (req, res) => {
                  longitude = $2,
                  location_updated_at = NOW()
              WHERE id = $3
-  AND online = TRUE
   AND (
-    (
-        subscription_status = 'active'
-        AND (
-            subscription_expires_at IS NULL
-            OR subscription_expires_at > NOW()
-        )
-    )
-    OR EXISTS (
-        SELECT 1
-        FROM rides
-        WHERE rides.driver_id = drivers.id
-          AND rides.status IN ('accepted', 'started')
-    )
-)
+      (
+          online = TRUE
+          AND subscription_status = 'active'
+          AND (
+              subscription_expires_at IS NULL
+              OR subscription_expires_at > NOW()
+          )
+      )
+      OR EXISTS (
+          SELECT 1
+          FROM rides
+          WHERE rides.driver_id = drivers.id
+            AND rides.status IN ('accepted', 'started')
+      )
+  )
 RETURNING id`,
             [latitude, longitude, String(driver.id)]
         );
