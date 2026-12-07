@@ -180,3 +180,49 @@ input:focus,select:focus,textarea:focus{border-color:#c89a3c!important;backgroun
 .driver-new-requests-badge{display:inline-flex;min-width:29px;height:29px;padding:0 8px;align-items:center;justify-content:center;border:2px solid #fff;border-radius:999px;background:linear-gradient(145deg,#7d8793,#5b6672);color:#fff;font-size:13px;font-weight:1000;line-height:1;box-shadow:0 4px 12px rgba(10,31,52,.18);vertical-align:middle;transition:transform .2s,background .2s,box-shadow .2s}
 .driver-new-requests-badge{font-size:12px;min-width:40px;padding:0 12px}.driver-new-requests-badge.has-requests{background:linear-gradient(145deg,#ff7777,#c91525);border-color:#fff;color:#fff;box-shadow:0 0 0 4px rgba(220,38,55,.16),0 6px 17px rgba(157,16,31,.28);animation:twRideBadgePulse .85s ease-in-out infinite}
 @keyframes twRideBadgePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+
+/* CUSTOMER SINGLE-SCREEN MODE — one map at a time, no stacked booking UI */
+#customer{max-width:790px!important;margin-inline:auto!important;padding:10px clamp(10px,2.5vw,20px) 24px!important}
+#customer .auto-page-brand{margin:2px auto 10px!important}
+#customer .customer-welcome{min-height:0!important;padding:17px 20px!important;margin-bottom:10px!important;border-radius:18px!important}
+#customer .customer-welcome h1{margin:7px 0 4px!important;font-size:clamp(20px,4vw,26px)!important}
+#customer .customer-welcome p{font-size:12px!important;line-height:1.65!important}
+#customer .customer-steps{margin:9px 0 11px!important;padding:7px!important}
+#customer .customer-step{padding:8px 5px!important}
+#customer .customer-card{padding:15px!important;margin-bottom:11px!important;border-radius:16px!important}
+#customer .customer-section-title{margin-bottom:12px!important}
+#customer .customer-section-title h2{font-size:16px!important}
+#customer .customer-section-title p{font-size:11px!important}
+#customer .customer-card .form-group{margin-bottom:10px!important}
+#customer .customer-card input:not([type=radio]),#customer .customer-card select{min-height:43px!important;padding:10px 12px!important}
+#customer .gps-button{min-height:54px!important}
+#customer #map{height:clamp(220px,48vw,310px)!important;margin-bottom:10px!important}
+#customer .map-heading{margin:11px 0 7px!important}
+#customer .customer-price-card{padding:13px 15px!important;margin:0 0 10px!important}
+#customer .customer-order-button{min-height:51px!important}
+#customer .customer-ride-status{margin:10px 0!important}
+#customer #customerLiveMap{height:clamp(230px,55vw,340px)!important;min-height:220px!important}
+#customer .customer-live-tracking{padding:12px!important;margin:10px 0!important}
+#customer .customer-live-eta{padding:10px!important;margin:8px 0 5px!important;font-size:13px!important}
+#customer .customer-security{padding:7px!important}
+#customer.is-live-tracking .customer-steps,
+#customer.is-live-tracking .customer-card,
+#customer.is-live-tracking .customer-price-card,
+#customer.is-live-tracking #customerOrderButton{display:none!important}
+#customer.is-live-tracking .customer-welcome{padding:11px 15px!important;margin-bottom:9px!important}
+#customer.is-live-tracking .customer-welcome h1{font-size:19px!important}
+#customer.is-live-tracking .customer-welcome p{display:none!important}
+#customer.is-live-tracking #customerRideStatus{margin:7px 0!important}
+#customer.is-live-tracking #customerLiveTrackingPanel{display:block!important}
+#customer.is-live-tracking #map,
+#customer.is-live-tracking .map-heading,
+#customer.is-live-tracking #destinationInfo,
+#customer.is-live-tracking #distanceInfo{display:none!important}
+@media(max-width:480px){
+  #customer{padding:7px 9px 18px!important}
+  #customer .customer-welcome{padding:14px!important}
+  #customer .customer-card{padding:13px!important}
+  #customer #map{height:235px!important}
+  #customer #customerLiveMap{height:260px!important}
+  #customer .customer-step{font-size:10px!important}
+}
