@@ -6191,6 +6191,71 @@ async function calculateDistance(){
 
 }
 
+
+// اختيار البلدية يرسم الطريق تلقائياً على الخريطة
+async function selectDestinationMunicipality(){
+    const municipalitySelect = document.getElementById("destinationMunicipality");
+    const destinationInput = document.getElementById("destination");
+    const suggestions = document.getElementById("destinationSuggestions");
+    const municipality = municipalitySelect ? municipalitySelect.value.trim() : "";
+
+    if(!municipality) return;
+
+    if(destinationSearchRequest) destinationSearchRequest.abort();
+    destinationSearchRequest = new AbortController();
+
+    selectedDestinationPlace = null;
+    destinationLocation = null;
+    routeRequestId++;
+    selectedDistance = 0;
+
+    if(routeLine && map){ map.removeLayer(routeLine); routeLine = null; }
+    if(destinationMarker && map){ map.removeLayer(destinationMarker); destinationMarker = null; }
+
+    updateCustomerPrice();
+    destinationInput.value = municipality + "، ورقلة";
+    suggestions.innerHTML = "";
+    document.getElementById("destinationInfo").textContent =
+        "⏳ جارٍ تحديد موقع بلدية " + municipality + " ورسم الطريق...";
+    document.getElementById("distanceInfo").textContent =
+        "📏 جارٍ تجهيز المسار وحساب المسافة...";
+
+    try{
+        const response = await fetch(
+            "/api/places/search?q=" + encodeURIComponent(municipality),
+            { signal: destinationSearchRequest.signal }
+        );
+        const data = await response.json();
+
+        if(!response.ok || !data.success || !Array.isArray(data.places) || !data.places.length){
+            throw new Error("لم يتم العثور على موقع البلدية");
+        }
+
+        const normalized = value => String(value || "").trim().toLocaleLowerCase("ar");
+        const exact = data.places.find(place =>
+            normalized(place.name) === normalized(municipality) ||
+            normalized(place.city) === normalized(municipality)
+        );
+        const place = exact || data.places[0];
+
+        selectDestinationPlace({
+            ...place,
+            name: municipality,
+            address: municipality + "، ولاية ورقلة"
+        });
+
+        document.getElementById("destinationInfo").textContent =
+            "🏁 الوجهة المختارة: بلدية " + municipality + " — تم تحديدها على الخريطة";
+    }catch(error){
+        if(error.name === "AbortError") return;
+        console.error("Municipality destination error:", error);
+        document.getElementById("destinationInfo").textContent =
+            "⚠️ تعذر تحديد موقع البلدية تلقائياً. جرّب اختيار الوجهة من الخريطة.";
+        document.getElementById("distanceInfo").textContent =
+            "📏 لم يتم حساب المسافة بعد";
+    }
+}
+
  // ================= DESTINATION PLACE SEARCH =================
 
 async function searchDestinationPlaces(){
@@ -6344,6 +6409,13 @@ function initDestinationSearch(){
     if(input.dataset.searchInitialized === "true") return;
 
     input.dataset.searchInitialized = "true";
+
+    const municipalitySelect = document.getElementById("destinationMunicipality");
+    if(municipalitySelect && municipalitySelect.dataset.routeInitialized !== "true"){
+        municipalitySelect.dataset.routeInitialized = "true";
+        municipalitySelect.addEventListener("change", selectDestinationMunicipality);
+    }
+
 
     input.addEventListener("input", function(){
 
