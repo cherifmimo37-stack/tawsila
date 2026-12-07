@@ -6853,17 +6853,21 @@ async function updateCustomerRideStatus(){
         if(status === "pending"){
             statusBox.textContent = "🔎 طلبك قيد البحث عن سائق...";
         }else if(status === "offered"){
-            statusBox.innerHTML =
-                "<div class='customer-fare-offer'>" +
-                    "<strong>💰 عرض سعر من السائق</strong>" +
-                    driverDetails +
-                    "<div class='customer-offer-price'>" + Number(ride.price || 0).toLocaleString("ar-DZ") + " دج</div>" +
-                    "<p>هل يناسبك هذا السعر؟ يمكنك قبوله أو رفضه.</p>" +
-                    "<div class='actions'>" +
-                        "<button class='btn btn-green' onclick='respondToDriverOffer(\"accept\")'>✅ قبول السعر</button>" +
-                        "<button class='btn btn-red' onclick='respondToDriverOffer(\"reject\")'>رفض السعر</button>" +
-                    "</div>" +
-                "</div>";
+            // لا نعيد بناء البطاقة في كل تحديث حتى لا تختفي لمسة الزبون أو تركيزه على الأزرار.
+            if(statusBox.dataset.rideStatus !== "offered" || !statusBox.querySelector(".customer-fare-offer")){
+                statusBox.innerHTML =
+                    "<div class='customer-fare-offer'>" +
+                        "<strong>💰 وصلك عرض سعر جديد</strong>" +
+                        driverDetails +
+                        "<div class='customer-offer-price'>" + Number(ride.price || 0).toLocaleString("ar-DZ") + " دج</div>" +
+                        "<p>راجع معلومات السائق والسعر، ثم اختر قبول العرض أو رفضه.</p>" +
+                        "<div class='actions'>" +
+                            "<button type='button' class='btn btn-green' onclick='respondToDriverOffer(\"accept\")'>✅ قبول السعر</button>" +
+                            "<button type='button' class='btn btn-red' onclick='respondToDriverOffer(\"reject\")'>رفض العرض</button>" +
+                        "</div>" +
+                    "</div>";
+            }
+            statusBox.dataset.rideStatus = "offered";
         }else if(status === "accepted"){
             statusBox.innerHTML = "✅ وافقت على السعر: <strong>" +
                 Number(ride.price || 0).toLocaleString("ar-DZ") +
