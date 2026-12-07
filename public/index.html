@@ -3860,7 +3860,7 @@ document.getElementById("carType")
 // ================= CREATE RIDE =================
 
 
-async function createRide(){
+async function createRide(targetDriverId = null){
 
     if(customerRideSubmitting) return;
     const orderButton = document.getElementById("customerOrderButton");
@@ -3925,7 +3925,11 @@ async function createRide(){
     customerRideSubmitting = true;
     if(orderButton){ orderButton.disabled = true; orderButton.dataset.originalText = orderButton.textContent; orderButton.textContent = "جارٍ إرسال طلبك..."; }
 
-    if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري: " + price + " دج")){
+    const targetDriverLabel = targetDriverId && selectedNearbyDriver
+        ? "\nالسائق: " + (selectedNearbyDriver.name || "سائق توصيلة") + " — " + (selectedNearbyDriver.car || "سيارة أجرة")
+        : "";
+
+    if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري: " + price + " دج" + targetDriverLabel)){
         customerRideSubmitting = false;
         if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
         return;
@@ -3980,7 +3984,8 @@ async function createRide(){
                 carType:document.getElementById("carType").value,
                 distance,
                 pickupLocation,
-                destinationCoords
+                destinationCoords,
+                targetDriverId: targetDriverId ? String(targetDriverId) : null
 
             })
 
@@ -4007,7 +4012,11 @@ async function createRide(){
         }
 
         const customerStatusBox = document.getElementById("customerRideStatus");
-        if(customerStatusBox) customerStatusBox.textContent = "✅ تم إرسال طلبك بنجاح. رقم الرحلة: " + data.ride.id + " — نبحث لك عن سائق الآن.";
+        if(customerStatusBox) customerStatusBox.textContent = targetDriverId
+            ? "✅ تم إرسال طلبك إلى السائق " + (selectedNearbyDriver?.name || "") + ". رقم الرحلة: " + data.ride.id
+            : "✅ تم إرسال طلبك بنجاح. رقم الرحلة: " + data.ride.id + " — نبحث لك عن سائق الآن.";
+        selectedNearbyDriverId = null;
+        selectedNearbyDriver = null;
         alert("✅ تم إرسال طلب الرحلة بنجاح!");
 
         // الاحتفاظ بالعناوين ومسح إحداثيات الرحلة السابقة
@@ -5727,6 +5736,9 @@ let selectedDestinationPlace = null;
 let nearbyDriversLayer = null;
 let nearbyDriversTimer = null;
 let nearbyDriversRequest = null;
+let nearbyDriverMarkers = {};
+let selectedNearbyDriverId = null;
+let selectedNearbyDriver = null;
   
 
 // إنشاء الخريطة
@@ -5800,111 +5812,77 @@ function initMap(){
 
 // ================= NEARBY DRIVERS MAP =================
 
+function escapeNearbyDriverText(value){
+    return String(value == null ? "" : value).replace(/[&<>"]/g, function(char){
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char];
+    });
+}
+
 async function loadNearbyDrivers(){
-
-    if(!map || !userLocation){
-        return;
-    }
-
-    if(nearbyDriversRequest){
-        return;
-    }
-
+    if(!map || !userLocation || nearbyDriversRequest) return;
     const latitude = userLocation.lat;
     const longitude = userLocation.lng;
-
     const requestId = Date.now();
     nearbyDriversRequest = requestId;
-
     try{
-
-        const response = await fetch(
-            "/api/drivers/nearby?latitude=" +
-            encodeURIComponent(latitude) +
-            "&longitude=" +
-            encodeURIComponent(longitude)
-        );
-
-        if(!response.ok){
-            return;
-        }
-
+        const response = await fetch("/api/drivers/nearby?latitude=" + encodeURIComponent(latitude) + "&longitude=" + encodeURIComponent(longitude));
+        if(!response.ok) return;
         const data = await response.json();
-
-        if(!data.success || !Array.isArray(data.drivers)){
-            return;
-        }
-
-        if(!map || !userLocation){
-            return;
-        }
-
-        if(!nearbyDriversLayer){
-            nearbyDriversLayer = L.layerGroup().addTo(map);
-        }
-
-        nearbyDriversLayer.clearLayers();
-
+        if(!data.success || !Array.isArray(data.drivers) || !map || !userLocation) return;
+        if(!nearbyDriversLayer) nearbyDriversLayer = L.layerGroup().addTo(map);
+        const liveIds = new Set();
         data.drivers.forEach(function(driver){
-
             const lat = Number(driver.latitude);
             const lng = Number(driver.longitude);
-
-            if(
-                !Number.isFinite(lat) ||
-                !Number.isFinite(lng) ||
-                lat < -90 || lat > 90 ||
-                lng < -180 || lng > 180
-            ){
-                return;
-            }
-
+            const driverId = String(driver.id || "");
+            if(!driverId || !Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+            liveIds.add(driverId);
             const carIcon = L.divIcon({
-
-                className: "nearby-driver-icon",
-
-                html: `
-                    <div style="
-                        width:38px;
-                        height:38px;
-                        border-radius:50%;
-                        background:#7027a0;
-                        border:3px solid white;
-                        box-shadow:0 2px 8px #0005;
-                        display:flex;
-                        align-items:center;
-                        justify-content:center;
-                        font-size:21px;
-                    ">🚕</div>
-                `,
-
-                iconSize:[38,38],
-                iconAnchor:[19,19]
-
+                className:"nearby-driver-icon",
+                html:'<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#173b58,#0b2238);border:3px solid #e7c66c;box-shadow:0 4px 12px #0006;display:flex;align-items:center;justify-content:center;font-size:22px;">🚕</div>',
+                iconSize:[40,40],
+                iconAnchor:[20,20]
             });
-
-            L.marker([lat,lng], {
-                icon:carIcon,
-                interactive:false
-            }).addTo(nearbyDriversLayer);
-
+            let marker = nearbyDriverMarkers[driverId];
+            if(marker){ marker.setLatLng([lat,lng]); }
+            else{
+                marker = L.marker([lat,lng],{icon:carIcon,interactive:true});
+                nearbyDriverMarkers[driverId]=marker;
+                marker.addTo(nearbyDriversLayer);
+            }
+            const name = escapeNearbyDriverText(driver.name || "سائق توصيلة");
+            const car = escapeNearbyDriverText(driver.car || "سيارة أجرة");
+            const plate = escapeNearbyDriverText(driver.plate || "غير متوفر");
+            const distance = Number(driver.distanceKm);
+            const distanceLabel = Number.isFinite(distance) ? distance.toFixed(1)+" كم منك" : "سيارة قريبة منك";
+            const popup = '<div dir="rtl" style="min-width:210px;padding:4px 2px;font-family:Arial,sans-serif;color:#17334a;">' +
+                '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">🚕 معلومات السائق</div>' +
+                '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
+                '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
+            marker.bindPopup(popup,{closeButton:true,autoPan:true});
+            marker.off("popupopen");
+            marker.on("popupopen",function(event){
+                const popupElement = event.popup.getElement();
+                const requestButton = popupElement && popupElement.querySelector(".nearby-driver-request");
+                if(requestButton) requestButton.addEventListener("click",function(){ requestSpecificNearbyDriver(driver); },{once:true});
+            });
         });
+        Object.keys(nearbyDriverMarkers).forEach(function(driverId){
+            if(!liveIds.has(driverId)){
+                nearbyDriversLayer.removeLayer(nearbyDriverMarkers[driverId]);
+                delete nearbyDriverMarkers[driverId];
+                if(String(selectedNearbyDriverId) === driverId){ selectedNearbyDriverId=null; selectedNearbyDriver=null; }
+            }
+        });
+    }catch(error){ console.error("Nearby drivers error:",error); }
+    finally{ if(nearbyDriversRequest === requestId) nearbyDriversRequest=null; }
+}
 
-    }catch(error){
-
-        console.error(
-            "Nearby drivers error:",
-            error
-        );
-
-    }finally{
-
-        if(nearbyDriversRequest === requestId){
-            nearbyDriversRequest = null;
-        }
-
-    }
-
+function requestSpecificNearbyDriver(driver){
+    if(!driver || !driver.id) return;
+    selectedNearbyDriverId = String(driver.id);
+    selectedNearbyDriver = driver;
+    createRide(selectedNearbyDriverId);
 }
 
 function startNearbyDriversUpdates(){
