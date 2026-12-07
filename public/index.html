@@ -5871,9 +5871,7 @@ async function loadNearbyDrivers(){
                 '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
                 '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
             marker._tawsilaDriverData = driver;
-            if(marker.getPopup()){
-                marker.setPopupContent(popup);
-            }else{
+            if(!marker.getPopup()){
                 marker.bindPopup(popup,{closeButton:true,autoPan:true});
             }
         });
