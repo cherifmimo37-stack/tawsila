@@ -848,12 +848,27 @@ app.delete("/api/driver/completed-rides", async (req, res) => {
             });
         }
 
-        const result = await pool.query(
-            `DELETE FROM rides
-             WHERE driver_id = $1
-               AND status = 'completed'`,
-            [String(driver.id)]
-        );
+        const requestedIds = req.body && req.body.ids;
+        let result;
+        if (requestedIds !== undefined) {
+            if (!Array.isArray(requestedIds) || requestedIds.length === 0 ||
+                requestedIds.length > 100 ||
+                requestedIds.some(id => !validId(String(id)))) {
+                return res.status(400).json({ success: false, message: "قائمة الرحلات المحددة غير صحيحة" });
+            }
+            const ids = [...new Set(requestedIds.map(id => String(id)))];
+            result = await pool.query(
+                `DELETE FROM rides
+                 WHERE driver_id = $1 AND status = 'completed'
+                   AND id = ANY($2::bigint[]) RETURNING id`,
+                [String(driver.id), ids]
+            );
+        } else {
+            result = await pool.query(
+                `DELETE FROM rides WHERE driver_id = $1 AND status = 'completed'`,
+                [String(driver.id)]
+            );
+        }
 
         return res.json({
             success: true,
@@ -1670,6 +1685,10 @@ app.get("/api/rides/:id", async (req, res) => {
                 r.id,
                 r.status,
                 r.price,
+                r.pickup,
+                r.destination,
+                r.pickup_location,
+                r.destination_coords,
                 r.tracking_token_hash,
                 d.name AS driver_name,
                 d.car AS driver_car,
