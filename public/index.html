@@ -3929,7 +3929,7 @@ async function createRide(targetDriverId = null){
         ? "\nالسائق: " + (selectedNearbyDriver.name || "سائق توصيلة") + " — " + (selectedNearbyDriver.car || "سيارة أجرة")
         : "";
 
-    if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري: " + price + " دج" + targetDriverLabel)){
+    if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري المبدئي: " + price + " دج (السائق يحدد السعر النهائي بعد مراجعة الوجهة)" + targetDriverLabel)){
         customerRideSubmitting = false;
         if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
         return;
@@ -4609,7 +4609,7 @@ const response = await fetch("/api/rides",{
                 </div>
 
                 <div class="ride-row">
-                    💰 ${Number(ride.price || 0)} دج
+                    💰 ${ride.status === "offered" || ride.status === "accepted" || ride.status === "started" ? "السعر المعروض للزبون: " : "السعر التقديري المبدئي: "}${Number(ride.price || 0)} دج
                 </div>
 
                 <div class="ride-row">
@@ -4676,11 +4676,12 @@ const response = await fetch("/api/rides",{
                 ${
     ride.status === "pending" && currentDriver.online
     ? `
-    <div class="actions">
-        <button
-            class="btn btn-green"
-            onclick="acceptRide(${Number(ride.id)})">
-            ✅ قبول الرحلة
+    <div class="driver-fare-proposal">
+        <label for="driverFare-${Number(ride.id)}">حدد السعر الذي تقترحه على الزبون (دج)</label>
+        <input id="driverFare-${Number(ride.id)}" type="number" min="100" max="100000" step="10"
+            value="${Math.max(100, Math.round(Number(ride.price || 500) / 10) * 10)}" inputmode="numeric">
+        <button class="btn btn-green" onclick="submitRideOffer(${Number(ride.id)})">
+            💰 إرسال السعر للزبون
         </button>
     </div>
     `
@@ -4730,7 +4731,7 @@ const response = await fetch("/api/rides",{
 
         const newRequests = data.rides.filter(ride => ride.status === "pending");
         const activeRides = data.rides.filter(ride =>
-            (ride.status === "accepted" || ride.status === "started") &&
+            (ride.status === "offered" || ride.status === "accepted" || ride.status === "started") &&
             String(ride.driverId) === String(currentDriver.id)
         );
 
@@ -4921,70 +4922,42 @@ async function loadDriverCompletedRides(){
 
 // ================= ACCEPT RIDE =================
 
-async function acceptRide(id){
-
-    if(!currentDriver){
-        alert("⚠️ سجل دخولك كسائق أولاً");
+async function submitRideOffer(id){
+    if(!currentDriver || !currentDriver.online){
+        alert("فعّل حالة الاتصال أولاً.");
         return;
     }
-
-    if(!id){
-        alert("⚠️ رقم الرحلة غير صحيح");
+    const input = document.getElementById("driverFare-" + id);
+    const price = Number(input && input.value);
+    if(!Number.isInteger(price) || price < 100 || price > 100000){
+        alert("أدخل سعراً صحيحاً بين 100 و100000 دج.");
         return;
     }
-
-    if(!confirm("هل تريد قبول هذه الرحلة والالتزام بمتابعتها؟")) return;
-
     const token = localStorage.getItem("driverSessionToken");
-
-    if(!token){
-        alert("⚠️ جلسة الدخول غير موجودة، سجل الدخول من جديد");
-        return;
-    }
+    if(!token){ alert("انتهت جلسة الدخول. سجل الدخول من جديد."); return; }
+    if(!confirm("إرسال عرض السعر للزبون بقيمة " + price + " دج؟")) return;
 
     try{
-
-        const response = await fetch(
-            `/api/rides/${encodeURIComponent(id)}/accept`,
-            {
-                method:"POST",
-                headers:{
-                    "Content-Type":"application/json",
-                    "Authorization":"Bearer " + token
-                },
-                body:JSON.stringify({})
-            }
-        );
-
+        const response = await fetch("/api/rides/" + encodeURIComponent(id) + "/offer", {
+            method:"POST",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer " + token},
+            body:JSON.stringify({price})
+        });
         const data = await response.json();
-
         if(!response.ok || !data.success){
-
-            alert(
-                "❌ لم يتم قبول الرحلة: " +
-                (data.message || "ربما تم قبولها من سائق آخر")
-            );
-
+            alert("تعذر إرسال السعر: " + (data.message || "حاول مرة أخرى"));
             await loadDriverRides();
-
             return;
         }
-
-        alert("✅ تم قبول الرحلة بنجاح");
-
+        alert("تم إرسال السعر للزبون. انتظر قراره.");
         await loadDriverRides();
-
     }catch(error){
-
-        console.error("Accept ride error:",error);
-
-        alert("❌ تعذر الاتصال بالخادم، حاول مرة أخرى");
-
+        console.error("Driver fare offer error:", error);
+        alert("تعذر الاتصال بالخادم.");
     }
-
 }
 
-// ================= END ACCEPT RIDE =================
+// ================= END DRIVER FARE OFFER =================
 
 // ================= START RIDE =================
 
@@ -5049,8 +5022,14 @@ function getStatus(status){
     if(status === "pending")
         return "⏳ في الانتظار";
 
+    if(status === "offered")
+        return "💰 تم إرسال السعر — بانتظار الزبون";
+
+    if(status === "rejected")
+        return "❌ رفض الزبون السعر";
+
     if(status === "accepted")
-        return "✅ مقبولة";
+        return "✅ وافق الزبون على السعر";
 
     if(status === "started")
         return "🚕 قيد الرحلة";
@@ -6547,16 +6526,43 @@ function stopCustomerRideStatusUpdates(){
  
   // ================= CUSTOMER RIDE STATUS =================
 
+async function respondToDriverOffer(action){
+    const rideId = localStorage.getItem("currentRideId");
+    const trackingToken = localStorage.getItem("currentRideTrackingToken");
+    if(!rideId || !trackingToken) return;
+
+    const accepting = action === "accept";
+    if(!confirm(accepting
+        ? "تأكيد قبول سعر السائق؟ بعد الموافقة يصبح السعر نهائياً."
+        : "هل تريد رفض عرض السعر؟ سيتم إنهاء هذا الطلب.")) return;
+
+    const buttons = document.querySelectorAll("#customerRideStatus button");
+    buttons.forEach(button => button.disabled = true);
+    try{
+        const response = await fetch("/api/rides/" + encodeURIComponent(rideId) +
+            (accepting ? "/customer-accept" : "/customer-reject"), {
+            method:"POST",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer " + trackingToken},
+            body:JSON.stringify({})
+        });
+        const data = await response.json();
+        if(!response.ok || !data.success){
+            alert(data.message || "تعذر تسجيل ردك على السعر.");
+            await updateCustomerRideStatus();
+            return;
+        }
+        await updateCustomerRideStatus();
+    }catch(error){
+        console.error("Customer fare decision error:", error);
+        alert("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+        buttons.forEach(button => button.disabled = false);
+    }
+}
+
 async function updateCustomerRideStatus(){
-
-    const rideId =
-        localStorage.getItem("currentRideId");
-    const trackingToken =
-        localStorage.getItem("currentRideTrackingToken");
-
-    const statusBox =
-        document.getElementById("customerRideStatus");
-
+    const rideId = localStorage.getItem("currentRideId");
+    const trackingToken = localStorage.getItem("currentRideTrackingToken");
+    const statusBox = document.getElementById("customerRideStatus");
     if(!rideId || !statusBox) return;
     if(!trackingToken){
         statusBox.textContent = "لا يتوفر رابط تتبع آمن لهذا الطلب على هذا الجهاز.";
@@ -6565,75 +6571,58 @@ async function updateCustomerRideStatus(){
     }
 
     try{
-
-        const response = await fetch(
-            `/api/rides/${encodeURIComponent(rideId)}`,
-            {
-                cache: "no-store",
-                headers: { "Authorization": "Bearer " + trackingToken }
-            }
-        );
-
+        const response = await fetch("/api/rides/" + encodeURIComponent(rideId), {
+            cache:"no-store",
+            headers:{"Authorization":"Bearer " + trackingToken}
+        });
         const data = await response.json();
-
-        if(
-            !response.ok ||
-            !data.success ||
-            !data.ride ||
-            !data.ride.status
-        ){
-
-            statusBox.textContent =
-                "❌ " + (data && data.message ? data.message : "تعذر جلب حالة الرحلة");
-
+        if(!response.ok || !data.success || !data.ride || !data.ride.status){
+            statusBox.textContent = "❌ " + (data && data.message ? data.message : "تعذر جلب حالة الرحلة");
             return;
         }
 
-        const status = data.ride.status;
+        const ride = data.ride;
+        const status = ride.status;
+        const driverName = ride.driver && ride.driver.name ? escapeHTML(ride.driver.name) : "سائق توصيلة";
+        const driverCar = ride.driver && ride.driver.car ? escapeHTML(ride.driver.car) : "سيارة أجرة";
+        const driverPlate = ride.driver && ride.driver.plate ? escapeHTML(ride.driver.plate) : "";
+        const driverDetails = "<div class='customer-offer-driver'>السائق: <strong>" + driverName +
+            "</strong><br>السيارة: " + driverCar +
+            (driverPlate ? "<br>رقم السيارة: " + driverPlate : "") + "</div>";
 
         if(status === "pending"){
-
-            statusBox.textContent =
-                "🔎 جاري البحث عن سائق...";
-
-        }
-        else if(status === "accepted"){
-
-            statusBox.textContent =
-                "✅ تم قبول الرحلة — السائق في الطريق إليك 🚕";
-
-        }
-        else if(status === "started"){
-
-            statusBox.textContent =
-                "🚕 الرحلة بدأت";
-
-        }
-        else if(status === "completed"){
-
-            statusBox.textContent =
-                "🏁 تم إنهاء الرحلة بنجاح";
-
+            statusBox.textContent = "🔎 طلبك قيد البحث عن سائق...";
+        }else if(status === "offered"){
+            statusBox.innerHTML =
+                "<div class='customer-fare-offer'>" +
+                    "<strong>💰 عرض سعر من السائق</strong>" +
+                    driverDetails +
+                    "<div class='customer-offer-price'>" + Number(ride.price || 0).toLocaleString("ar-DZ") + " دج</div>" +
+                    "<p>هل يناسبك هذا السعر؟ يمكنك قبوله أو رفضه.</p>" +
+                    "<div class='actions'>" +
+                        "<button class='btn btn-green' onclick='respondToDriverOffer(\"accept\")'>✅ قبول السعر</button>" +
+                        "<button class='btn btn-red' onclick='respondToDriverOffer(\"reject\")'>رفض السعر</button>" +
+                    "</div>" +
+                "</div>";
+        }else if(status === "accepted"){
+            statusBox.innerHTML = "✅ وافقت على السعر: <strong>" +
+                Number(ride.price || 0).toLocaleString("ar-DZ") +
+                " دج</strong> — السائق في الطريق إليك 🚕" + driverDetails;
+        }else if(status === "rejected"){
+            statusBox.textContent = "تم رفض عرض السعر وإنهاء هذا الطلب. يمكنك إنشاء طلب جديد.";
             stopCustomerRideStatusUpdates();
-
+        }else if(status === "started"){
+            statusBox.textContent = "🚕 الرحلة بدأت — السعر المتفق عليه: " +
+                Number(ride.price || 0).toLocaleString("ar-DZ") + " دج";
+        }else if(status === "completed"){
+            statusBox.textContent = "🏁 تم إنهاء الرحلة بنجاح.";
+            stopCustomerRideStatusUpdates();
+        }else{
+            statusBox.textContent = "حالة الرحلة: " + status;
         }
-        else{
-
-            statusBox.textContent =
-                "حالة الرحلة: " + status;
-
-        }
-
     }catch(error){
-
-        console.error(
-            "Customer ride status error:",
-            error
-        );
-
-        statusBox.textContent =
-            "⚠️ تعذر الاتصال بالخادم";
-
+        console.error("Customer ride status error:", error);
+        statusBox.textContent = "⚠️ تعذر الاتصال بالخادم";
     }
 }
 
