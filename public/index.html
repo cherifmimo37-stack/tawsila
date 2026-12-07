@@ -3368,7 +3368,7 @@ input,select,textarea{border-radius:13px}
       <div class="driver-section-heading">
         <div>
           <span class="driver-section-kicker">الطلبات الجديدة</span>
-          <h2>🆕 الطلبات الجديدة</h2>
+          <h2 class="driver-new-requests-title">🆕 الطلبات الجديدة <span id="driverNewRequestsBadge" class="driver-new-requests-badge" aria-live="polite" aria-label="عدد الطلبات الجديدة">0</span></h2>
           <p>الطلبات المتاحة التي يمكنك قبولها.</p>
         </div>
       </div>
@@ -3597,8 +3597,18 @@ let adminCustomerRecords = [];
 // تحديث تلقائي لطلبات السائق
 let driverRidesRefreshTimer = null;
 let driverSubscriptionRefreshTimer = null;
-let driverSubscriptionCheckInProgress = false;  
+let driverSubscriptionCheckInProgress = false;
 let driverRidesRequestInProgress = false;
+let driverKnownPendingRideIds = null;
+
+function updateDriverNewRequestsBadge(count){
+    const badge = document.getElementById("driverNewRequestsBadge");
+    if(!badge) return;
+    const total = Math.max(0, Number(count) || 0);
+    badge.textContent = total > 99 ? "99+" : String(total);
+    badge.classList.toggle("has-requests", total > 0);
+    badge.setAttribute("aria-label", total + " طلبات جديدة");
+}
 
 function startDriverRidesAutoRefresh(){
 
@@ -3619,7 +3629,7 @@ function startDriverRidesAutoRefresh(){
             loadDriverRides();
         }
 
-    }, 8000);
+    }, 3000);
 
 }
 
@@ -4614,10 +4624,12 @@ if(!token){
     return;
 }
 
-const response = await fetch("/api/rides",{
+const response = await fetch("/api/rides?ts=" + Date.now(),{
     method:"GET",
+    cache:"no-store",
     headers:{
-        "Authorization":"Bearer " + token
+        "Authorization":"Bearer " + token,
+        "Cache-Control":"no-cache"
     }
 });
 
@@ -4796,6 +4808,34 @@ const response = await fetch("/api/rides",{
         };
 
         const newRequests = data.rides.filter(ride => ride.status === "pending");
+        updateDriverNewRequestsBadge(newRequests.length);
+        const currentPendingIds = new Set(newRequests.map(ride => String(ride.id)));
+        if(driverKnownPendingRideIds !== null){
+            const arrived = newRequests.filter(ride => !driverKnownPendingRideIds.has(String(ride.id)));
+            if(arrived.length){
+                showAutoNotice("🔔 وصلك " + arrived.length + " طلب جديد — رقم الطلب #" + Number(arrived[0].id));
+                try{
+                    if("vibrate" in navigator) navigator.vibrate([180,90,180]);
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if(AudioContextClass){
+                        const audio = new AudioContextClass();
+                        const oscillator = audio.createOscillator();
+                        const gain = audio.createGain();
+                        oscillator.type = "sine";
+                        oscillator.frequency.setValueAtTime(880, audio.currentTime);
+                        gain.gain.setValueAtTime(0.0001, audio.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.12, audio.currentTime + 0.025);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.32);
+                        oscillator.connect(gain);
+                        gain.connect(audio.destination);
+                        oscillator.start();
+                        oscillator.stop(audio.currentTime + 0.34);
+                        oscillator.onended = () => audio.close();
+                    }
+                }catch(notificationError){ console.debug("Ride notification sound unavailable", notificationError); }
+            }
+        }
+        driverKnownPendingRideIds = currentPendingIds;
         const activeRides = data.rides.filter(ride =>
             (ride.status === "offered" || ride.status === "accepted" || ride.status === "started") &&
             String(ride.driverId) === String(currentDriver.id)
