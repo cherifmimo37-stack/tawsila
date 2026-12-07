@@ -2537,7 +2537,11 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 #driver #driverRides .ride .actions,#driver #driverCurrentRides .ride .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 #driver #driverRides .ride .actions button,#driver #driverCurrentRides .ride .actions button{flex:1;min-height:45px;border-radius:11px;font-weight:900}
 #driver .driver-navigation-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #d7e2ea;border-radius:11px;background:#f2f6f9;color:#19415f;text-decoration:none;font-weight:900}
-#driver .driver-history-clear{min-height:39px;margin-top:12px;padding:8px 13px;border:1px solid #e5c7c7;border-radius:10px;background:#fff5f5;color:#a23e43;font-size:12px;font-weight:900}
+#driver .driver-history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:11px 13px;border:1px solid #e3eaf1;border-radius:12px;background:#f7fafc;color:#29445c;font-weight:800}
+.driver-history-toolbar label,.driver-history-select-label{display:flex;align-items:center;gap:7px;margin:0;color:#29445c;font-size:13px;font-weight:800}
+.driver-history-toolbar input,.driver-history-select-label input{width:18px;height:18px;min-height:18px;accent-color:#c79a27}
+.driver-history-delete-selected{min-height:38px;padding:8px 13px;border:1px solid #ead0d0;border-radius:10px;background:#fff1f1;color:#a43f46;font-weight:900}
+.driver-history-clear{min-height:39px;margin-top:12px;padding:8px 13px;border:1px solid #e5c7c7;border-radius:10px;background:#fff5f5;color:#a23e43;font-size:12px;font-weight:900}
 #driver #driverBottomNav{padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid #e1e8ee;border-radius:17px;background:rgba(255,255,255,.96);box-shadow:0 -7px 25px rgba(7,27,48,.1);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
 #driver #driverBottomNav button{min-height:48px;border-radius:11px;color:#617588;font-weight:800}
 #driver #driverBottomNav button.active{background:#fff5d9;color:#785b1b}
@@ -4904,6 +4908,38 @@ async function clearDriverHistory(){
     }
 }
 
+async function deleteSelectedDriverHistory(){
+    if(!currentDriver || !currentDriver.id) return;
+    const selected=[...document.querySelectorAll("#driverCompletedRides .driver-history-select:checked")]
+        .map(input=>String(input.value));
+    if(!selected.length){alert("حدد رحلة واحدة على الأقل لحذفها.");return;}
+    if(!confirm("سيتم حذف "+selected.length+" رحلة مكتملة من سجل حسابك فقط. هل تريد المتابعة؟")) return;
+    const token=localStorage.getItem("driverSessionToken");
+    if(!token){alert("انتهت جلسة الدخول. سجّل الدخول من جديد.");return;}
+    const button=document.getElementById("deleteSelectedDriverHistoryButton");
+    if(button){button.disabled=true;button.textContent="جارٍ الحذف...";}
+    try{
+        const response=await fetch("/api/driver/completed-rides",{
+            method:"DELETE",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+            body:JSON.stringify({ids:selected})
+        });
+        const data=await response.json();
+        if(!response.ok||!data.success) throw new Error(data.message||"تعذر حذف الرحلات المحددة");
+        await loadDriverCompletedRides();
+        alert("تم حذف "+Number(data.deletedCount||0)+" رحلة من سجلّك.");
+    }catch(error){
+        console.error("Delete selected driver history:",error);
+        alert(error.message||"تعذر الاتصال بالخادم");
+    }finally{
+        if(button){button.disabled=false;button.textContent="🗑️ حذف المحدد";}
+    }
+}
+
+function toggleAllDriverHistory(checked){
+    document.querySelectorAll("#driverCompletedRides .driver-history-select").forEach(input=>{input.checked=checked;});
+}
+
 // ================= LOAD DRIVER COMPLETED RIDES =================
 
 async function loadDriverCompletedRides(){
@@ -4951,7 +4987,12 @@ async function loadDriverCompletedRides(){
             return;
         }
 
-        container.innerHTML = data.rides.map(ride => {
+        const historyToolbar =
+            '<div class="driver-history-toolbar">' +
+                '<label><input type="checkbox" onchange="toggleAllDriverHistory(this.checked)"> تحديد الكل</label>' +
+                '<button id="deleteSelectedDriverHistoryButton" type="button" class="driver-history-delete-selected" onclick="deleteSelectedDriverHistory()">🗑️ حذف المحدد</button>' +
+            '</div>';
+        container.innerHTML = historyToolbar + data.rides.map(ride => {
 
             const rideDate = ride.createdAt
                 ? new Date(ride.createdAt).toLocaleString("ar-DZ")
@@ -4961,6 +5002,10 @@ async function loadDriverCompletedRides(){
                 <div class="ride driver-history-card">
 
                     <div class="driver-ride-head">
+                        <label class="driver-history-select-label">
+                            <input class="driver-history-select" type="checkbox" value="${Number(ride.id)}" aria-label="تحديد الرحلة ${Number(ride.id)}">
+                            <span>تحديد</span>
+                        </label>
                         <strong>رحلة #${Number(ride.id)}</strong>
                         <span class="driver-ride-state driver-completed-state">مكتملة</span>
                     </div>
