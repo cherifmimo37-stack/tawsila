@@ -6713,6 +6713,7 @@ async function updateCustomerLiveRideMap(ride){
     const driver=ride.driverLocation;
     const validDriver=driver && Number.isFinite(Number(driver.latitude)) &&
         Number.isFinite(Number(driver.longitude)) && driver.latitude!==null && driver.longitude!==null;
+    const isFirstDriverMarker = validDriver && !customerLiveDriverMarker;
     if(validDriver){
         const target={lat:Number(driver.latitude),lng:Number(driver.longitude)};
         if(!customerLiveDriverMarker){
@@ -6741,10 +6742,18 @@ async function updateCustomerLiveRideMap(ride){
         await drawCustomerLiveRoute([Number(driver.latitude),Number(driver.longitude)],pickupPoint,"accepted");
     }
 
-    if(!customerLiveMapInitialized){
-        const bounds=L.latLngBounds([pickupPoint,destinationPoint]);
-        if(validDriver) bounds.extend([Number(driver.latitude),Number(driver.longitude)]);
-        customerLiveMap.fitBounds(bounds,{padding:[35,35],maxZoom:15});
+    if(ride.status==="accepted" && isFirstDriverMarker){
+        customerLiveMap.fitBounds(
+            L.latLngBounds([pickupPoint,[Number(driver.latitude),Number(driver.longitude)]]),
+            {padding:[45,45],maxZoom:15}
+        );
+        customerLiveMapInitialized=true;
+    }else if(!customerLiveMapInitialized){
+        if(ride.status==="started"){
+            customerLiveMap.fitBounds(L.latLngBounds([pickupPoint,destinationPoint]),{padding:[35,35],maxZoom:15});
+        }else{
+            customerLiveMap.setView(pickupPoint,15);
+        }
         customerLiveMapInitialized=true;
     }
     setTimeout(()=>{if(customerLiveMap) customerLiveMap.invalidateSize(true);},100);
@@ -6919,7 +6928,7 @@ function startDriverLocationTracking(){
             const now = Date.now();
 
             // إرسال الموقع كل 10 ثوانٍ تقريباً
-            if(now - lastDriverLocationSentAt < 10000){
+            if(now - lastDriverLocationSentAt < 3000){
                 return;
             }
 
