@@ -6731,10 +6731,9 @@ async function drawCustomerLiveRoute(from,to,mode){
     if(!customerLiveMap) return;
     const routeKey=mode+":"+from.join(",")+":"+to.join(",");
     const now=Date.now();
-    const originChanged=!customerLiveRouteOrigin ||
-        Math.abs(customerLiveRouteOrigin[0]-from[0])+Math.abs(customerLiveRouteOrigin[1]-from[1])>0.003;
     const modeChanged=customerLiveRouteMode!==mode;
-    if(customerLiveRouteLine && !modeChanged && (!originChanged || now-customerLiveLastRouteAt<15000)) return;
+    // تحديث المسار ووقت الوصول دورياً حتى لو كانت حركة السائق بطيئة.
+    if(customerLiveRouteLine && !modeChanged && now-customerLiveLastRouteAt<15000) return;
     try{
         const url="https://router.project-osrm.org/route/v1/driving/"+
             from[1]+","+from[0]+";"+to[1]+","+to[0]+"?overview=full&geometries=geojson";
