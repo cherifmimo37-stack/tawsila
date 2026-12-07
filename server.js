@@ -571,7 +571,8 @@ app.post("/api/rides", async (req, res) => {
             distance,
             carType,
             pickupLocation,
-            destinationCoords
+            destinationCoords,
+            targetDriverId
         } = req.body;
 
         if (
@@ -602,6 +603,51 @@ app.post("/api/rides", async (req, res) => {
             });
         }
 
+        const requestedDriverId = targetDriverId == null || targetDriverId === ""
+            ? null
+            : String(targetDriverId);
+
+        if (requestedDriverId !== null && !validId(requestedDriverId)) {
+            return res.status(400).json({
+                success: false,
+                message: "السائق المختار غير صحيح"
+            });
+        }
+
+        if (requestedDriverId !== null) {
+            const eligibleDriver = await pool.query(
+                `SELECT id
+                 FROM drivers
+                 WHERE id = $1
+                   AND online = TRUE
+                   AND subscription_status = 'active'
+                   AND (subscription_expires_at IS NULL OR subscription_expires_at > NOW())
+                   AND location_updated_at >= NOW() - INTERVAL '60 seconds'
+                   AND latitude IS NOT NULL
+                   AND longitude IS NOT NULL
+                   AND (
+                       6371 * ACOS(
+                           LEAST(1, GREATEST(-1,
+                               COS(RADIANS($2))
+                               * COS(RADIANS(latitude))
+                               * COS(RADIANS(longitude) - RADIANS($3))
+                               + SIN(RADIANS($2))
+                               * SIN(RADIANS(latitude))
+                           ))
+                       )
+                   ) <= 15
+                 LIMIT 1`,
+                [requestedDriverId, Number(pickupLocation.lat), Number(pickupLocation.lng)]
+            );
+
+            if (!eligibleDriver.rowCount) {
+                return res.status(409).json({
+                    success: false,
+                    message: "السائق لم يعد متاحاً أو ابتعد عن موقعك. اختر سيارة قريبة أخرى."
+                });
+            }
+        }
+
         // السعر المعتمد يُحسب في الخادم حتى لا يمكن تغييره بتعديل طلب المتصفح.
         const basePrice = 200 + numericDistance * 50;
         const calculatedPrice = Math.round(
@@ -628,9 +674,9 @@ app.post("/api/rides", async (req, res) => {
                 id, customer_name, customer_phone,
                 pickup, destination, price, distance,
                 car_type, pickup_location, destination_coords,
-                tracking_token_hash
+                tracking_token_hash, driver_id
              )
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
              RETURNING *`,
             [
                 id,
@@ -643,7 +689,8 @@ app.post("/api/rides", async (req, res) => {
                 normalizedCarType,
                 pickupLocation,
                 destinationCoords,
-                trackingTokenHash
+                trackingTokenHash,
+                requestedDriverId
             ]
         );
 
@@ -691,6 +738,7 @@ app.get("/api/rides", async (req, res) => {
 `SELECT * FROM rides
  WHERE (
      status = 'pending'
+     AND (driver_id IS NULL OR driver_id = $1)
      AND EXISTS (
          SELECT 1
          FROM drivers
@@ -1290,8 +1338,23 @@ app.get("/api/drivers/nearby", async (req, res) => {
 
         const result = await pool.query(`
             SELECT
+                id,
+                name,
+                car,
+                plate,
                 latitude,
-                longitude
+                longitude,
+                (
+                    6371 * ACOS(
+                        LEAST(1, GREATEST(-1,
+                            COS(RADIANS($1))
+                            * COS(RADIANS(latitude))
+                            * COS(RADIANS(longitude) - RADIANS($2))
+                            + SIN(RADIANS($1))
+                            * SIN(RADIANS(latitude))
+                        ))
+                    )
+                ) AS distance_km
             FROM drivers
             WHERE online = TRUE
   AND subscription_status = 'active'
@@ -1320,8 +1383,13 @@ app.get("/api/drivers/nearby", async (req, res) => {
         return res.json({
             success: true,
             drivers: result.rows.map(row => ({
+                id: Number(row.id),
+                name: row.name,
+                car: row.car,
+                plate: row.plate,
                 latitude: Number(row.latitude),
-                longitude: Number(row.longitude)
+                longitude: Number(row.longitude),
+                distanceKm: Number(row.distance_km)
             }))
         });
 
@@ -1409,7 +1477,9 @@ app.post("/api/rides/:id/accept", async (req, res) => {
         const result = await pool.query(
             `UPDATE rides
              SET status = 'accepted', driver_id = $1
-             WHERE id = $2 AND status = 'pending'
+             WHERE id = $2
+               AND status = 'pending'
+               AND (driver_id IS NULL OR driver_id = $1)
              RETURNING *`,
             [driverId, rideId]
         );
