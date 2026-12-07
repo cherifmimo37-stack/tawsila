@@ -6557,6 +6557,7 @@ let customerTrackingRouteKey = "";
 let customerTrackingLastPosition = null;
 let customerTrackingAnimation = null;
 let customerTrackingFitDone = false;
+let customerTrackingRouteMode = "";
 
 function stopCustomerTrackingAnimation(){
     if(customerTrackingAnimation){
@@ -6609,8 +6610,11 @@ async function updateCustomerLiveRideMap(ride){
     const endPoint = ride.status === "started"
         ? [Number(destination.lat), Number(destination.lng)]
         : [Number(pickup.lat), Number(pickup.lng)];
-    const routeKey = ride.status + ":" + startPoint.join(",") + ":" + endPoint.join(",");
     const staticRouteKey = ride.status + ":" + endPoint.join(",");
+    if(customerTrackingRouteMode !== ride.status){
+        customerTrackingRouteMode = ride.status;
+        customerTrackingFitDone = false;
+    }
     if(!customerTrackingRouteLine || !customerTrackingRouteKey.startsWith(staticRouteKey)){
         try{
             const routeResponse = await fetch(
@@ -6674,6 +6678,7 @@ function resetCustomerLiveRideMap(){
     customerTrackingRouteKey = "";
     customerTrackingLastPosition = null;
     customerTrackingFitDone = false;
+    customerTrackingRouteMode = "";
 }
 // ================= END LIVE CUSTOMER RIDE MAP =================
 
