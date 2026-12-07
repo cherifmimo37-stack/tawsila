@@ -1734,6 +1734,10 @@ app.get("/api/rides/:id", async (req, res) => {
                 id: Number(ride.id),
                 status: ride.status,
                 price: Number(ride.price) || 0,
+                pickup: ride.pickup || "",
+                destination: ride.destination || "",
+                pickupLocation: ride.pickup_location || null,
+                destinationCoords: ride.destination_coords || null,
                 driver: ride.driver_name ? {
                     name: ride.driver_name,
                     car: ride.driver_car || "",
