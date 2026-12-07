@@ -1378,6 +1378,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                       ))
                   )
               ) <= 15
+            ORDER BY distance_km ASC
         `, [latitude, longitude]);
 
         return res.json({
