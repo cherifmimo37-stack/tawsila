@@ -174,3 +174,9 @@ input:focus,select:focus,textarea:focus{border-color:#c89a3c!important;backgroun
   #customer .customer-price strong{font-size:27px}
 }
 @media(prefers-reduced-motion:reduce){.page.active{animation:none}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* New incoming ride counter */
+.driver-new-requests-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.driver-new-requests-badge{display:inline-flex;min-width:29px;height:29px;padding:0 8px;align-items:center;justify-content:center;border:2px solid #fff;border-radius:999px;background:linear-gradient(145deg,#7d8793,#5b6672);color:#fff;font-size:13px;font-weight:1000;line-height:1;box-shadow:0 4px 12px rgba(10,31,52,.18);vertical-align:middle;transition:transform .2s,background .2s,box-shadow .2s}
+.driver-new-requests-badge.has-requests{background:linear-gradient(145deg,#f6cf70,#d99a2c);color:#172f45;box-shadow:0 0 0 4px rgba(237,189,80,.17),0 5px 15px rgba(10,31,52,.16);animation:twRideBadgePulse 1.6s ease-in-out infinite}
+@keyframes twRideBadgePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
