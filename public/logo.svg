@@ -1,41 +1,36 @@
-
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#153b55"/>
-      <stop offset="100%" stop-color="#071827"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffe4a0"/>
-      <stop offset="100%" stop-color="#c99732"/>
-    </linearGradient>
-  </defs>
-
-  <rect x="16" y="16" width="480" height="480" rx="110" fill="url(#bg)"/>
-  <rect x="25" y="25" width="462" height="462" rx="100"
-        fill="none" stroke="url(#gold)" stroke-width="8"/>
-
-  <path d="M110 260 L180 190 L245 235 L315 155 L405 235"
-        fill="none" stroke="#d8e9f3" stroke-width="13"
-        stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
-
-  <path d="M130 300 Q130 260 175 260 H337 Q380 260 380 300 V330 H130 Z"
-        fill="url(#gold)"/>
-  <path d="M165 260 L195 218 Q205 204 225 204 H285 Q305 204 318 220 L345 260 Z"
-        fill="#17364b"/>
-  <path d="M205 220 H280 Q294 220 304 235 L320 257 H185 L198 235 Q201 227 205 220 Z"
-        fill="#9fc8dc"/>
-
-  <circle cx="190" cy="330" r="27" fill="#071827" stroke="#f5d58e" stroke-width="10"/>
-  <circle cx="320" cy="330" r="27" fill="#071827" stroke="#f5d58e" stroke-width="10"/>
-
-  <path d="M256 90 L256 145" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
-  <circle cx="256" cy="78" r="12" fill="#f5d58e"/>
-
-  <text x="256" y="420" text-anchor="middle"
-        font-family="Arial,sans-serif" font-size="57"
-        font-weight="bold" fill="#fff">توصيلة</text>
-  <text x="256" y="457" text-anchor="middle"
-        font-family="Arial,sans-serif" font-size="18"
-        letter-spacing="5" fill="#e5bd65">OUARGLA</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="أوطو AUTO OUARGLA">
+<defs>
+ <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b35e8"/><stop offset=".55" stop-color="#4b12a8"/><stop offset="1" stop-color="#21065d"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff35a"/><stop offset=".48" stop-color="#ffc400"/><stop offset="1" stop-color="#f28b00"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="256" cy="256" r="245" fill="url(#purple)" stroke="url(#gold)" stroke-width="13"/>
+<circle cx="256" cy="256" r="226" fill="none" stroke="#d6a2ff" stroke-opacity=".5" stroke-width="3"/>
+<!-- desert sun and dunes -->
+<circle cx="355" cy="150" r="49" fill="url(#gold)"/>
+<path d="M55 270 Q150 195 250 250 T465 245 V355 H55Z" fill="#f4a900" opacity=".95"/>
+<path d="M55 300 Q180 225 280 290 T465 270 V370 H55Z" fill="#ffcf26"/>
+<!-- palm -->
+<path d="M122 250 Q135 185 126 120" fill="none" stroke="#9b4a13" stroke-width="13" stroke-linecap="round"/>
+<g fill="#48a52d" stroke="#b5e54b" stroke-width="3">
+ <path d="M127 128 Q70 95 42 111 Q81 115 127 139 Q78 130 61 158 Q103 145 132 142 Q104 164 108 185 Q133 160 140 139 Q156 176 178 181 Q164 148 143 131 Q190 146 212 129 Q166 120 139 126 Q174 99 169 78 Q146 97 132 120 Q130 79 111 65 Q113 101 127 128Z"/>
+</g>
+<!-- winding road -->
+<path d="M390 475 Q310 425 365 370 Q420 315 330 278" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round"/>
+<path d="M390 475 Q310 425 365 370 Q420 315 330 278" fill="none" stroke="#242044" stroke-width="29" stroke-linecap="round"/>
+<path d="M390 475 Q310 425 365 370 Q420 315 330 278" fill="none" stroke="#ffdf36" stroke-width="4" stroke-dasharray="18 17"/>
+<!-- taxi -->
+<g filter="url(#shadow)">
+ <path d="M150 210 L177 165 Q187 148 210 148 H309 Q332 148 345 168 L372 210 L394 222 Q407 229 407 246 V285 H104 V246 Q104 228 121 221Z" fill="url(#gold)" stroke="#40118b" stroke-width="9" stroke-linejoin="round"/>
+ <path d="M190 166 H307 Q319 166 327 179 L345 207 H167 L183 178Q185 171 190 166Z" fill="#15253d" stroke="#fff2a0" stroke-width="4"/>
+ <path d="M256 166 V207" stroke="#fff2a0" stroke-width="4"/>
+ <path d="M224 133 H288 L300 151 H212Z" fill="url(#gold)" stroke="#40118b" stroke-width="6"/>
+ <text x="256" y="149" text-anchor="middle" font-family="Arial" font-size="19" font-weight="900" fill="#241047">AUTO</text>
+ <circle cx="160" cy="284" r="24" fill="#241047" stroke="#fff" stroke-width="7"/><circle cx="350" cy="284" r="24" fill="#241047" stroke="#fff" stroke-width="7"/>
+ <path d="M115 238 H145 M367 238 H397" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+</g>
+<path d="M70 332 Q256 304 442 332 L430 435 Q256 475 82 435Z" fill="url(#purple)" stroke="url(#gold)" stroke-width="9"/>
+<text x="256" y="392" text-anchor="middle" direction="rtl" font-family="Cairo,Tahoma,Arial,sans-serif" font-size="79" font-weight="900" fill="url(#gold)" stroke="#3b087f" stroke-width="5" paint-order="stroke" filter="url(#shadow)">أوطو</text>
+<text x="256" y="425" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" font-weight="900" fill="#fff">AUTO OUARGLA</text>
+<text x="256" y="452" text-anchor="middle" direction="rtl" font-family="Cairo,Tahoma,Arial,sans-serif" font-size="15" font-weight="800" fill="#ffe98a">تنقّل براحة وأمان</text>
 </svg>
