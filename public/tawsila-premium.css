@@ -336,3 +336,19 @@ input:focus,select:focus,textarea:focus{border-color:#8b50e4!important;box-shado
 #customer .customer-service-hint{display:flex;align-items:center;gap:7px;margin:10px 3px 0;color:#786b8c;font-size:.8rem}
 #customer .customer-service-hint span{color:#d5a629;font-size:1rem}
 @media(max-width:480px){#customer .customer-service-select{font-size:.91rem;padding-inline:3px}#customer .customer-service-select-icon{width:39px;flex-basis:39px}}
+
+
+/* Customer service selector: one clean violet frame, no nested gold outline */
+#customer .customer-service-select,
+#customer .customer-service-select:focus,
+#customer .customer-service-select:focus-visible{
+  border:0!important;outline:0!important;box-shadow:none!important;
+}
+#customer .customer-service-select-wrap{
+  border:1.5px solid #8050d5!important;
+  box-shadow:0 7px 20px rgba(76,42,125,.08)!important;
+}
+#customer .customer-service-select-wrap:focus-within{
+  border-color:#8050d5!important;
+  box-shadow:0 0 0 3px rgba(128,80,213,.12)!important;
+}
