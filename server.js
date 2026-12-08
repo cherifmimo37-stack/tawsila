@@ -903,11 +903,10 @@ app.post("/api/driver", async (req, res) => {
         const password = req.body.password;
         const car = String(req.body.car || "").trim();
         const plate = String(req.body.plate || "").trim();
-        const municipality = String(req.body.municipality || "").trim();
+        const municipality = String(req.body.municipality || "").trim() || null;
         const gender = String(req.body.gender || "").trim();
-        const allowedMunicipalities = ["ورقلة","الرويسات","حاسي مسعود","نقوسة","عين البيضاء","سيدي خويلد","حاسي بن عبد الله","البرمة"];
 
-        if (!name || !phone || !car || !plate || !allowedMunicipalities.includes(municipality) || !["male","female"].includes(gender)) {
+        if (!name || !phone || !car || !plate || !["male","female"].includes(gender)) {
             return res.status(400).json({
                 success: false,
                 message: "أكمل معلومات السائق"
@@ -1376,8 +1375,6 @@ app.get("/api/drivers/nearby", async (req, res) => {
 
         const latitude = Number(req.query.latitude);
         const longitude = Number(req.query.longitude);
-        const municipality = String(req.query.municipality || "").trim();
-
         if (
             !Number.isFinite(latitude) ||
             !Number.isFinite(longitude) ||
@@ -1424,7 +1421,6 @@ app.get("/api/drivers/nearby", async (req, res) => {
               AND latitude BETWEEN -90 AND 90
               AND longitude BETWEEN -180 AND 180
               AND location_updated_at >= NOW() - INTERVAL '60 seconds'
-              AND ($3::text IS NULL OR municipality = $3)
               AND (
                   6371 * ACOS(
                       LEAST(1, GREATEST(-1,
@@ -1437,7 +1433,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                   )
               ) <= 15
             ORDER BY distance_km ASC
-        `, [latitude, longitude, municipality || null]);
+        `, [latitude, longitude]);
 
         return res.json({
             success: true,
