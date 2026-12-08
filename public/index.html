@@ -3125,8 +3125,8 @@ input,select,textarea{border-radius:13px}
     
 <div class="form-group">
   <label for="destinationMunicipality">اختر البلدية</label>
-  <select id="destinationMunicipality">
-    <option value="">اختر البلدية</option>
+  <select id="destinationMunicipality" disabled>
+    <option value="">حدد موقعك أولاً لعرض بلديات الوجهة</option>
     <option value="ورقلة">ورقلة</option>
     <option value="الرويسات">الرويسات</option>
     <option value="حاسي مسعود">حاسي مسعود</option>
@@ -6255,6 +6255,7 @@ function getMyLocation(){
                         ? "اختر بلدية الوجهة (موقعك: " + currentUserMunicipality + ")"
                         : "اختر بلدية الوجهة";
                 }
+                if(currentUserMunicipality) loadNearbyDrivers();
                 const pickup = document.getElementById("pickup");
                 if(pickup) pickup.value = readablePlace || "موقعي الحالي";
                 info.textContent = "📍 موقع الانطلاق: " + (readablePlace || "موقعي الحالي");
