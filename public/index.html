@@ -2916,7 +2916,7 @@ input,select,textarea{border-radius:13px}
 }
 
 </style>
-<link rel="stylesheet" href="/tawsila-premium.css?v=20261208g">
+<link rel="stylesheet" href="/tawsila-premium.css?v=20261208h">
 
 
 
@@ -3311,28 +3311,28 @@ input,select,textarea{border-radius:13px}
           </div>
           <div class="driver-service-grid" id="driverServiceGrid">
             <button type="button" class="driver-service-option selected" data-service="car" aria-pressed="true" onclick="selectDriverService('car',this)">
-              <span class="driver-service-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 37l4-13c1-4 4-6 8-6h17c4 0 7 2 9 6l5 13v11H9V37z"/><path d="M17 37h36M20 25h25l5 12H15l5-12z"/><circle cx="19" cy="48" r="5"/><circle cx="47" cy="48" r="5"/></svg></span>
+              <span class="driver-service-art"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 29l3-10a4 4 0 0 1 4-3h20a4 4 0 0 1 4 3l3 10v8H7z"/><path d="M11 28h26M15 16l3-6h12l3 6"/><circle cx="14" cy="36" r="3"/><circle cx="34" cy="36" r="3"/></svg></span>
               <strong>سيارة أجرة</strong><small>تنقل الأشخاص</small>
             </button>
-            <button type="button" class="driver-service-option" data-service="bike" aria-pressed="false" disabled>
-              <span class="driver-service-art"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="16" cy="45" r="9"/><circle cx="48" cy="45" r="9"/><path d="M16 45l10-18 11 18H16l9-13h15l8 13M35 20h8M40 20l8 25M24 27h-7"/><path d="M29 19h8l4 6H27z"/></svg></span>
-              <strong>دراجة للتوصيل</strong><small>قريباً</small>
+            <button type="button" class="driver-service-option" data-service="bike" aria-pressed="false" onclick="selectDriverService('bike',this)">
+              <span class="driver-service-art"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="10" cy="34" r="7"/><circle cx="38" cy="34" r="7"/><path d="M10 34l9-16 9 16H10l8-12h11l9 12M24 13h6l3 5M17 18h-5"/></svg></span>
+              <strong>دراجة للتوصيل</strong><small>توصيل سريع</small>
             </button>
-            <button type="button" class="driver-service-option" data-service="van" aria-pressed="false" disabled>
-              <span class="driver-service-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 20h32v27H7zM39 29h10l8 10v8H39z"/><path d="M44 32h4l6 7H44z"/><circle cx="19" cy="48" r="5"/><circle cx="48" cy="48" r="5"/></svg></span>
-              <strong>شاحنة صغيرة</strong><small>قريباً</small>
+            <button type="button" class="driver-service-option" data-service="van" aria-pressed="false" onclick="selectDriverService('van',this)">
+              <span class="driver-service-art"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 12h25v24H5zM30 20h8l5 7v9H30z"/><path d="M33 23h4l4 5h-8z"/><circle cx="14" cy="37" r="3"/><circle cx="36" cy="37" r="3"/></svg></span>
+              <strong>شاحنة صغيرة</strong><small>نقل خفيف وتوصيل</small>
             </button>
-            <button type="button" class="driver-service-option" data-service="truck" aria-pressed="false" disabled>
-              <span class="driver-service-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 17h34v29H6zM40 28h10l8 10v8H40z"/><path d="M44 31h5l6 7H44z"/><circle cx="18" cy="47" r="5"/><circle cx="49" cy="47" r="5"/></svg></span>
-              <strong>شاحنة نقل</strong><small>قريباً</small>
+            <button type="button" class="driver-service-option" data-service="truck" aria-pressed="false" onclick="selectDriverService('truck',this)">
+              <span class="driver-service-art"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 13h27v22H4zM31 21h8l5 7v7H31z"/><path d="M34 24h4l4 5h-8z"/><circle cx="13" cy="36" r="3"/><circle cx="37" cy="36" r="3"/></svg></span>
+              <strong>شاحنة نقل</strong><small>نقل البضائع والأحمال</small>
             </button>
-            <button type="button" class="driver-service-option" data-service="minibus" aria-pressed="false" disabled>
-              <span class="driver-service-art"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="17" width="48" height="30" rx="6"/><path d="M13 25h38M20 18v12m12-12v12m12-12v12M8 39h48"/><circle cx="19" cy="48" r="5"/><circle cx="46" cy="48" r="5"/></svg></span>
-              <strong>حافلة صغيرة</strong><small>قريباً</small>
+            <button type="button" class="driver-service-option" data-service="minibus" aria-pressed="false" onclick="selectDriverService('minibus',this)">
+              <span class="driver-service-art"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="11" width="38" height="25" rx="5"/><path d="M10 18h28M14 12v12m10-12v12m10-12v12M5 29h38"/><circle cx="14" cy="37" r="3"/><circle cx="35" cy="37" r="3"/></svg></span>
+              <strong>حافلة صغيرة</strong><small>نقل جماعي</small>
             </button>
-            <button type="button" class="driver-service-option" data-service="moving" aria-pressed="false" disabled>
-              <span class="driver-service-art"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M13 25h38v24H13zM20 25v-8h24v8M19 33h26M19 40h26"/><circle cx="21" cy="50" r="4"/><circle cx="44" cy="50" r="4"/><path d="M27 17v-5h10v5"/></svg></span>
-              <strong>نقل الأثاث</strong><small>قريباً</small>
+            <button type="button" class="driver-service-option" data-service="towing" aria-pressed="false" onclick="selectDriverService('towing',this)">
+              <span class="driver-service-art"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 29h21V16H5zM26 23h8l8 8v6H26z"/><path d="M30 27h4l5 5h-9z"/><circle cx="13" cy="37" r="3"/><circle cx="34" cy="37" r="3"/><path d="M17 16l5-7 5 7M22 9v8"/></svg></span>
+              <strong>رأب وجر</strong><small>مساعدة وإصلاح وسحب المركبات</small>
             </button>
           </div>
           <input type="hidden" id="driverServiceType" value="car">
@@ -4205,7 +4205,7 @@ async function registerDriver(){
         van: "شاحنة صغيرة",
         truck: "شاحنة نقل",
         minibus: "حافلة صغيرة",
-        moving: "نقل الأثاث"
+        towing: "رأب وجر"
     };
 
     const car = `${serviceLabels[serviceType] || serviceLabels.car} — ${carModel}`;
