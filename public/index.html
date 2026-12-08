@@ -3040,8 +3040,6 @@ input,select,textarea{border-radius:13px}
 <!-- ================= CUSTOMER PREMIUM ================= -->
 <section id="customer" class="page">
 
-  <button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
-
   <div class="auto-page-brand" dir="rtl">
     <img src="/logo.svg" alt="شعار أوطو" loading="eager">
     <div><strong>أوطو</strong><span class="auto-page-brand-location">ورقلة</span><small>تنقّل براحة وأمان</small></div>
@@ -3237,8 +3235,6 @@ input,select,textarea{border-radius:13px}
 <!-- ================= DRIVER ================= -->
 
 <section id="driver" class="page">
-
-  <button type="button" class="tawsila-back-btn" onclick="showPage('welcome')">← الرجوع للرئيسية</button>
 
   <div class="auto-page-brand" dir="rtl">
     <img src="/logo.svg" alt="شعار أوطو" loading="eager">
@@ -3847,11 +3843,23 @@ function entryNotice() {
 
 // ================= PAGE =================
 
-function showPage(page){
+let tawsilaHistoryReady = false;
+
+function showPage(page, fromPhoneBack = false){
     const targetPage = document.getElementById(page);
     if(!targetPage){
         console.error("Unknown page:", page);
         return false;
+    }
+
+    const currentPage = document.querySelector(".page.active");
+    if(!tawsilaHistoryReady){
+        const initialPage = currentPage ? currentPage.id : "welcome";
+        try { window.history.replaceState({tawsilaPage:initialPage}, "", window.location.href); } catch(historyError) {}
+        tawsilaHistoryReady = true;
+    }
+    if(!fromPhoneBack && currentPage && currentPage.id !== page){
+        try { window.history.pushState({tawsilaPage:page}, "", window.location.href); } catch(historyError) {}
     }
 
     // لا نسمح لفشل مؤقتات السائق بمنع تبديل الواجهة.
@@ -3918,6 +3926,17 @@ function showPage(page){
     try { window.scrollTo(0, 0); } catch(scrollError) {}
     return true;
 }
+
+// زر الرجوع الأصلي للهاتف/المتصفح يتنقل بين واجهات التطبيق دون زر إضافي.
+window.addEventListener("popstate", function(event){
+    const currentPage = document.querySelector(".page.active");
+    const previousPage = event.state && event.state.tawsilaPage;
+    if(previousPage && document.getElementById(previousPage)){
+        if(!currentPage || currentPage.id !== previousPage) showPage(previousPage, true);
+    }else if(currentPage && currentPage.id !== "welcome"){
+        showPage("welcome", true);
+    }
+});
 // ================= PRICE =================
 
 
