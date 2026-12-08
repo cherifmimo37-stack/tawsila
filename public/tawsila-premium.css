@@ -205,10 +205,14 @@ input:focus,select:focus,textarea:focus{border-color:#c89a3c!important;backgroun
 #customer .customer-live-tracking{padding:12px!important;margin:10px 0!important}
 #customer .customer-live-eta{padding:10px!important;margin:8px 0 5px!important;font-size:13px!important}
 #customer .customer-security{padding:7px!important}
+/* Keep the booking form accessible while an existing ride is being tracked.
+   Only the route-selection map is hidden to avoid showing two maps at once. */
 #customer.is-live-tracking .customer-steps,
 #customer.is-live-tracking .customer-card,
 #customer.is-live-tracking .customer-price-card,
-#customer.is-live-tracking #customerOrderButton{display:none!important}
+#customer.is-live-tracking #customerOrderButton{display:block!important}
+#customer.is-live-tracking .customer-steps{display:grid!important}
+#customer.is-live-tracking .customer-price-card{display:flex!important}
 #customer.is-live-tracking .customer-welcome{padding:11px 15px!important;margin-bottom:9px!important}
 #customer.is-live-tracking .customer-welcome h1{font-size:19px!important}
 #customer.is-live-tracking .customer-welcome p{display:none!important}
