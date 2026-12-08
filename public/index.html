@@ -5213,6 +5213,9 @@ function getStatus(status){
     if(status === "completed")
         return "🏁 مكتملة";
 
+    if(status === "cancelled")
+        return "🚫 ألغى الزبون الطلب";
+
     return status;
 
 }
