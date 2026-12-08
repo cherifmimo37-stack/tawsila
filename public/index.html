@@ -2919,6 +2919,25 @@ input,select,textarea{border-radius:13px}
 <link rel="stylesheet" href="/tawsila-premium.css?v=20261207b">
 
 
+
+<style id="customer-booking-visibility-fix">
+/* ضمان بقاء نموذج الطلب وكل أدوات الزبون ظاهرة، حتى بعد إغلاق/انتهاء رحلة قديمة */
+#customer .customer-steps{display:grid!important;visibility:visible!important;opacity:1!important}
+#customer .customer-card{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important}
+#customer .customer-card .form-group,
+#customer .customer-card label,
+#customer .customer-card input,
+#customer .customer-card select,
+#customer .customer-card .gps-button,
+#customer .customer-card .map-heading,
+#customer .customer-card #locationInfo,
+#customer .customer-card #destinationInfo,
+#customer .customer-card #distanceInfo{visibility:visible!important;opacity:1!important}
+#customer .customer-price-card{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important}
+#customer #customerOrderButton{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;min-height:54px!important}
+#customer #map{position:relative!important;z-index:1!important;max-width:100%!important}
+#customer #customerLiveTrackingPanel[hidden]{display:none!important}
+</style>
 </head>
 
 <body>
@@ -3866,7 +3885,17 @@ function showPage(page){
     targetPage.style.display = "block";
 
     if(page === "customer"){
-        if(localStorage.getItem("currentRideId")) startCustomerRideStatusUpdates();
+        const savedRideId = localStorage.getItem("currentRideId");
+        if(savedRideId){
+            startCustomerRideStatusUpdates();
+        }else{
+            if(typeof resetCustomerLiveRideMap === "function") resetCustomerLiveRideMap();
+            const statusBox = document.getElementById("customerRideStatus");
+            if(statusBox){
+                statusBox.dataset.rideStatus = "idle";
+                statusBox.innerHTML = "<span>🕒</span> لم تقم بطلب رحلة بعد";
+            }
+        }
         setTimeout(() => {
             try {
                 if(typeof initMap === "function") initMap();
