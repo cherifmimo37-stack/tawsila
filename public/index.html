@@ -2915,6 +2915,10 @@ input,select,textarea{border-radius:13px}
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+#customer .customer-fare-policy{display:flex;align-items:center;gap:13px;max-width:980px;margin:2px auto 14px;padding:15px 17px;border:1px solid rgba(228,182,79,.48);border-radius:16px;background:linear-gradient(120deg,rgba(7,27,48,.94),rgba(22,70,107,.92));color:#fff;box-shadow:0 8px 20px rgba(7,27,48,.14)}
+#customer .customer-fare-policy>span{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:rgba(244,217,143,.18);font-size:23px}
+#customer .customer-fare-policy strong{display:block;color:#f4d98f;font-size:14px;font-weight:900}
+#customer .customer-fare-policy small{display:block;margin-top:4px;color:rgba(255,255,255,.84);font-size:11px;line-height:1.7}
 </style>
 <link rel="stylesheet" href="/tawsila-premium.css?v=20261208-blue-orange-1">
 
@@ -3191,15 +3195,9 @@ input,select,textarea{border-radius:13px}
     <div class="customer-service-hint"><span>✦</span> اختر الخدمة من نفس قائمة خدمات السائقين المسجلين في أوطو</div>
   </div>
 
-  <div class="customer-price-card">
-    <div>
-      <span>السعر التقديري للرحلة</span>
-      <small>قد يتغير حسب المسافة والتسعيرة المعتمدة</small>
-    </div>
-    <div class="customer-price">
-      <strong id="price">500</strong>
-      <span>دج</span>
-    </div>
+  <div class="customer-fare-policy">
+    <span aria-hidden="true">💬</span>
+    <div><strong>السعر يحدده السائق</strong><small>ستصلك قيمة العرض قبل تأكيد الرحلة، ولك حرية القبول أو الرفض أو الإلغاء.</small></div>
   </div>
 
   <button type="button" id="customerOrderButton" class="customer-order-button"
@@ -3963,21 +3961,9 @@ function selectCustomerCar(type) {
     updateCustomerPrice();
 }
 
+// لم يعد التطبيق يحسب سعراً تقديرياً؛ السعر يقدمه السائق فقط.
 function updateCustomerPrice() {
-    const type = document.getElementById("carType").value;
-
-    let price;
-
-    if (selectedDistance > 0) {
-        const base = 200 + selectedDistance * 50;
-        price = type === "comfort" ? base * 1.4 : base;
-    } else {
-        price = type === "comfort" ? 700 : 500;
-    }
-
-    price = Math.round(price / 10) * 10;
-
-    document.getElementById("price").textContent = price;
+    return;
 }
 
 document.getElementById("carType")
@@ -4003,10 +3989,7 @@ async function createRide(targetDriverId = null){
     const destination =
         document.getElementById("destination").value.trim();
 
-    const price =
-        Number(document.getElementById("price").textContent);
-
-    const distance =
+const distance =
         Number(selectedDistance.toFixed(2));
 
     const pickupLocation = userLocation
@@ -4043,19 +4026,14 @@ async function createRide(targetDriverId = null){
         return;
     }
 
-    if(!Number.isFinite(price) || price <= 0){
-        alert("⚠️ سعر الرحلة غير صحيح");
-        return;
-    }
-
-    customerRideSubmitting = true;
+customerRideSubmitting = true;
     if(orderButton){ orderButton.disabled = true; orderButton.dataset.originalText = orderButton.textContent; orderButton.textContent = "جارٍ إرسال طلبك..."; }
 
     const targetDriverLabel = targetDriverId && selectedNearbyDriver
         ? "\nالسائق: " + (selectedNearbyDriver.name || "سائق أوطو") + " — " + (selectedNearbyDriver.car || "سيارة أجرة")
         : "";
 
-    if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري المبدئي: " + price + " دج (السائق يحدد السعر النهائي بعد مراجعة الوجهة)" + targetDriverLabel)){
+    if(!confirm("تأكيد طلب الرحلة؟\\nمن: " + pickup + "\\nإلى: " + destination + "\\nالسعر يحدده السائق، ولن تبدأ الرحلة إلا بعد موافقتك عليه." + targetDriverLabel)){
         customerRideSubmitting = false;
         if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
         return;
@@ -4106,7 +4084,6 @@ async function createRide(targetDriverId = null){
                 customerPhone,
                 pickup,
                 destination,
-                price,
                 carType:document.getElementById("carType").value,
                 distance,
                 pickupLocation,
@@ -4749,7 +4726,7 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                 </div>
 
                 <div class="ride-row">
-                    💰 ${ride.status === "offered" || ride.status === "accepted" || ride.status === "started" ? "السعر المعروض للزبون: " : "السعر التقديري المبدئي: "}${Number(ride.price || 0)} دج
+                    💰 ${ride.status === "pending" ? "لم يحدد السعر بعد — حدد عرضك للزبون" : "السعر المعروض للزبون: " + Number(ride.price || 0) + " دج"}
                 </div>
 
                 <div class="ride-row">
@@ -4798,7 +4775,7 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
     <div class="driver-fare-proposal">
         <label for="driverFare-${Number(ride.id)}">حدد السعر الذي تقترحه على الزبون (دج)</label>
         <input id="driverFare-${Number(ride.id)}" type="number" min="100" max="100000" step="10"
-            value="${Math.max(100, Math.round(Number(ride.price || 500) / 10) * 10)}" inputmode="numeric">
+            placeholder="أدخل السعر بالدينار" required inputmode="numeric">
         <button class="btn btn-green" onclick="submitRideOffer(${Number(ride.id)})">
             💰 إرسال السعر للزبون
         </button>
@@ -5496,7 +5473,7 @@ function loadAdminRides(){
                 <div class="ride-row">🕒 <b>التاريخ:</b> ${ride.createdAt ? new Date(ride.createdAt).toLocaleString("ar-DZ") : "تاريخ غير محدد"}</div>
                 <div class="ride-row">📍 <b>نقطة الانطلاق:</b> ${escapeHTML(ride.pickup)}</div>
                 <div class="ride-row">🏁 <b>الوجهة:</b> ${escapeHTML(ride.destination)}</div>
-                <div class="ride-row">💰 <b>السعر:</b> ${Number(ride.price) || 0} دج</div>
+                <div class="ride-row">💰 <b>السعر:</b> ${Number(ride.price) > 0 ? Number(ride.price).toLocaleString("ar-DZ") + " دج" : "لم يحدده السائق بعد"}</div>
             </div>
             <div class="admin-ride-actions"><button type="button" class="admin-ride-delete" onclick="deleteAdminRide(${Number(ride.id)})">🗑️ حذف هذه الرحلة</button></div>
         </article>
