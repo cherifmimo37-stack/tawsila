@@ -226,3 +226,22 @@ input:focus,select:focus,textarea:focus{border-color:#c89a3c!important;backgroun
   #customer #customerLiveMap{height:260px!important}
   #customer .customer-step{font-size:10px!important}
 }
+
+
+/* CUSTOMER CANCELLATION + FINAL ACCESSIBILITY POLISH */
+#customer .customer-cancel-ride-button{
+  display:block;width:100%;min-height:44px;margin:12px 0 2px;padding:10px 14px;
+  border:1px solid #e3b8b8;border-radius:12px;
+  background:linear-gradient(135deg,#fff8f7,#fbe9e8);
+  color:#8e343b;font-family:inherit;font-size:13px;font-weight:900;
+  cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+#customer .customer-cancel-ride-button:hover{background:#f8e2e0;box-shadow:0 5px 14px rgba(142,52,59,.10)}
+#customer .customer-cancel-ride-button:disabled{opacity:.55;cursor:wait}
+#customer button:focus-visible,#driver button:focus-visible,#admin button:focus-visible,
+#customer input:focus-visible,#customer select:focus-visible,
+#driver input:focus-visible,#driver select:focus-visible,
+#admin input:focus-visible,#admin select:focus-visible{
+  outline:3px solid rgba(237,189,80,.72)!important;outline-offset:2px!important
+}
+@media(max-width:480px){#customer .customer-cancel-ride-button{min-height:46px}}
