@@ -352,3 +352,140 @@ input:focus,select:focus,textarea:focus{border-color:#8b50e4!important;box-shado
   border-color:#8050d5!important;
   box-shadow:0 0 0 3px rgba(128,80,213,.12)!important;
 }
+
+
+/* AUTO OUARGLA — unified BLUE + ORANGE visual identity */
+:root{
+  --tw-ink:#17324d;
+  --tw-navy:#092b4b;
+  --tw-blue:#1769a8;
+  --tw-gold:#ff922e;
+  --tw-gold-deep:#d96b12;
+  --tw-violet:#1769a8;
+  --tw-violet-soft:#eaf3fb;
+  --tw-green:#1769a8;
+  --tw-green-soft:#eaf3fb;
+  --tw-red:#bd6b26;
+  --tw-red-soft:#fff3e8;
+  --tw-paper:#f2f7fc;
+  --tw-card:#fff;
+  --tw-line:#d9e6f1;
+  --tw-muted:#6c8195;
+  --tw-shadow:0 12px 32px rgba(10,48,82,.09);
+  --tw-shadow-hover:0 17px 38px rgba(10,48,82,.15);
+}
+html,body{background:radial-gradient(circle at 90% 0,rgba(255,146,46,.13),transparent 28%),linear-gradient(145deg,#f8fbff,#eaf2fa)!important;color:#17324d!important}
+body{accent-color:#1769a8}
+label,h1,h2,h3,h4{color:#173b5b}
+input,select,textarea{border-color:#d4e2ef!important;background:#f7faff!important;color:#173b5b!important}
+input:focus,select:focus,textarea:focus{border-color:#f39a43!important;background:#fff!important;box-shadow:0 0 0 4px rgba(255,146,46,.16)!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:rgba(255,146,46,.65)!important}
+.card,.panel,.customer-card,.driver-content-section,.admin-panel,.admin-stat-card,.driver-profile-card{border-color:#dce8f2!important;background:rgba(255,255,255,.98)!important;box-shadow:0 12px 30px rgba(13,53,87,.085)!important}
+.btn-primary,#customer .gps-button,#driver .driver-auth-switch button.active{background:linear-gradient(135deg,#2587c9,#0c3c68)!important;color:#fff!important;box-shadow:0 8px 19px rgba(12,60,104,.23)!important}
+.btn-green,#customer .customer-fare-offer .actions .btn-green,#driver .driver-online-card .btn-green,#driver #driverOnlineButton{background:linear-gradient(135deg,#ffad52,#f07818)!important;color:#fff!important;border-color:#ed8b32!important;box-shadow:0 8px 18px rgba(225,117,27,.2)!important}
+.btn-red{background:linear-gradient(135deg,#fff8f1,#ffead8)!important;border:1px solid #f1c69f!important;color:#9b541c!important;box-shadow:0 5px 14px rgba(181,103,35,.08)!important}
+.btn-secondary,.btn:not(.btn-primary):not(.btn-green):not(.btn-red){border:1px solid #d5e2ee!important;background:linear-gradient(145deg,#fff,#edf4fa)!important;color:#1b527c!important}
+.empty{border-color:#cbddea!important;background:linear-gradient(145deg,#fff,#f2f7fc)!important;color:#6c8195!important}
+
+/* Welcome and shared brand surfaces */
+.tawsila-home{background:linear-gradient(145deg,#082b4c 0%,#10558b 62%,#176fa8 100%)!important;border-color:rgba(255,160,69,.48)!important}
+.tawsila-home-brand h1{color:#fff!important}
+.tawsila-home-brand p,.tawsila-home-brand span{color:#dceeff!important}
+.tawsila-entry-card{border-color:rgba(255,255,255,.27)!important;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.06))!important}
+.tawsila-entry-card:after{background:rgba(255,146,46,.2)!important}
+.tawsila-entry-icon{background:linear-gradient(145deg,#ffd09b,#ff922e 62%,#dc6e16)!important;color:#153b5b!important;border-color:rgba(255,255,255,.7)!important}
+.tawsila-back-btn{border-color:#d6e3ef!important;background:linear-gradient(145deg,#fff,#eaf2f9)!important;color:#174b73!important}
+
+/* Customer interface */
+#customer .customer-welcome{border-color:rgba(255,157,70,.55)!important;background:linear-gradient(118deg,#092b4b 0%,#10588d 65%,#1877b5 100%)!important;box-shadow:0 16px 36px rgba(9,43,75,.22)!important}
+#customer .customer-welcome h1{color:#fff!important}
+#customer .customer-tag{color:#ffc17f!important}
+#customer .customer-steps{border-color:#d9e7f3!important;background:linear-gradient(120deg,#edf5fc,#fff7ee)!important}
+#customer .customer-step{border-color:#dbe7f1!important;background:#fff!important;color:#687d91!important}
+#customer .customer-step b{background:#e7f1fa!important;color:#1769a8!important}
+#customer .customer-step.active{border-color:#f2a253!important;background:linear-gradient(145deg,#eaf4fc,#fff2e5)!important;color:#174c75!important}
+#customer .customer-step.active b{background:linear-gradient(145deg,#ffad52,#f07818)!important;color:#fff!important}
+#customer .customer-card{border-color:#dce8f2!important;box-shadow:0 9px 24px rgba(20,61,94,.075)!important}
+#customer .customer-section-title{border-color:#e3edf5!important;color:#174c75!important}
+#customer .customer-icon{border-color:#d6e5f1!important;background:linear-gradient(145deg,#e5f2fc,#fff0e1)!important;color:#1769a8!important}
+#customer .gps-button{background:linear-gradient(120deg,#2587c9,#0c3c68)!important}
+#customer .gps-button>span{color:#ffd09b!important}
+#customer .location-message{border-color:#d8e6f2!important;background:#f0f6fc!important;color:#315b7b!important}
+#customer .map-heading{color:#174c75!important}
+#customer #map,#customer #customerLiveMap{border-color:#cbddeb!important;box-shadow:0 10px 25px rgba(16,64,101,.13)!important}
+#customer .distance-message{border-color:#f3c28f!important;background:#fff5e9!important;color:#8a541f!important}
+#customer .car-choice{border-color:#dce7f1!important;background:linear-gradient(145deg,#fff,#f1f6fb)!important}
+#customer .car-choice .car-emoji{background:linear-gradient(145deg,#e4f2fc,#fff0df)!important}
+#customer .car-choice.selected{border-color:#f39b48!important;background:linear-gradient(145deg,#fff2e4,#eaf4fc)!important;box-shadow:0 0 0 2px rgba(243,155,72,.18),0 9px 20px rgba(23,57,88,.08)!important}
+#customer .car-choice.selected .car-emoji{background:linear-gradient(145deg,#ffd09b,#ffad52)!important}
+#customer .customer-price-card{border-color:rgba(255,255,255,.25)!important;background:linear-gradient(120deg,#092b4b,#1769a8)!important}
+#customer .customer-price-card>div:first-child span{color:#ffd09b!important}
+#customer .customer-order-button{border-color:#f0a04d!important;background:linear-gradient(135deg,#ffc17f,#ff922e 65%,#e87519)!important;color:#17324d!important;box-shadow:0 10px 22px rgba(201,105,24,.22),inset 0 1px 0 rgba(255,255,255,.75)!important}
+#customer .customer-ride-status{border-color:#d9e6f1!important;background:linear-gradient(145deg,#f1f7fc,#fff)!important;color:#244c6c!important}
+#customer .customer-fare-offer{border-color:#f0bd83!important;background:linear-gradient(145deg,#fff7ee,#fff 58%,#edf5fc)!important;color:#173b5b!important}
+#customer .customer-fare-offer:before{background:linear-gradient(90deg,#1769a8,#ff922e,#2587c9)!important}
+#customer .customer-fare-offer>strong{color:#145b91!important}
+#customer .customer-offer-driver{border-color:#dce7f0!important;color:#5d7185!important}
+#customer .customer-offer-driver strong{color:#17476c!important}
+#customer .customer-offer-price{border-color:#f0bd83!important;background:linear-gradient(135deg,#ffd7ad,#ffb66c)!important;color:#713d12!important}
+#customer .customer-live-tracking{border-color:#d9e6f1!important;background:linear-gradient(145deg,#fff,#edf5fc)!important}
+#customer .customer-live-tracking-heading{color:#174c75!important}
+#customer .customer-live-map-message{background:#eaf3fb!important;color:#285a7d!important}
+#customer .customer-service-heading-icon{color:#1769a8!important}
+#customer .customer-service-label{color:#315a78!important}
+#customer .customer-service-select-wrap{border-color:rgba(23,105,168,.32)!important;background:linear-gradient(135deg,#fff,#eef6fc)!important}
+#customer .customer-service-select-wrap:focus-within{border-color:#f39b48!important;box-shadow:0 0 0 3px rgba(255,146,46,.14)!important}
+#customer .customer-service-select{color:#17476c!important}
+#customer .customer-service-select option{color:#17476c!important}
+#customer .customer-service-chevron,#customer .customer-service-hint span{color:#f07818!important}
+
+/* Driver dashboard */
+#driver .driver-topbar{border-color:rgba(255,160,69,.52)!important;background:linear-gradient(120deg,#082b4c,#145f96)!important;box-shadow:0 18px 40px rgba(7,43,75,.23)!important}
+#driver .driver-top-icon{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.07))!important}
+#driver .driver-eyebrow{color:#ffd09b!important}
+#driver .driver-auth{border-color:#dce8f2!important;background:linear-gradient(145deg,#fff,#f0f6fb)!important}
+#driver .driver-auth-heading h2,#driver .driver-section-heading h2{color:#174b72!important}
+#driver .driver-auth-switch{border-color:#d8e5f0!important;background:#edf4fa!important}
+#driver .driver-auth-switch button.active{background:linear-gradient(135deg,#2587c9,#0c3c68)!important}
+#driver .driver-service-option{border-color:#dce7f1!important;background:linear-gradient(145deg,#fff,#f0f6fb)!important}
+#driver .driver-service-option.selected{border-color:#f0a04d!important;background:linear-gradient(145deg,#fff2e4,#edf5fc)!important;box-shadow:0 0 0 2px rgba(240,160,77,.16),0 9px 20px rgba(14,43,66,.08)!important}
+#driver .driver-online-card,#driver #driverOnlineBox{border-color:#cbdfee!important;background:linear-gradient(120deg,#edf6fc,#fff)!important}
+#driver .driver-online-card .btn-green,#driver #driverOnlineButton{background:linear-gradient(135deg,#ffad52,#f07818)!important;color:#fff!important}
+#driver .driver-section-heading{border-color:#e2ebf3!important}
+#driver .driver-section-symbol{border-color:#d6e5f1!important;background:linear-gradient(145deg,#e5f2fc,#fff0e1)!important}
+#driver .ride{border-color:#dce7f1!important;border-right-color:#ff922e!important;background:linear-gradient(145deg,#fff,#f7faff)!important}
+#driver .driver-fare-proposal{border-color:#efc18f!important;background:linear-gradient(145deg,#fff5e9,#fff 65%,#edf5fc)!important}
+#driver .driver-fare-proposal label{color:#8a541f!important}
+#driver .driver-fare-proposal input{border-color:#efc18f!important}
+#driver .driver-fare-proposal .btn{background:linear-gradient(135deg,#2587c9,#0c3c68)!important}
+#driver .driver-navigation-link{background:linear-gradient(135deg,#eaf4fc,#d9eaf7)!important;border-color:#cbddeb!important;color:#174f78!important}
+#driver .driver-bottom-nav{border-color:#d6e4ef!important;background:rgba(255,255,255,.98)!important}
+#driver .driver-bottom-nav button.active{background:linear-gradient(145deg,#fff0e2,#e6f2fb)!important;color:#175c91!important;box-shadow:inset 0 0 0 1px rgba(255,146,46,.2)!important}
+
+/* Admin dashboard */
+#admin .admin-topbar{border-color:rgba(255,160,69,.52)!important;background:linear-gradient(120deg,#082b4c,#145f96)!important;box-shadow:0 16px 36px rgba(7,43,75,.2)!important}
+#admin .admin-panel{background:linear-gradient(145deg,#fff,#f7faff)!important}
+#admin .admin-panel-heading{border-color:#e2ebf3!important}
+#admin .admin-panel-heading h2{color:#174b72!important}
+#admin .admin-stat-card{background:linear-gradient(145deg,#fff,#edf5fc)!important}
+#admin .admin-stat-card:after{background:rgba(255,146,46,.15)!important}
+#admin .admin-stat-card strong{color:#1769a8!important}
+#admin .admin-search input,#admin .admin-filter-select{border-color:#d8e5f0!important;background:#f5f9fd!important}
+#admin .admin-ride-card,#admin .admin-customer-card,#admin .admin-member-card{border-color:#dce7f1!important;background:#fff!important}
+#admin .admin-ride-card-head{border-color:#e4edf4!important}
+#admin .admin-ride-card-head>strong{color:#174b72!important}
+#admin .admin-bottom-nav{border-color:#d6e4ef!important;background:rgba(255,255,255,.98)!important}
+#admin .admin-bottom-nav button.active{background:linear-gradient(145deg,#ffeedc,#e6f2fb)!important;color:#175c91!important}
+
+/* Popups, notices, modals and small accents */
+.leaflet-control-zoom{border-color:rgba(23,76,117,.2)!important}
+.leaflet-control-zoom a{color:#145b91!important;border-color:#dce7f1!important}
+.leaflet-popup-content-wrapper{border-color:#efbd85!important}
+.leaflet-popup-content{color:#17476c!important}
+.auto-notice,.admin-logout-dialog{border-color:rgba(255,146,46,.55)!important}
+.driver-profile-hero{background:linear-gradient(120deg,#082b4c,#1769a8)!important;border-color:rgba(255,146,46,.45)!important}
+.driver-profile-status{border-color:rgba(255,255,255,.3)!important}
+.driver-profile-card-title h3{color:#174b72!important}
+.driver-profile-card-icon,.driver-profile-subscription-icon{background:linear-gradient(145deg,#e5f2fc,#fff0e1)!important;color:#1769a8!important}
+.driver-profile-tip{border-color:#efc18f!important;background:linear-gradient(120deg,#fff4e8,#edf5fc)!important;color:#315a78!important}
+@media(prefers-reduced-motion:reduce){.page.active{animation:none!important}}
