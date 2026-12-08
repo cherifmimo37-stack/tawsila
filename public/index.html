@@ -4281,6 +4281,10 @@ function scrollDriverSection(sectionId){
 
     if(!pages.includes(sectionId)) return;
 
+    // إغلاق أي خريطة قديمة عند التنقل حتى لا تبقى فوق الطلبات أو الأزرار.
+    const oldRouteMap = document.getElementById("driverRouteMapBox");
+    if(oldRouteMap) oldRouteMap.style.display = "none";
+
     pages.forEach(id => {
         const page = document.getElementById(id);
 
@@ -7446,7 +7450,11 @@ function showDriverPanel(){
     const onlineBox = document.getElementById("driverOnlineBox");
     if(onlineBox) onlineBox.style.display = "flex";
 
-    scrollDriverSection("driverAccountSection");
+    // افتح صفحة الطلبات مباشرة بعد الدخول حتى تظهر طلبات السيارة والرحلات
+    // ولا يبقى السائق عالقاً في صفحة الحساب أو خريطة قديمة.
+    const previousRouteMap = document.getElementById("driverRouteMapBox");
+    if(previousRouteMap) previousRouteMap.style.display = "none";
+    scrollDriverSection("driverRequestsSection");
 
     updateDriverOnlineButton();
     startDriverRidesAutoRefresh();
