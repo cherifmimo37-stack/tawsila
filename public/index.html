@@ -3537,7 +3537,7 @@ input,select,textarea{border-radius:13px}
     <section id="adminRidesPanel" class="admin-panel">
       <div class="admin-panel-heading"><div><h2>🚕 إدارة الرحلات</h2><p>مراجعة الطلبات وحالاتها وتفاصيلها</p></div><span class="admin-panel-icon">🧭</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminRidesSearch" type="search" placeholder="ابحث برقم الرحلة أو اسم الزبون أو الهاتف أو الوجهة..." oninput="loadAdminRides()"></label>
-      <select id="adminRideStatusFilter" class="admin-filter-select" aria-label="تصفية الرحلات حسب الحالة" onchange="loadAdminRides()"><option value="">كل حالات الرحلات</option><option value="pending">بانتظار سائق</option><option value="accepted">مقبولة</option><option value="started">قيد التنفيذ</option><option value="completed">مكتملة</option></select>
+      <select id="adminRideStatusFilter" class="admin-filter-select" aria-label="تصفية الرحلات حسب الحالة" onchange="loadAdminRides()"><option value="">كل حالات الرحلات</option><option value="pending">بانتظار سائق</option><option value="accepted">مقبولة</option><option value="started">قيد التنفيذ</option><option value="completed">مكتملة</option><option value="rejected">مرفوضة</option><option value="cancelled">ملغاة</option></select>
       <div class="admin-rides-tools"><label class="admin-select-all"><input type="checkbox" id="adminSelectAllRides" onchange="toggleAllAdminRides(this.checked)"><span>تحديد الرحلات الظاهرة</span></label><button type="button" class="admin-bulk-delete" onclick="deleteSelectedAdminRides()" disabled>🗑️ حذف المحدد <span id="adminSelectedRidesCount">0</span></button></div>
       <div id="adminRides"><div class="empty">جاري تحميل البيانات...</div></div>
     </section>
@@ -6911,6 +6911,36 @@ function resetCustomerLiveRideMap(){
 
 // ================= CUSTOMER RIDE STATUS =================
 
+async function cancelCustomerRide(){
+    const rideId=localStorage.getItem("currentRideId");
+    const trackingToken=localStorage.getItem("currentRideTrackingToken");
+    if(!rideId || !trackingToken) return;
+    if(!confirm("هل تريد إلغاء طلب الرحلة؟")) return;
+    const buttons=document.querySelectorAll("#customerRideStatus button");
+    buttons.forEach(button=>button.disabled=true);
+    try{
+        const response=await fetch("/api/rides/"+encodeURIComponent(rideId)+"/customer-cancel",{
+            method:"POST",cache:"no-store",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer "+trackingToken},
+            body:JSON.stringify({})
+        });
+        const data=await response.json();
+        if(!response.ok || !data.success){
+            alert(data.message || "تعذر إلغاء الطلب.");
+            await updateCustomerRideStatus();
+            return;
+        }
+        await updateCustomerRideStatus();
+    }catch(error){
+        console.error("Customer ride cancellation error:",error);
+        alert("تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
+        buttons.forEach(button=>button.disabled=false);
+    }
+}
+function customerCancelButtonMarkup(){
+    return "<button type='button' class='customer-cancel-ride-button' onclick='cancelCustomerRide()'>إلغاء الطلب</button>";
+}
+
 async function respondToDriverOffer(action){
     const rideId = localStorage.getItem("currentRideId");
     const trackingToken = localStorage.getItem("currentRideTrackingToken");
@@ -6950,8 +6980,12 @@ async function updateCustomerRideStatus(){
     const statusBox = document.getElementById("customerRideStatus");
     if(!rideId || !statusBox) return;
     if(!trackingToken){
-        statusBox.textContent = "لا يتوفر رابط تتبع آمن لهذا الطلب على هذا الجهاز.";
+        resetCustomerLiveRideMap();
         stopCustomerRideStatusUpdates();
+        localStorage.removeItem("currentRideId");
+        localStorage.removeItem("currentRideTrackingToken");
+        statusBox.textContent = "تعذر استرجاع رابط التتبع الآمن. يمكنك إنشاء طلب جديد.";
+        statusBox.dataset.rideStatus = "closed";
         return;
     }
 
@@ -6963,7 +6997,7 @@ async function updateCustomerRideStatus(){
         const data = await response.json();
         if(!response.ok || !data.success || !data.ride || !data.ride.status){
             // رابط تتبع قديم أو رحلة لم تعد موجودة: لا نترك الزبون عالقاً في شاشة الخريطة.
-            if(response.status === 404 || response.status === 410){
+            if([401,403,404,410].includes(response.status)){
                 resetCustomerLiveRideMap();
                 stopCustomerRideStatusUpdates();
                 localStorage.removeItem("currentRideId");
@@ -6994,7 +7028,8 @@ async function updateCustomerRideStatus(){
             (driverPlate ? "<br>رقم السيارة: " + driverPlate : "") + "</div>";
 
         if(status === "pending"){
-            statusBox.textContent = "🔎 طلبك قيد البحث عن سائق...";
+            statusBox.innerHTML = "🔎 طلبك قيد البحث عن سائق..." + customerCancelButtonMarkup();
+            statusBox.dataset.rideStatus = "pending";
         }else if(status === "offered"){
             // لا نعيد بناء البطاقة في كل تحديث حتى لا تختفي لمسة الزبون أو تركيزه على الأزرار.
             if(statusBox.dataset.rideStatus !== "offered" || !statusBox.querySelector(".customer-fare-offer")){
@@ -7008,13 +7043,14 @@ async function updateCustomerRideStatus(){
                             "<button type='button' class='btn btn-green' onclick='respondToDriverOffer(\"accept\")'>✅ قبول السعر</button>" +
                             "<button type='button' class='btn btn-red' onclick='respondToDriverOffer(\"reject\")'>رفض العرض</button>" +
                         "</div>" +
+                        customerCancelButtonMarkup() +
                     "</div>";
             }
             statusBox.dataset.rideStatus = "offered";
         }else if(status === "accepted"){
             statusBox.innerHTML = "✅ وافقت على السعر: <strong>" +
                 Number(ride.price || 0).toLocaleString("ar-DZ") +
-                " دج</strong> — السائق في الطريق إليك 🚕" + driverDetails;
+                " دج</strong> — السائق في الطريق إليك 🚕" + driverDetails + customerCancelButtonMarkup();
         }else if(status === "rejected"){
             statusBox.textContent = "تم رفض عرض السعر وإنهاء هذا الطلب. يمكنك إنشاء طلب جديد.";
             stopCustomerRideStatusUpdates();
@@ -7024,6 +7060,12 @@ async function updateCustomerRideStatus(){
         }else if(status === "started"){
             statusBox.textContent = "🚕 الرحلة بدأت — السعر المتفق عليه: " +
                 Number(ride.price || 0).toLocaleString("ar-DZ") + " دج";
+        }else if(status === "cancelled"){
+            statusBox.textContent = "تم إلغاء الطلب. يمكنك الآن إنشاء طلب جديد.";
+            stopCustomerRideStatusUpdates();
+            localStorage.removeItem("currentRideId");
+            localStorage.removeItem("currentRideTrackingToken");
+            statusBox.dataset.rideStatus = "closed";
         }else if(status === "completed"){
             statusBox.textContent = "🏁 تم إنهاء الرحلة بنجاح. يمكنك الآن طلب سيارة لرحلة جديدة.";
             stopCustomerRideStatusUpdates();
