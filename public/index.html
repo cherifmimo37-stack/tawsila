@@ -3329,6 +3329,14 @@ input,select,textarea{border-radius:13px}
           <input id="driverPhone" type="tel" placeholder="05xxxxxxxx" autocomplete="tel">
         </div>
         <div class="form-group">
+          <label for="driverGender">الجنس</label>
+          <select id="driverGender" required>
+            <option value="">اختر الجنس</option>
+            <option value="male">ذكر</option>
+            <option value="female">أنثى</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label for="driverMunicipality">بلدية نشاطك</label>
           <select id="driverMunicipality" required>
             <option value="">اختر البلدية التي تعمل فيها</option>
@@ -4211,6 +4219,9 @@ async function registerDriver(){
     const phone =
         document.getElementById("driverPhone").value.trim();
 
+    const gender =
+        document.getElementById("driverGender")?.value || "";
+
     const municipality =
         document.getElementById("driverMunicipality")?.value.trim() || "";
 
@@ -4237,7 +4248,7 @@ async function registerDriver(){
     const plate =
         document.getElementById("driverPlate").value.trim();
 
-    if(!name || !phone || !password || !carModel || !plate || !municipality){
+    if(!name || !phone || !password || !carModel || !plate || !municipality || !["male","female"].includes(gender)){
 
         alert("⚠️ أكمل جميع معلومات السائق");
 
@@ -4267,7 +4278,8 @@ async function registerDriver(){
                 password,
                 car,
                 plate,
-                municipality
+                municipality,
+                gender
             })
 
         });
@@ -6045,9 +6057,13 @@ async function loadNearbyDrivers(){
                 : /حافلة|minibus/i.test(serviceText) ? "🚌"
                 : /رأب وجر|شاحنة جر|towing/i.test(serviceText) ? "🚛"
                 : "🚕";
+            const isFemaleDriver = String(driver.gender || "").toLowerCase() === "female";
+            const markerBackground = isFemaleDriver
+                ? "linear-gradient(145deg,#ff82bd,#c72b79)"
+                : "linear-gradient(145deg,#6421c7,#28134f)";
             const carIcon = L.divIcon({
                 className:"nearby-driver-icon",
-                html:'<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#6421c7,#28134f);border:2px solid #fff;box-shadow:0 4px 12px #0006;display:flex;align-items:center;justify-content:center;font-size:22px;">'+serviceIcon+'</div>',
+                html:'<div style="width:40px;height:40px;border-radius:50%;background:'+markerBackground+';border:2px solid #fff;box-shadow:0 4px 12px #0006;display:flex;align-items:center;justify-content:center;font-size:22px;">'+serviceIcon+'</div>',
                 iconSize:[40,40],
                 iconAnchor:[20,20]
             });
@@ -6076,7 +6092,7 @@ async function loadNearbyDrivers(){
             const distance = Number(driver.distanceKm);
             const distanceLabel = Number.isFinite(distance) ? distance.toFixed(1)+" كم منك" : "سيارة قريبة منك";
             const popup = '<div dir="rtl" style="min-width:210px;padding:4px 2px;font-family:Arial,sans-serif;color:#17334a;">' +
-                '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">'+serviceIcon+' معلومات السائق</div>' +
+                '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">'+serviceIcon+' '+(isFemaleDriver?'سائقة أوطو':'معلومات السائق')+'</div>' +
                 '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
                 '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
             marker._tawsilaDriverData = driver;
