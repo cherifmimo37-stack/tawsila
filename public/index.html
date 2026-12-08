@@ -3186,7 +3186,7 @@ input,select,textarea{border-radius:13px}
         <option value="van">🚐  شاحنة صغيرة</option>
         <option value="truck">🚚  شاحنة نقل</option>
         <option value="minibus">🚌  حافلة صغيرة</option>
-        <option value="towing">🛠️  رأب وجر</option>
+        <option value="towing">🚛  شاحنة جر</option>
       </select>
       <span class="customer-service-chevron" aria-hidden="true">⌄</span>
     </div>
@@ -5996,15 +5996,23 @@ async function loadNearbyDrivers(){
             const driverId = String(driver.id || "");
             if(!driverId || !Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
             liveIds.add(driverId);
+            const serviceText = String(driver.car || "");
+            const serviceIcon = /دراجة|bike/i.test(serviceText) ? "🏍️"
+                : /شاحنة صغيرة|van/i.test(serviceText) ? "🚐"
+                : /شاحنة نقل|truck/i.test(serviceText) ? "🚚"
+                : /حافلة|minibus/i.test(serviceText) ? "🚌"
+                : /رأب وجر|شاحنة جر|towing/i.test(serviceText) ? "🚛"
+                : "🚕";
             const carIcon = L.divIcon({
                 className:"nearby-driver-icon",
-                html:'<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#173b58,#0b2238);border:3px solid #e7c66c;box-shadow:0 4px 12px #0006;display:flex;align-items:center;justify-content:center;font-size:22px;">🚕</div>',
+                html:'<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#6421c7,#28134f);border:2px solid #fff;box-shadow:0 4px 12px #0006;display:flex;align-items:center;justify-content:center;font-size:22px;">'+serviceIcon+'</div>',
                 iconSize:[40,40],
                 iconAnchor:[20,20]
             });
             let marker = nearbyDriverMarkers[driverId];
             if(marker){
                 marker.setLatLng([lat,lng]);
+                marker.setIcon(carIcon);
             }else{
                 marker = L.marker([lat,lng],{icon:carIcon,interactive:true});
                 nearbyDriverMarkers[driverId]=marker;
@@ -6026,7 +6034,7 @@ async function loadNearbyDrivers(){
             const distance = Number(driver.distanceKm);
             const distanceLabel = Number.isFinite(distance) ? distance.toFixed(1)+" كم منك" : "سيارة قريبة منك";
             const popup = '<div dir="rtl" style="min-width:210px;padding:4px 2px;font-family:Arial,sans-serif;color:#17334a;">' +
-                '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">🚕 معلومات السائق</div>' +
+                '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">'+serviceIcon+' معلومات السائق</div>' +
                 '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
                 '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
             marker._tawsilaDriverData = driver;
