@@ -6933,15 +6933,28 @@ async function updateCustomerRideStatus(){
         });
         const data = await response.json();
         if(!response.ok || !data.success || !data.ride || !data.ride.status){
-            statusBox.textContent = "❌ " + (data && data.message ? data.message : "تعذر جلب حالة الرحلة");
+            // رابط تتبع قديم أو رحلة لم تعد موجودة: لا نترك الزبون عالقاً في شاشة الخريطة.
+            if(response.status === 404 || response.status === 410){
+                resetCustomerLiveRideMap();
+                stopCustomerRideStatusUpdates();
+                localStorage.removeItem("currentRideId");
+                localStorage.removeItem("currentRideTrackingToken");
+                statusBox.textContent = "انتهى هذا الطلب أو لم يعد متاحاً. يمكنك إنشاء طلب جديد.";
+                statusBox.dataset.rideStatus = "closed";
+            }else{
+                statusBox.textContent = "❌ " + (data && data.message ? data.message : "تعذر جلب حالة الرحلة");
+            }
             return;
         }
 
         const ride = data.ride;
         const status = ride.status;
+
+        // خريطة التتبع تظهر فقط أثناء رحلة مقبولة أو جارية.
+        // في حالات البحث أو عرض السعر نرجع فوراً إلى واجهة إنشاء الطلب.
         if(["accepted","started"].includes(status)){
             await updateCustomerLiveRideMap(ride);
-        }else if(["completed","rejected"].includes(status)){
+        }else{
             resetCustomerLiveRideMap();
         }
         const driverName = ride.driver && ride.driver.name ? escapeHTML(ride.driver.name) : "سائق توصيلة";
@@ -6976,12 +6989,18 @@ async function updateCustomerRideStatus(){
         }else if(status === "rejected"){
             statusBox.textContent = "تم رفض عرض السعر وإنهاء هذا الطلب. يمكنك إنشاء طلب جديد.";
             stopCustomerRideStatusUpdates();
+            localStorage.removeItem("currentRideId");
+            localStorage.removeItem("currentRideTrackingToken");
+            statusBox.dataset.rideStatus = "closed";
         }else if(status === "started"){
             statusBox.textContent = "🚕 الرحلة بدأت — السعر المتفق عليه: " +
                 Number(ride.price || 0).toLocaleString("ar-DZ") + " دج";
         }else if(status === "completed"){
-            statusBox.textContent = "🏁 تم إنهاء الرحلة بنجاح.";
+            statusBox.textContent = "🏁 تم إنهاء الرحلة بنجاح. يمكنك الآن طلب سيارة لرحلة جديدة.";
             stopCustomerRideStatusUpdates();
+            localStorage.removeItem("currentRideId");
+            localStorage.removeItem("currentRideTrackingToken");
+            statusBox.dataset.rideStatus = "closed";
         }else{
             statusBox.textContent = "حالة الرحلة: " + status;
         }
