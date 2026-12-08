@@ -2916,7 +2916,7 @@ input,select,textarea{border-radius:13px}
 }
 
 </style>
-<link rel="stylesheet" href="/tawsila-premium.css?v=20261208i">
+<link rel="stylesheet" href="/tawsila-premium.css?v=20261208j">
 
 
 
@@ -3176,17 +3176,21 @@ input,select,textarea{border-radius:13px}
       </div>
     </div>
 
-    <label class="customer-service-label" for="carType">نوع السيارة</label>
+    <label class="customer-service-label" for="carType">الخدمة المطلوبة</label>
     <div class="customer-service-select-wrap">
       <span class="customer-service-select-icon" aria-hidden="true">🚖</span>
-      <select id="carType" class="customer-service-select" aria-label="اختر فئة السيارة"
+      <select id="carType" class="customer-service-select" aria-label="اختر الخدمة المطلوبة"
         onchange="selectCustomerCar(this.value)">
-        <option value="normal" selected>🚕  السيارة العادية — اقتصادية</option>
-        <option value="comfort">🚘  السيارة المريحة — راحة إضافية</option>
+        <option value="normal" selected>🚕  سيارة أجرة</option>
+        <option value="bike">🏍️  دراجة للتوصيل</option>
+        <option value="van">🚐  شاحنة صغيرة</option>
+        <option value="truck">🚚  شاحنة نقل</option>
+        <option value="minibus">🚌  حافلة صغيرة</option>
+        <option value="towing">🛠️  رأب وجر</option>
       </select>
       <span class="customer-service-chevron" aria-hidden="true">⌄</span>
     </div>
-    <div class="customer-service-hint"><span>✦</span> يتغير السعر التقديري تلقائياً حسب اختيارك</div>
+    <div class="customer-service-hint"><span>✦</span> اختر الخدمة من نفس قائمة خدمات السائقين المسجلين في أوطو</div>
   </div>
 
   <div class="customer-price-card">
