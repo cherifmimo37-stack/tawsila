@@ -2916,7 +2916,7 @@ input,select,textarea{border-radius:13px}
 }
 
 </style>
-<link rel="stylesheet" href="/tawsila-premium.css?v=20261208d">
+<link rel="stylesheet" href="/tawsila-premium.css?v=20261208e">
 
 
 
@@ -3234,6 +3234,10 @@ input,select,textarea{border-radius:13px}
     <div id="customerLiveMap"></div>
     <div id="customerLiveEta" class="customer-live-eta" aria-live="polite">⏱️ وقت وصول السائق: بانتظار موقعه...</div>
     <div id="customerLiveMapMessage" class="customer-live-map-message">بانتظار إشارة موقع السائق...</div>
+    <button type="button" class="customer-exit-tracking-button" onclick="forgetCustomerRideTracking()">
+      العودة إلى طلب سيارة جديد
+    </button>
+    <small class="customer-tracking-exit-note">هذا يخفي متابعة الطلب من هذا الهاتف فقط، ولا يلغي رحلة نشطة لدى السائق.</small>
   </section>
 
   <div class="customer-security">
@@ -6886,6 +6890,21 @@ async function updateCustomerLiveRideMap(ride){
         customerLiveMapInitialized=true;
     }
     setTimeout(()=>{if(customerLiveMap) customerLiveMap.invalidateSize(true);},100);
+}
+
+function forgetCustomerRideTracking(){
+    if(!confirm("هل تريد إغلاق متابعة الطلب القديم والعودة إلى إنشاء طلب جديد؟\nملاحظة: هذا الإجراء يخفي المتابعة من هاتفك فقط ولا يلغي رحلة نشطة لدى السائق.")) return;
+    stopCustomerRideStatusUpdates();
+    localStorage.removeItem("currentRideId");
+    localStorage.removeItem("currentRideTrackingToken");
+    resetCustomerLiveRideMap();
+    const statusBox=document.getElementById("customerRideStatus");
+    if(statusBox){
+        statusBox.dataset.rideStatus="idle";
+        statusBox.innerHTML="<span>🕒</span> لم تقم بطلب رحلة بعد — يمكنك إنشاء طلب جديد.";
+    }
+    const customerPage=document.getElementById("customer");
+    if(customerPage) customerPage.classList.remove("is-live-tracking");
 }
 
 function resetCustomerLiveRideMap(){
