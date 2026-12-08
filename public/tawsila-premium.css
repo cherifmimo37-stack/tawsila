@@ -273,3 +273,51 @@ input:focus,select:focus,textarea:focus{border-color:#c89a3c!important;backgroun
 #customer .customer-tracking-exit-note{
   display:block;text-align:center;color:#788392;font-size:11px;line-height:1.7;padding:0 5px 3px
 }
+
+/* ===== AUTO OUARGLA BRAND SYSTEM — PURPLE & GOLD ===== */
+:root{
+ --tw-ink:#28134f;--tw-navy:#21064f;--tw-blue:#4b168e;
+ --tw-gold:#ffd21a;--tw-gold-deep:#e89b00;
+ --tw-violet:#6421c7;--tw-violet-soft:#f2eaff;
+ --tw-green:#16866b;--tw-green-soft:#e8f7f1;
+ --tw-paper:#f7f3ff;--tw-card:#fff;--tw-line:#e5d8fb;
+ --tw-muted:#766b8a;--tw-shadow:0 12px 32px rgba(54,20,103,.10);
+ --tw-shadow-hover:0 17px 38px rgba(54,20,103,.16);
+}
+body{background:radial-gradient(circle at 88% 0,rgba(255,210,26,.16),transparent 26%),linear-gradient(145deg,#fbf8ff,#f0e8ff)!important;color:#28134f}
+.card,.panel,.customer-card,.driver-content-section,.admin-panel,.admin-stat-card,.driver-profile-card{border-color:#e4d6fa!important;background:rgba(255,255,255,.97)!important;box-shadow:0 12px 30px rgba(65,25,120,.09)!important}
+h1,h2,h3,h4,label{color:#321264}
+input,select,textarea{border-color:#dfd0f5!important;background:#fcfaff!important;color:#28134f!important}
+input:focus,select:focus,textarea:focus{border-color:#8b50e4!important;box-shadow:0 0 0 4px rgba(111,48,194,.14)!important}
+.btn-primary,.admin-action-btn,.driver-action-primary{background:linear-gradient(135deg,#7b35e8,#48119d)!important;color:#fff!important;border:1px solid #a77ae8!important;box-shadow:0 8px 19px rgba(76,22,147,.24)!important}
+.btn-green{background:linear-gradient(135deg,#ffd928,#f2a900)!important;color:#35145d!important;box-shadow:0 8px 18px rgba(224,158,0,.22)!important}
+.tawsila-back-btn{border-color:#d9c4f5!important;background:linear-gradient(145deg,#fff,#f0e6ff)!important;color:#4c1a91!important}
+.tawsila-home-brand img{width:clamp(145px,35vw,205px)!important;height:auto!important;max-height:205px;object-fit:contain;margin:0 auto 7px!important;filter:drop-shadow(0 9px 20px rgba(25,4,62,.42))!important}
+.tawsila-home-brand h1{color:#ffd21a!important;text-shadow:0 3px 0 #4a148c,0 8px 20px rgba(0,0,0,.35)!important}
+.tawsila-home-brand p{color:#fff!important}
+.tawsila-home-title{color:#fff!important}
+.tawsila-entry-card{border-color:rgba(255,210,26,.55)!important;background:linear-gradient(145deg,rgba(92,34,174,.56),rgba(35,8,80,.62))!important}
+.tawsila-entry-card strong{color:#ffdb31!important}
+.tawsila-entry-icon{background:linear-gradient(145deg,#fff15b,#ffbd00 58%,#e98b00)!important;color:#37116d!important;border:2px solid #fff2a4!important}
+.auto-page-brand img{filter:drop-shadow(0 5px 13px rgba(255,204,20,.25))!important}
+.auto-page-brand strong{color:#ffda20!important;text-shadow:0 3px 0 #4c168f,0 7px 18px rgba(0,0,0,.55)!important}
+.auto-page-brand span{color:#fff0a0!important}
+#customer .customer-welcome{background:linear-gradient(120deg,#35106f 0%,#6424bd 62%,#8c4de0 100%)!important;border-color:rgba(255,210,26,.65)!important}
+#customer .customer-welcome h1,#customer .customer-tag{color:#ffdc29!important}
+#customer .customer-steps{background:linear-gradient(120deg,#f4eaff,#fff9dc)!important;border-color:#e4d1ff!important}
+#customer .customer-step.active{background:linear-gradient(145deg,#eadbff,#fff4c4)!important;border-color:#9a65e5!important;color:#431184!important}
+#customer .customer-step.active b{background:linear-gradient(145deg,#873ce0,#50149f)!important;color:#fff!important}
+#customer .customer-icon{background:linear-gradient(145deg,#f1e5ff,#fff2b8)!important;color:#5a1ca8!important;border-color:#e0cafa!important}
+#customer .gps-button{background:linear-gradient(120deg,#7b35e8,#48119d)!important;border-color:#b28be9!important}
+#customer .map-heading{color:#45117f!important}
+#customer #map,#customer #customerLiveMap{border-color:#d6baf8!important}
+#driver .driver-topbar{background:linear-gradient(120deg,rgba(48,12,99,.90),rgba(104,36,184,.84))!important;border-color:rgba(255,210,26,.58)!important}
+#driver .driver-topbar h1{color:#ffdc29!important}
+#admin .admin-topbar{border-bottom:3px solid #ffd21a!important}
+#admin .admin-brand-mark,.admin-panel-icon{background:linear-gradient(145deg,#ffdf32,#f3a900)!important;color:#3b126f!important}
+#admin .admin-panel-heading{border-color:#e7d8fa!important}
+#admin .admin-bottom-nav,#driver .driver-bottom-nav{background:linear-gradient(135deg,#2b075f,#5d1ab0)!important;border-top:2px solid #ffd21a!important}
+#admin .admin-bottom-nav button.active,#driver .driver-bottom-nav button.active{color:#ffdf32!important}
+.customer-order-button,#customerOrderButton{background:linear-gradient(135deg,#ffd928,#f1a900)!important;color:#35145d!important;border:1px solid #fff0a0!important;box-shadow:0 8px 18px rgba(224,158,0,.22)!important}
+.customer-exit-tracking-button{background:linear-gradient(135deg,#fff1a6,#ffcf18)!important;color:#40136f!important;border-color:#e6ad00!important}
+@media(prefers-reduced-motion:reduce){.page.active{animation:none!important}}
