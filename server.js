@@ -23,8 +23,78 @@ pool.on("error", (error) => {
     console.error("PostgreSQL pool error:", error.message);
 });
 
+// حماية أساسية لواجهات الإنتاج دون تعطيل الخرائط أو تحديد الموقع.
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+    res.set({
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "geolocation=(self), camera=(), microphone=()"
+    });
+    next();
+});
+
+// محدد محاولات بسيط داخل نسخة الخادم الحالية.
+const requestLimits = new Map();
+function createRateLimiter({ windowMs, max, message }) {
+    return (req, res, next) => {
+        const ip = req.ip || req.socket.remoteAddress || "unknown";
+        const key = ip + ":" + req.path;
+        const now = Date.now();
+        let entry = requestLimits.get(key);
+        if (!entry || entry.resetAt <= now) {
+            entry = { count: 0, resetAt: now + windowMs };
+            requestLimits.set(key, entry);
+        }
+        entry.count += 1;
+        if (entry.count > max) {
+            res.set("Retry-After", String(Math.max(1, Math.ceil((entry.resetAt - now) / 1000))));
+            return res.status(429).json({ success: false, message });
+        }
+        if (requestLimits.size > 5000) {
+            for (const [savedKey, savedEntry] of requestLimits) {
+                if (savedEntry.resetAt <= now) requestLimits.delete(savedKey);
+            }
+        }
+        next();
+    };
+}
+
+function safeStringEqual(left, right) {
+    const a = Buffer.from(String(left));
+    const b = Buffer.from(String(right));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+const adminLoginLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: "محاولات دخول كثيرة. انتظر 15 دقيقة ثم حاول مجدداً."
+});
+const driverLoginLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 12,
+    message: "محاولات دخول كثيرة. انتظر قليلاً ثم حاول مجدداً."
+});
+const driverRegistrationLimiter = createRateLimiter({
+    windowMs: 60 * 60 * 1000,
+    max: 8,
+    message: "تم تجاوز عدد محاولات التسجيل. حاول لاحقاً."
+});
+const rideCreationLimiter = createRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 8,
+    message: "أرسلت طلبات كثيرة خلال وقت قصير. انتظر قليلاً قبل المحاولة."
+});
+const customerRegistrationLimiter = createRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 12,
+    message: "محاولات تسجيل كثيرة. حاول مرة أخرى بعد قليل."
+});
+
 app.use(express.json({ limit: "1mb" }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 function sendError(res, error) {
@@ -545,7 +615,7 @@ app.get("/", (req, res) => {
 
 // ================= CUSTOMER =================
 
-app.post("/api/customer", async (req, res) => {
+app.post("/api/customer", customerRegistrationLimiter, async (req, res) => {
     try {
         const name = String(req.body.name || "").trim();
         const phone = String(req.body.phone || "").trim();
@@ -584,7 +654,7 @@ app.post("/api/customer", async (req, res) => {
 
 // ================= CREATE RIDE =================
 
-app.post("/api/rides", async (req, res) => {
+app.post("/api/rides", rideCreationLimiter, async (req, res) => {
     try {
         const {
             customerName,
@@ -896,7 +966,7 @@ app.delete("/api/driver/completed-rides", async (req, res) => {
 
  // ================= REGISTER DRIVER =================
 
-app.post("/api/driver", async (req, res) => {
+app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
     try {
         const name = String(req.body.name || "").trim();
         const phone = String(req.body.phone || "").trim();
@@ -983,7 +1053,7 @@ return res.json({
 
  // ================= DRIVER LOGIN =================
 
-app.post("/api/driver/login", async (req, res) => {
+app.post("/api/driver/login", driverLoginLimiter, async (req, res) => {
 
     try{
 
@@ -1837,7 +1907,7 @@ app.get("/api/rides/:id", async (req, res) => {
 
 // ================= ADMIN LOGIN =================
 
-app.post("/api/admin/login", (req, res) => {
+app.post("/api/admin/login", adminLoginLimiter, (req, res) => {
     const adminKey = process.env.ADMIN_KEY;
 
     if (!adminKey) {
@@ -1849,7 +1919,7 @@ app.post("/api/admin/login", (req, res) => {
 
     const suppliedKey = String(req.body.key || "");
 
-    if (suppliedKey !== adminKey) {
+    if (!safeStringEqual(suppliedKey, adminKey)) {
         return res.status(401).json({
             success: false,
             message: "رمز الإدارة غير صحيح"
@@ -1873,7 +1943,7 @@ app.get("/api/admin/drivers/:id/subscription-history", async (req, res) => {
             });
         }
 
-        if (req.get("x-admin-key") !== adminKey) {
+        if (!safeStringEqual(req.get("x-admin-key") || "", adminKey)) {
             return res.status(401).json({
                 success: false,
                 message: "يجب تسجيل الدخول إلى الإدارة"
@@ -1930,7 +2000,7 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
             });
         }
 
-        if (req.get("x-admin-key") !== adminKey) {
+        if (!safeStringEqual(req.get("x-admin-key") || "", adminKey)) {
             return res.status(401).json({
                 success: false,
                 message: "يجب تسجيل الدخول إلى الإدارة"
@@ -2110,7 +2180,7 @@ app.get("/api/admin", async (req, res) => {
             });
         }
 
-        if (req.get("x-admin-key") !== adminKey) {
+        if (!safeStringEqual(req.get("x-admin-key") || "", adminKey)) {
             return res.status(401).json({
                 success: false,
                 message: "يجب تسجيل الدخول إلى الإدارة"
