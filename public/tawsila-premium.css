@@ -260,3 +260,16 @@ input:focus,select:focus,textarea:focus{border-color:#c89a3c!important;backgroun
   padding:3px 8px;border-radius:999px;background:#e8edf2;color:#647589;
   font-size:10px;font-weight:900
 }
+
+
+/* Safe exit from a stale customer tracking session */
+#customer .customer-exit-tracking-button{
+  display:block;width:100%;min-height:46px;margin:12px 0 5px;padding:11px 15px;
+  border:1px solid #d9c99f;border-radius:13px;
+  background:linear-gradient(135deg,#fffaf0,#f4ead2);
+  color:#59451c;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;
+}
+#customer .customer-exit-tracking-button:hover{background:#f3e7c8}
+#customer .customer-tracking-exit-note{
+  display:block;text-align:center;color:#788392;font-size:11px;line-height:1.7;padding:0 5px 3px
+}
