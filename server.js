@@ -745,11 +745,8 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             }
         }
 
-        // السعر المعتمد يُحسب في الخادم حتى لا يمكن تغييره بتعديل طلب المتصفح.
-        const basePrice = 200 + numericDistance * 50;
-        const calculatedPrice = Math.round(
-            (normalizedCarType === "comfort" ? basePrice * 1.4 : basePrice) / 10
-        ) * 10;
+        // لا يوجد سعر تقديري عند إنشاء الطلب؛ السائق وحده يرسل عرض السعر.
+        const initialPrice = 0;
 
         const customerPhoneClean = String(customerPhone).trim();
         const customerNameClean = String(customerName).trim();
@@ -781,7 +778,7 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
                 customerPhoneClean,
                 String(pickup).trim(),
                 String(destination).trim(),
-                calculatedPrice,
+                initialPrice,
                 numericDistance,
                 normalizedCarType,
                 pickupLocation,
