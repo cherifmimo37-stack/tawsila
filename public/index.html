@@ -2916,7 +2916,7 @@ input,select,textarea{border-radius:13px}
 }
 
 </style>
-<link rel="stylesheet" href="/tawsila-premium.css?v=20261208h">
+<link rel="stylesheet" href="/tawsila-premium.css?v=20261208i">
 
 
 
@@ -3167,43 +3167,26 @@ input,select,textarea{border-radius:13px}
     </div>
   </div>
 
-  <div class="card customer-card">
+  <div class="card customer-card customer-service-card">
     <div class="customer-section-title">
-      <span class="customer-icon">🚘</span>
+      <span class="customer-icon customer-service-heading-icon">🚘</span>
       <div>
-        <h2>اختيار السيارة</h2>
-        <p>اختر نوع الرحلة المناسب لك</p>
+        <h2>اختيار الخدمة</h2>
+        <p>اختر فئة السيارة المناسبة لرحلتك</p>
       </div>
     </div>
 
-    <div class="car-choices">
-      <label class="car-choice selected" id="normalCarChoice">
-        <input type="radio" name="customerCar"
-          value="normal" checked
-          onchange="selectCustomerCar('normal')">
-        <span class="car-emoji">🚕</span>
-        <strong>السيارة العادية</strong>
-        <small>اختيار اقتصادي للتنقل اليومي</small>
-        <span class="car-price-hint">السعر الأساسي</span>
-        <b>اختيار</b>
-      </label>
-
-      <label class="car-choice" id="comfortCarChoice">
-        <input type="radio" name="customerCar"
-          value="comfort"
-          onchange="selectCustomerCar('comfort')">
-        <span class="car-emoji">🚘</span>
-        <strong>السيارة المريحة</strong>
-        <small>مساحة وراحة إضافية أثناء الرحلة</small>
-        <span class="car-price-hint">راحة أكثر • سعر إضافي</span>
-        <b>اختيار</b>
-      </label>
+    <label class="customer-service-label" for="carType">نوع السيارة</label>
+    <div class="customer-service-select-wrap">
+      <span class="customer-service-select-icon" aria-hidden="true">🚖</span>
+      <select id="carType" class="customer-service-select" aria-label="اختر فئة السيارة"
+        onchange="selectCustomerCar(this.value)">
+        <option value="normal" selected>🚕  السيارة العادية — اقتصادية</option>
+        <option value="comfort">🚘  السيارة المريحة — راحة إضافية</option>
+      </select>
+      <span class="customer-service-chevron" aria-hidden="true">⌄</span>
     </div>
-
-    <select id="carType" class="customer-hidden-select">
-      <option value="normal" selected>سيارة عادية</option>
-      <option value="comfort">سيارة مريحة</option>
-    </select>
+    <div class="customer-service-hint"><span>✦</span> يتغير السعر التقديري تلقائياً حسب اختيارك</div>
   </div>
 
   <div class="customer-price-card">
