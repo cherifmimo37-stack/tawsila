@@ -409,7 +409,7 @@ async function initializeDatabase() {
             pickup_location JSONB,
             destination_coords JSONB,
             status TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'offered', 'accepted', 'started', 'completed', 'rejected')),
+                CHECK (status IN ('pending', 'offered', 'accepted', 'started', 'completed', 'rejected', 'cancelled')),
             driver_id BIGINT REFERENCES drivers(id),
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
@@ -422,7 +422,7 @@ async function initializeDatabase() {
     await pool.query(`
         ALTER TABLE rides
         ADD CONSTRAINT rides_status_check
-        CHECK (status IN ('pending', 'offered', 'accepted', 'started', 'completed', 'rejected'))
+        CHECK (status IN ('pending', 'offered', 'accepted', 'started', 'completed', 'rejected', 'cancelled'))
     `);
 
         // إضافة كلمة المرور دون المساس بالحسابات القديمة
@@ -1523,6 +1523,37 @@ app.post("/api/rides/:id/customer-reject", async (req, res) => {
         );
         if (!result.rowCount) return res.status(409).json({ success: false, message: "لا يوجد عرض سعر قابل للرفض" });
         return res.json({ success: true, message: "تم رفض عرض السعر" });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
+// إلغاء طلب الزبون برمز تتبع آمن، قبل بدء تنفيذ الرحلة فقط.
+app.post("/api/rides/:id/customer-cancel", async (req, res) => {
+    try {
+        if (!validId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "رقم الطلب غير صحيح" });
+        }
+        if (!await verifyRideTrackingToken(req, res)) return;
+        const result = await pool.query(
+            `UPDATE rides
+             SET status = 'cancelled'
+             WHERE id = $1
+               AND status IN ('pending', 'offered', 'accepted')
+             RETURNING id, status`,
+            [req.params.id]
+        );
+        if (!result.rowCount) {
+            return res.status(409).json({
+                success: false,
+                message: "لا يمكن إلغاء الرحلة بعد بدء تنفيذها أو بعد انتهائها."
+            });
+        }
+        return res.json({
+            success: true,
+            message: "تم إلغاء الطلب بنجاح",
+            ride: { id: Number(result.rows[0].id), status: result.rows[0].status }
+        });
     } catch (error) {
         return sendError(res, error);
     }
