@@ -321,3 +321,18 @@ input:focus,select:focus,textarea:focus{border-color:#8b50e4!important;box-shado
 .customer-order-button,#customerOrderButton{background:linear-gradient(135deg,#ffd928,#f1a900)!important;color:#35145d!important;border:1px solid #fff0a0!important;box-shadow:0 8px 18px rgba(224,158,0,.22)!important}
 .customer-exit-tracking-button{background:linear-gradient(135deg,#fff1a6,#ffcf18)!important;color:#40136f!important;border-color:#e6ad00!important}
 @media(prefers-reduced-motion:reduce){.page.active{animation:none!important}}
+
+
+/* Customer service dropdown — AUTO purple and gold identity */
+#customer .customer-service-card{position:relative;overflow:visible}
+#customer .customer-service-heading-icon{color:#7540c8}
+#customer .customer-service-label{display:block;margin:14px 2px 8px;color:#51436b;font-weight:800;font-size:.92rem}
+#customer .customer-service-select-wrap{position:relative;display:flex;align-items:center;min-height:58px;border:1.5px solid rgba(117,64,200,.24);border-radius:17px;background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(250,245,255,.96));box-shadow:0 7px 20px rgba(76,42,125,.08);transition:border-color .2s,box-shadow .2s}
+#customer .customer-service-select-wrap:focus-within{border-color:#8050d5;box-shadow:0 0 0 4px rgba(128,80,213,.13),0 8px 22px rgba(76,42,125,.1)}
+#customer .customer-service-select-icon{width:46px;flex:0 0 46px;text-align:center;font-size:1.45rem}
+#customer .customer-service-select{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:56px;border:0!important;outline:0!important;background:transparent!important;color:#39265d!important;font-weight:800;font-size:1rem;padding:0 8px;cursor:pointer;box-shadow:none!important}
+#customer .customer-service-select option{background:#fff;color:#39265d;font-weight:700}
+#customer .customer-service-chevron{pointer-events:none;margin:0 15px 5px 12px;color:#d5a629;font-size:1.65rem;font-weight:900}
+#customer .customer-service-hint{display:flex;align-items:center;gap:7px;margin:10px 3px 0;color:#786b8c;font-size:.8rem}
+#customer .customer-service-hint span{color:#d5a629;font-size:1rem}
+@media(max-width:480px){#customer .customer-service-select{font-size:.91rem;padding-inline:3px}#customer .customer-service-select-icon{width:39px;flex-basis:39px}}
