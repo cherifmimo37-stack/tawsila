@@ -355,6 +355,12 @@ async function initializeDatabase() {
         ADD COLUMN IF NOT EXISTS subscription_status TEXT NOT NULL DEFAULT 'active'
     `);
 
+    // بلدية نشاط السائق دون المساس بالحسابات المسجلة سابقاً
+    await pool.query(`
+        ALTER TABLE drivers
+        ADD COLUMN IF NOT EXISTS municipality TEXT
+    `);
+
     await pool.query(`
         ALTER TABLE drivers
         ADD COLUMN IF NOT EXISTS subscription_started_at TIMESTAMPTZ
@@ -493,6 +499,7 @@ function formatDriver(row) {
         phone: row.phone,
         car: row.car,
         plate: row.plate,
+        municipality: row.municipality || "",
         online: row.online,
         createdAt: row.created_at,
 
@@ -889,8 +896,10 @@ app.post("/api/driver", async (req, res) => {
         const password = req.body.password;
         const car = String(req.body.car || "").trim();
         const plate = String(req.body.plate || "").trim();
+        const municipality = String(req.body.municipality || "").trim();
+        const allowedMunicipalities = ["ورقلة","الرويسات","حاسي مسعود","نقوسة","عين البيضاء","سيدي خويلد","حاسي بن عبد الله","البرمة"];
 
-        if (!name || !phone || !car || !plate) {
+        if (!name || !phone || !car || !plate || !allowedMunicipalities.includes(municipality)) {
             return res.status(400).json({
                 success: false,
                 message: "أكمل معلومات السائق"
@@ -925,8 +934,8 @@ app.post("/api/driver", async (req, res) => {
         const result = await pool.query(
             
 `INSERT INTO drivers
- (id, name, phone, car, plate, password_hash, subscription_status)
- VALUES ($1,$2,$3,$4,$5,$6,$7)
+ (id, name, phone, car, plate, municipality, password_hash, subscription_status)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
  RETURNING *`,
 
             [
@@ -935,6 +944,7 @@ app.post("/api/driver", async (req, res) => {
                 phone,
                 car,
                 plate,
+                municipality,
                 passwordHash,
                 "pending"
             ]
@@ -1357,6 +1367,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
 
         const latitude = Number(req.query.latitude);
         const longitude = Number(req.query.longitude);
+        const municipality = String(req.query.municipality || "").trim();
 
         if (
             !Number.isFinite(latitude) ||
@@ -1403,6 +1414,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
               AND latitude BETWEEN -90 AND 90
               AND longitude BETWEEN -180 AND 180
               AND location_updated_at >= NOW() - INTERVAL '60 seconds'
+              AND ($3::text IS NULL OR municipality = $3)
               AND (
                   6371 * ACOS(
                       LEAST(1, GREATEST(-1,
@@ -1415,7 +1427,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                   )
               ) <= 15
             ORDER BY distance_km ASC
-        `, [latitude, longitude]);
+        `, [latitude, longitude, municipality || null]);
 
         return res.json({
             success: true,
@@ -1424,6 +1436,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                 name: row.name,
                 car: row.car,
                 plate: row.plate,
+                municipality: row.municipality || "",
                 latitude: Number(row.latitude),
                 longitude: Number(row.longitude),
                 distanceKm: Number(row.distance_km)
