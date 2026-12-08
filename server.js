@@ -39,7 +39,10 @@ app.use((req, res, next) => {
 const requestLimits = new Map();
 function createRateLimiter({ windowMs, max, message }) {
     return (req, res, next) => {
-        const ip = req.ip || req.socket.remoteAddress || "unknown";
+        // Render يمرر عنوان الزائر في أول عنصر من X-Forwarded-For.
+        const forwardedFor = req.get("x-forwarded-for") || "";
+        const clientIp = forwardedFor.split(",")[0].trim();
+        const ip = clientIp || req.ip || req.socket.remoteAddress || "unknown";
         const key = ip + ":" + req.path;
         const now = Date.now();
         let entry = requestLimits.get(key);
