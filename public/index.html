@@ -3329,6 +3329,21 @@ input,select,textarea{border-radius:13px}
           <input id="driverPhone" type="tel" placeholder="05xxxxxxxx" autocomplete="tel">
         </div>
         <div class="form-group">
+          <label for="driverMunicipality">بلدية نشاطك</label>
+          <select id="driverMunicipality" required>
+            <option value="">اختر البلدية التي تعمل فيها</option>
+            <option value="ورقلة">ورقلة</option>
+            <option value="الرويسات">الرويسات</option>
+            <option value="حاسي مسعود">حاسي مسعود</option>
+            <option value="نقوسة">نقوسة</option>
+            <option value="عين البيضاء">عين البيضاء</option>
+            <option value="سيدي خويلد">سيدي خويلد</option>
+            <option value="حاسي بن عبد الله">حاسي بن عبد الله</option>
+            <option value="البرمة">البرمة</option>
+          </select>
+          <small class="field-hint">سيظهر حسابك للزبائن الموجودين في بلديتك.</small>
+        </div>
+        <div class="form-group">
           <label for="driverPassword">كلمة المرور</label>
           <input type="password" id="driverPassword"
             placeholder="8 أحرف على الأقل" minlength="8" autocomplete="new-password">
@@ -4196,6 +4211,9 @@ async function registerDriver(){
     const phone =
         document.getElementById("driverPhone").value.trim();
 
+    const municipality =
+        document.getElementById("driverMunicipality")?.value.trim() || "";
+
     const password =
         document.getElementById("driverPassword").value;
 
@@ -4219,7 +4237,7 @@ async function registerDriver(){
     const plate =
         document.getElementById("driverPlate").value.trim();
 
-    if(!name || !phone || !password || !carModel || !plate){
+    if(!name || !phone || !password || !carModel || !plate || !municipality){
 
         alert("⚠️ أكمل جميع معلومات السائق");
 
@@ -4248,7 +4266,8 @@ async function registerDriver(){
                 phone,
                 password,
                 car,
-                plate
+                plate,
+                municipality
             })
 
         });
@@ -5898,6 +5917,7 @@ async function adminUpdateSubscription(driverId, action){
 let map = null;
 let userMarker = null;
 let userLocation = null;
+let currentUserMunicipality = "";
   
 let destinationLocation = null;
 let destinationMarker = null;
@@ -6003,7 +6023,10 @@ async function loadNearbyDrivers(){
     const requestId = Date.now();
     nearbyDriversRequest = requestId;
     try{
-        const response = await fetch("/api/drivers/nearby?latitude=" + encodeURIComponent(latitude) + "&longitude=" + encodeURIComponent(longitude));
+        const municipalityParam = currentUserMunicipality
+            ? "&municipality=" + encodeURIComponent(currentUserMunicipality)
+            : "";
+        const response = await fetch("/api/drivers/nearby?latitude=" + encodeURIComponent(latitude) + "&longitude=" + encodeURIComponent(longitude) + municipalityParam);
         if(!response.ok) return;
         const data = await response.json();
         if(!data.success || !Array.isArray(data.drivers) || !map || !userLocation) return;
@@ -6134,7 +6157,7 @@ window.addEventListener("pagehide", function(){
 
 
 // تحويل إحداثيات GPS إلى اسم الحي والبلدية بدل عرض الأرقام
-async function getReadableLocationName(lat, lng){
+async function getReadableLocationName(lat, lng, saveOriginMunicipality = false){
     try{
         const url="https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng)+"&zoom=18&addressdetails=1";
         const controller=new AbortController();
@@ -6145,7 +6168,10 @@ async function getReadableLocationName(lat, lng){
         const data=await response.json();
         const address=data.address||{};
         const district=address.neighbourhood||address.suburb||address.quarter||address.residential||address.village||"";
-        const municipality=address.town||address.city||address.municipality||address.city_district||"";
+        const municipality=address.town||address.city||address.municipality||address.city_district||address.village||"";
+        if(saveOriginMunicipality && municipality){
+            currentUserMunicipality = String(municipality).trim();
+        }
         const wilaya=address.state||address.county||"";
         const parts=[];
         if(district)parts.push(district);
@@ -6221,7 +6247,14 @@ function getMyLocation(){
 
             info.textContent = "✅ تم تحديد موقعك. جارٍ التعرف على اسم المنطقة...";
             try{
-                const readablePlace = await getReadableLocationName(lat, lng);
+                const readablePlace = await getReadableLocationName(lat, lng, true);
+                const municipalitySelect = document.getElementById("destinationMunicipality");
+                if(municipalitySelect){
+                    municipalitySelect.disabled = false;
+                    municipalitySelect.options[0].textContent = currentUserMunicipality
+                        ? "اختر بلدية الوجهة (موقعك: " + currentUserMunicipality + ")"
+                        : "اختر بلدية الوجهة";
+                }
                 const pickup = document.getElementById("pickup");
                 if(pickup) pickup.value = readablePlace || "موقعي الحالي";
                 info.textContent = "📍 موقع الانطلاق: " + (readablePlace || "موقعي الحالي");
@@ -6373,6 +6406,25 @@ async function selectDestinationMunicipality(){
     const municipality = municipalitySelect ? municipalitySelect.value.trim() : "";
 
     if(!municipality) return;
+
+    const normalizeMunicipality = value => String(value || "").replace(/[أإآ]/g,"ا").trim().toLocaleLowerCase("ar");
+    if(currentUserMunicipality && normalizeMunicipality(municipality) === normalizeMunicipality(currentUserMunicipality)){
+        if(destinationSearchRequest) destinationSearchRequest.abort();
+        destinationLocation = null;
+        selectedDestinationPlace = null;
+        routeRequestId++;
+        selectedDistance = 0;
+        if(routeLine && map){ map.removeLayer(routeLine); routeLine = null; }
+        if(destinationMarker && map){ map.removeLayer(destinationMarker); destinationMarker = null; }
+        const input = document.getElementById("destination");
+        if(input) input.value = "";
+        if(map && userLocation){ map.setView([userLocation.lat,userLocation.lng],15); }
+        updateCustomerPrice();
+        document.getElementById("destinationSuggestions").innerHTML = "";
+        document.getElementById("destinationInfo").textContent = "📍 نفس بلدية انطلاقك (" + municipality + "). اختر الحي أو الشارع مباشرة من الخريطة.";
+        document.getElementById("distanceInfo").textContent = "🗺️ اضغط على نقطة الوجهة داخل الخريطة لتحديدها وحساب طريقها.";
+        return;
+    }
 
     if(destinationSearchRequest) destinationSearchRequest.abort();
     destinationSearchRequest = new AbortController();
