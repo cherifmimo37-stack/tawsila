@@ -3337,21 +3337,6 @@ input,select,textarea{border-radius:13px}
           </select>
         </div>
         <div class="form-group">
-          <label for="driverMunicipality">بلدية نشاطك</label>
-          <select id="driverMunicipality" required>
-            <option value="">اختر البلدية التي تعمل فيها</option>
-            <option value="ورقلة">ورقلة</option>
-            <option value="الرويسات">الرويسات</option>
-            <option value="حاسي مسعود">حاسي مسعود</option>
-            <option value="نقوسة">نقوسة</option>
-            <option value="عين البيضاء">عين البيضاء</option>
-            <option value="سيدي خويلد">سيدي خويلد</option>
-            <option value="حاسي بن عبد الله">حاسي بن عبد الله</option>
-            <option value="البرمة">البرمة</option>
-          </select>
-          <small class="field-hint">سيظهر حسابك للزبائن الموجودين في بلديتك.</small>
-        </div>
-        <div class="form-group">
           <label for="driverPassword">كلمة المرور</label>
           <input type="password" id="driverPassword"
             placeholder="8 أحرف على الأقل" minlength="8" autocomplete="new-password">
@@ -4222,9 +4207,6 @@ async function registerDriver(){
     const gender =
         document.getElementById("driverGender")?.value || "";
 
-    const municipality =
-        document.getElementById("driverMunicipality")?.value.trim() || "";
-
     const password =
         document.getElementById("driverPassword").value;
 
@@ -4248,7 +4230,7 @@ async function registerDriver(){
     const plate =
         document.getElementById("driverPlate").value.trim();
 
-    if(!name || !phone || !password || !carModel || !plate || !municipality || !["male","female"].includes(gender)){
+    if(!name || !phone || !password || !carModel || !plate || !["male","female"].includes(gender)){
 
         alert("⚠️ أكمل جميع معلومات السائق");
 
@@ -4278,7 +4260,6 @@ async function registerDriver(){
                 password,
                 car,
                 plate,
-                municipality,
                 gender
             })
 
@@ -6035,10 +6016,7 @@ async function loadNearbyDrivers(){
     const requestId = Date.now();
     nearbyDriversRequest = requestId;
     try{
-        const municipalityParam = currentUserMunicipality
-            ? "&municipality=" + encodeURIComponent(currentUserMunicipality)
-            : "";
-        const response = await fetch("/api/drivers/nearby?latitude=" + encodeURIComponent(latitude) + "&longitude=" + encodeURIComponent(longitude) + municipalityParam);
+        const response = await fetch("/api/drivers/nearby?latitude=" + encodeURIComponent(latitude) + "&longitude=" + encodeURIComponent(longitude));
         if(!response.ok) return;
         const data = await response.json();
         if(!data.success || !Array.isArray(data.drivers) || !map || !userLocation) return;
@@ -6271,7 +6249,7 @@ function getMyLocation(){
                         ? "اختر بلدية الوجهة (موقعك: " + currentUserMunicipality + ")"
                         : "اختر بلدية الوجهة";
                 }
-                if(currentUserMunicipality) loadNearbyDrivers();
+                loadNearbyDrivers();
                 const pickup = document.getElementById("pickup");
                 if(pickup) pickup.value = readablePlace || "موقعي الحالي";
                 info.textContent = "📍 موقع الانطلاق: " + (readablePlace || "موقعي الحالي");
