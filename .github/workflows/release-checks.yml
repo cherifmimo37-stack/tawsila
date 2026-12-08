@@ -38,7 +38,8 @@ jobs:
 
           const functionNames = new Set([...scripts.join('\n').matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1]));
           const inlineCalls = [...html.matchAll(/\bonclick=["'][^"']*?([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1]);
-          const missing = [...new Set(inlineCalls)].filter(name => !functionNames.has(name));
+          const reservedWords = new Set(['if', 'for', 'while', 'switch', 'catch', 'function']);
+          const missing = [...new Set(inlineCalls)].filter(name => !reservedWords.has(name) && !functionNames.has(name));
           if (missing.length) throw new Error('Missing inline button handlers: ' + missing.join(', '));
           console.log('HTML ids and inline handlers verified.');
           NODE
