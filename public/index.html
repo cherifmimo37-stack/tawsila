@@ -7676,6 +7676,10 @@ function logoutDriver(){
     if(!modal){confirmDriverLogout();return;}
     modal.classList.add("is-open");
     document.body.style.overflow="hidden";
+    const description=document.getElementById("driverLogoutDescription");
+    if(description) description.textContent="هل تريد إنهاء جلستك والخروج من مساحة السائق؟";
+    const confirmButton=document.getElementById("driverLogoutConfirmButton");
+    if(confirmButton){confirmButton.disabled=false;confirmButton.textContent="نعم، خروج آمن";}
     const cancel=modal.querySelector(".admin-logout-cancel");
     if(cancel) cancel.focus();
 }
@@ -7732,9 +7736,11 @@ async function confirmDriverLogout(){
         const message=error.message||"تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.";
         const description=document.getElementById("driverLogoutDescription");
         if(description) description.textContent=message;
-        if(confirmButton){confirmButton.disabled=false;confirmButton.textContent="إعادة المحاولة";}
     }finally{
-        if(confirmButton&&!currentDriver){confirmButton.disabled=false;confirmButton.textContent="نعم، خروج آمن";}
+        if(confirmButton&&currentDriver){
+            confirmButton.disabled=false;
+            confirmButton.textContent="نعم، خروج آمن";
+        }
     }
 }
 
