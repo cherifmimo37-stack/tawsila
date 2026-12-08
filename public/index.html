@@ -2916,7 +2916,7 @@ input,select,textarea{border-radius:13px}
 }
 
 </style>
-<link rel="stylesheet" href="/tawsila-premium.css?v=20261208b">
+<link rel="stylesheet" href="/tawsila-premium.css?v=20261208c">
 
 
 
@@ -4034,7 +4034,7 @@ async function createRide(targetDriverId = null){
     if(orderButton){ orderButton.disabled = true; orderButton.dataset.originalText = orderButton.textContent; orderButton.textContent = "جارٍ إرسال طلبك..."; }
 
     const targetDriverLabel = targetDriverId && selectedNearbyDriver
-        ? "\nالسائق: " + (selectedNearbyDriver.name || "سائق توصيلة") + " — " + (selectedNearbyDriver.car || "سيارة أجرة")
+        ? "\nالسائق: " + (selectedNearbyDriver.name || "سائق أوطو") + " — " + (selectedNearbyDriver.car || "سيارة أجرة")
         : "";
 
     if(!confirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر التقديري المبدئي: " + price + " دج (السائق يحدد السعر النهائي بعد مراجعة الوجهة)" + targetDriverLabel)){
@@ -6016,7 +6016,7 @@ async function loadNearbyDrivers(){
                 });
                 marker.addTo(nearbyDriversLayer);
             }
-            const name = escapeNearbyDriverText(driver.name || "سائق توصيلة");
+            const name = escapeNearbyDriverText(driver.name || "سائق أوطو");
             const car = escapeNearbyDriverText(driver.car || "سيارة أجرة");
             const plate = escapeNearbyDriverText(driver.plate || "غير متوفر");
             const distance = Number(driver.distanceKm);
@@ -7020,7 +7020,7 @@ async function updateCustomerRideStatus(){
         }else{
             resetCustomerLiveRideMap();
         }
-        const driverName = ride.driver && ride.driver.name ? escapeHTML(ride.driver.name) : "سائق توصيلة";
+        const driverName = ride.driver && ride.driver.name ? escapeHTML(ride.driver.name) : "سائق أوطو";
         const driverCar = ride.driver && ride.driver.car ? escapeHTML(ride.driver.car) : "سيارة أجرة";
         const driverPlate = ride.driver && ride.driver.plate ? escapeHTML(ride.driver.plate) : "";
         const driverDetails = "<div class='customer-offer-driver'>السائق: <strong>" + driverName +
@@ -7503,7 +7503,7 @@ function showDriverPanel(){
             <div class="driver-profile-avatar">🚕</div>
             <div class="driver-profile-welcome">
                 <span>مساحة السائق</span>
-                <h2>مرحباً، ${escapeHTML(currentDriver.name || "سائق توصيلة")}</h2>
+                <h2>مرحباً، ${escapeHTML(currentDriver.name || "سائق أوطو")}</h2>
                 <p>إدارة حسابك ومتابعة نشاطك في أوطو.</p>
             </div>
             <span class="driver-profile-status ${currentDriver.online ? "is-online" : "is-offline"}">
