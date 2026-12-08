@@ -2916,7 +2916,7 @@ input,select,textarea{border-radius:13px}
 }
 
 </style>
-<link rel="stylesheet" href="/tawsila-premium.css?v=20261208e">
+<link rel="stylesheet" href="/tawsila-premium.css?v=20261208f">
 
 
 
@@ -4873,6 +4873,16 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
             (ride.status === "offered" || ride.status === "accepted" || ride.status === "started") &&
             String(ride.driverId) === String(currentDriver.id)
         );
+
+        // استمرار GPS أثناء الرحلة المقبولة أو الجارية حتى لو أوقف السائق استقبال الطلبات.
+        driverHasActiveRide = activeRides.some(ride =>
+            ride.status === "accepted" || ride.status === "started"
+        );
+        if(driverHasActiveRide || currentDriver.online){
+            startDriverLocationTracking();
+        }else{
+            stopDriverLocationTracking();
+        }
 
         container.innerHTML = newRequests.length
             ? newRequests.map(renderDriverRideCard).join("")
@@ -7107,6 +7117,7 @@ async function updateCustomerRideStatus(){
 
 let driverLocationWatchId = null;
 let lastDriverLocationSentAt = 0;
+let driverHasActiveRide = false;
 
 function stopDriverLocationTracking(){
 
@@ -7124,7 +7135,7 @@ function stopDriverLocationTracking(){
 
 function startDriverLocationTracking(){
 
-    if(!currentDriver || !currentDriver.online){
+    if(!currentDriver || (!currentDriver.online && !driverHasActiveRide)){
         return;
     }
 
@@ -7258,7 +7269,7 @@ async function setDriverOnline(online){
 
         currentDriver = data.driver;
 
-        if(currentDriver.online){
+        if(currentDriver.online || driverHasActiveRide){
 
             startDriverLocationTracking();
 
