@@ -361,6 +361,12 @@ async function initializeDatabase() {
         ADD COLUMN IF NOT EXISTS municipality TEXT
     `);
 
+    // جنس السائق لتمييز سائقات أوطو على خريطة الزبون
+    await pool.query(`
+        ALTER TABLE drivers
+        ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'male'
+    `);
+
     await pool.query(`
         ALTER TABLE drivers
         ADD COLUMN IF NOT EXISTS subscription_started_at TIMESTAMPTZ
@@ -500,6 +506,7 @@ function formatDriver(row) {
         car: row.car,
         plate: row.plate,
         municipality: row.municipality || "",
+        gender: row.gender || "male",
         online: row.online,
         createdAt: row.created_at,
 
@@ -897,9 +904,10 @@ app.post("/api/driver", async (req, res) => {
         const car = String(req.body.car || "").trim();
         const plate = String(req.body.plate || "").trim();
         const municipality = String(req.body.municipality || "").trim();
+        const gender = String(req.body.gender || "").trim();
         const allowedMunicipalities = ["ورقلة","الرويسات","حاسي مسعود","نقوسة","عين البيضاء","سيدي خويلد","حاسي بن عبد الله","البرمة"];
 
-        if (!name || !phone || !car || !plate || !allowedMunicipalities.includes(municipality)) {
+        if (!name || !phone || !car || !plate || !allowedMunicipalities.includes(municipality) || !["male","female"].includes(gender)) {
             return res.status(400).json({
                 success: false,
                 message: "أكمل معلومات السائق"
@@ -934,8 +942,8 @@ app.post("/api/driver", async (req, res) => {
         const result = await pool.query(
             
 `INSERT INTO drivers
- (id, name, phone, car, plate, municipality, password_hash, subscription_status)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+ (id, name, phone, car, plate, municipality, gender, password_hash, subscription_status)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
  RETURNING *`,
 
             [
@@ -945,6 +953,7 @@ app.post("/api/driver", async (req, res) => {
                 car,
                 plate,
                 municipality,
+                gender,
                 passwordHash,
                 "pending"
             ]
@@ -1389,6 +1398,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                 name,
                 car,
                 plate,
+                gender,
                 latitude,
                 longitude,
                 (
@@ -1437,6 +1447,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                 car: row.car,
                 plate: row.plate,
                 municipality: row.municipality || "",
+                gender: row.gender || "male",
                 latitude: Number(row.latitude),
                 longitude: Number(row.longitude),
                 distanceKm: Number(row.distance_km)
