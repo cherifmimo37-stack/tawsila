@@ -16,6 +16,11 @@ class TawsilaMessagingService : FirebaseMessagingService() {
         super.onNewToken(token)
         getSharedPreferences("tawsila_push", MODE_PRIVATE)
             .edit().putString("fcm_token", token).apply()
+
+        // Notify an open WebView so it can register the refreshed token immediately.
+        sendBroadcast(
+            Intent("com.tabibk.tawsila.FCM_TOKEN_REFRESHED").setPackage(packageName)
+        )
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
