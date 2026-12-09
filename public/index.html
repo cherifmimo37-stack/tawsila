@@ -4837,39 +4837,28 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
         if(driverKnownPendingRideIds !== null){
             const arrived = newRequests.filter(ride => !driverKnownPendingRideIds.has(String(ride.id)));
             if(arrived.length){
+                // الصوت والتنبيه النظامي يتكفل بهما Firebase؛ لا نكرر نغمة المتصفح أو الاهتزاز.
                 showAutoNotice("🔔 وصلك " + arrived.length + " طلب جديد — رقم الطلب #" + Number(arrived[0].id));
-                try{
-                    if("vibrate" in navigator) navigator.vibrate([350,120,350,120,550,180,350]);
-                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                    if(AudioContextClass){
-                        const audio = new AudioContextClass();
-                        const ring = (start, frequency, duration) => {
-                            const oscillator = audio.createOscillator();
-                            oscillator.type = "sawtooth";
-                            oscillator.frequency.setValueAtTime(frequency, start);
-                            oscillator.frequency.setValueAtTime(frequency * 0.82, start + duration * 0.55);
-                            const envelope = audio.createGain();
-                            envelope.gain.setValueAtTime(0.0001, start);
-                            envelope.gain.linearRampToValueAtTime(0.32, start + 0.025);
-                            envelope.gain.setValueAtTime(0.32, start + duration * 0.65);
-                            envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-                            oscillator.connect(envelope);
-                            envelope.connect(audio.destination);
-                            oscillator.start(start);
-                            oscillator.stop(start + duration);
-                        };
-                        const now = audio.currentTime;
-                        ring(now, 1050, 0.42);
-                        ring(now + 0.55, 1050, 0.42);
-                        ring(now + 1.35, 1250, 0.38);
-                        ring(now + 1.85, 1250, 0.38);
-                        ring(now + 2.55, 1050, 0.55);
-                        setTimeout(() => audio.close().catch(() => {}), 3400);
-                    }
-                }catch(notificationError){ console.debug("Ride notification sound unavailable", notificationError); }
             }
         }
         driverKnownPendingRideIds = currentPendingIds;
+
+        // إبقاء نتيجة قبول/رفض/إلغاء الطلب ظاهرة داخل لوحة السائق عند عودة تحديث الرحلات.
+        if(!window.__tawsilaDriverRideStatuses) window.__tawsilaDriverRideStatuses = {};
+        data.rides.forEach(ride => {
+            if(String(ride.driverId) !== String(currentDriver.id)) return;
+            const rideKey = String(ride.id);
+            const previousStatus = window.__tawsilaDriverRideStatuses[rideKey];
+            if(previousStatus && previousStatus !== ride.status){
+                const messages = {
+                    accepted: "✅ الزبون وافق على عرض السعر للطلب #" + rideKey,
+                    rejected: "تم رفض عرض السعر للطلب #" + rideKey,
+                    cancelled: "🚫 تم إلغاء الطلب #" + rideKey
+                };
+                if(messages[ride.status]) showAutoNotice(messages[ride.status]);
+            }
+            window.__tawsilaDriverRideStatuses[rideKey] = ride.status;
+        });
         const activeRides = data.rides.filter(ride =>
             (ride.status === "offered" || ride.status === "accepted" || ride.status === "started") &&
             String(ride.driverId) === String(currentDriver.id)
