@@ -1027,14 +1027,31 @@ app.get("/api/rides", async (req, res) => {
  FROM rides AS r
  WHERE (
      r.status = 'pending'
-     AND (r.driver_id IS NULL OR r.driver_id = $1)
-     AND EXISTS (
-         SELECT 1
-         FROM drivers AS d
-         WHERE d.id = $1
-           AND d.online = TRUE
-           AND d.subscription_status = 'active'
-           AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
+     AND (
+         r.driver_id = $1
+         OR (
+             r.driver_id IS NULL
+             AND EXISTS (
+                 SELECT 1
+                 FROM drivers AS d
+                 WHERE d.id = $1
+                   AND d.online = TRUE
+                   AND d.subscription_status = 'active'
+                   AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
+                   AND d.latitude IS NOT NULL
+                   AND d.longitude IS NOT NULL
+                   AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+                   AND (
+                       6371 * ACOS(LEAST(1, GREATEST(-1,
+                           COS(RADIANS(d.latitude))
+                           * COS(RADIANS((r.pickup_location->>'lat')::double precision))
+                           * COS(RADIANS((r.pickup_location->>'lng')::double precision) - RADIANS(d.longitude))
+                           + SIN(RADIANS(d.latitude))
+                           * SIN(RADIANS((r.pickup_location->>'lat')::double precision))
+                       )))
+                   ) <= 15
+             )
+         )
      )
  )
  OR (
@@ -1738,26 +1755,39 @@ app.post("/api/rides/:id/offer", async (req, res) => {
         if (!Number.isInteger(proposedPrice) || proposedPrice < 100 || proposedPrice > 100000) {
             return res.status(400).json({ success: false, message: "أدخل سعراً صحيحاً بين 100 و100000 دج" });
         }
-        const eligibility = await pool.query(
-            `SELECT online, subscription_status, subscription_expires_at FROM drivers WHERE id = $1`,
-            [driverId]
-        );
-        const driverRow = eligibility.rows[0];
-        if (!driverRow || !driverRow.online) return res.status(403).json({ success: false, message: "يجب أن تكون متصلاً لإرسال السعر" });
-        if (driverRow.subscription_status !== "active" ||
-            (driverRow.subscription_expires_at && new Date(driverRow.subscription_expires_at) <= new Date())) {
-            return res.status(403).json({ success: false, message: "اشتراكك غير مفعل أو انتهت صلاحيته" });
-        }
-
+        // لا نقبل عرض السعر إلا من سائق متصل باشتراك نشط وموقع حديث
+        // وقريب من نقطة الانطلاق، مع احترام الطلب الموجه لسائق بعينه.
         const result = await pool.query(
-            `UPDATE rides SET status = 'offered', driver_id = $1, price = $2
-             WHERE id = $3 AND status = 'pending'
-               AND (driver_id IS NULL OR driver_id = $1)
-             RETURNING *`,
+            `UPDATE rides AS r
+             SET status = 'offered', driver_id = $1, price = $2
+             WHERE r.id = $3
+               AND r.status = 'pending'
+               AND (r.driver_id IS NULL OR r.driver_id = $1)
+               AND EXISTS (
+                   SELECT 1
+                   FROM drivers AS d
+                   WHERE d.id = $1
+                     AND d.online = TRUE
+                     AND d.subscription_status = 'active'
+                     AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
+                     AND d.latitude IS NOT NULL
+                     AND d.longitude IS NOT NULL
+                     AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+                     AND (
+                         6371 * ACOS(LEAST(1, GREATEST(-1,
+                             COS(RADIANS(d.latitude))
+                             * COS(RADIANS((r.pickup_location->>'lat')::double precision))
+                             * COS(RADIANS((r.pickup_location->>'lng')::double precision) - RADIANS(d.longitude))
+                             + SIN(RADIANS(d.latitude))
+                             * SIN(RADIANS((r.pickup_location->>'lat')::double precision))
+                         )))
+                     ) <= 15
+               )
+             RETURNING r.*`,
             [driverId, proposedPrice, rideId]
         );
         if (!result.rowCount) return res.status(409).json({
-            success: false, message: "هذا الطلب لم يعد متاحاً أو أرسل له سائق آخر عرضاً"
+            success: false, message: "الطلب غير متاح لك، أو أنك بعيد عن موقع الانطلاق، أو يجب تحديث موقعك والاتصال بالإنترنت."
         });
         await sendCustomerPush(
             rideId,
