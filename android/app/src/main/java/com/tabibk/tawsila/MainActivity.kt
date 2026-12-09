@@ -2,6 +2,9 @@
 package com.tabibk.tawsila
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.os.Bundle
 import android.graphics.Color
 import android.content.Intent
@@ -22,6 +25,14 @@ import org.json.JSONObject
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+
+    private val fcmTokenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (this@MainActivity::webView.isInitialized) {
+                registerPushTokenWithWebApp()
+            }
+        }
+    }
 private var pendingGeoCallback:
     android.webkit.GeolocationPermissions.Callback? = null
 
@@ -59,6 +70,13 @@ override fun onRequestPermissionsResult(
 }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val tokenRefreshFilter = IntentFilter("com.tabibk.tawsila.FCM_TOKEN_REFRESHED")
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(fcmTokenReceiver, tokenRefreshFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(fcmTokenReceiver, tokenRefreshFilter)
+        }
 
         window.statusBarColor = Color.rgb(7, 17, 30)
         createRideNotificationChannel()
@@ -239,6 +257,10 @@ if (host != "tawsila-rdxk.onrender.com") {
     }
 
     override fun onDestroy() {
+        try {
+            unregisterReceiver(fcmTokenReceiver)
+        } catch (_: IllegalArgumentException) {
+        }
         if (this::webView.isInitialized) {
             webView.destroy()
         }
