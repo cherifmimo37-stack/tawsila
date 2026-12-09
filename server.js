@@ -544,6 +544,9 @@ async function initializeDatabase() {
         ADD COLUMN IF NOT EXISTS subscription_status TEXT NOT NULL DEFAULT 'active'
     `);
 
+    // الحسابات الجديدة تبدأ غير متصلة إلى أن يفعّلها المشرف ويختار السائق الاتصال.
+    await pool.query("ALTER TABLE drivers ALTER COLUMN online SET DEFAULT FALSE");
+
     // بلدية نشاط السائق دون المساس بالحسابات المسجلة سابقاً
     await pool.query(`
         ALTER TABLE drivers
@@ -1222,8 +1225,8 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
         const result = await pool.query(
             
 `INSERT INTO drivers
- (id, name, phone, car, plate, municipality, gender, password_hash, subscription_status)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+ (id, name, phone, car, plate, municipality, gender, password_hash, subscription_status, online)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,FALSE)
  RETURNING *`,
 
             [
