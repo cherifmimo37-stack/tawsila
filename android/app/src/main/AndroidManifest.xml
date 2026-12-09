@@ -17,7 +17,7 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="tawsila_urgent_alerts_v3" />
+            android:value="tawsila_urgent_alerts_v4" />
 
         <service android:name=".TawsilaMessagingService" android:exported="false">
             <intent-filter>
