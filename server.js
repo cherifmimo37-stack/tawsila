@@ -669,6 +669,23 @@ async function initializeDatabase() {
     `);
 
     
+    // تقييمات الزبائن بعد اكتمال الرحلات.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_ratings (
+            id BIGSERIAL PRIMARY KEY,
+            ride_id BIGINT NOT NULL UNIQUE REFERENCES rides(id) ON DELETE CASCADE,
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            comment TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+
+    await pool.query(`
+        CREATE INDEX IF NOT EXISTS driver_ratings_driver_id_idx
+        ON driver_ratings(driver_id, created_at DESC)
+    `);
+
     // جلسات دخول السائقين
     await pool.query(`
         CREATE TABLE IF NOT EXISTS driver_sessions (
@@ -1697,6 +1714,10 @@ app.get("/api/drivers/nearby", async (req, res) => {
                 gender,
                 latitude,
                 longitude,
+                (SELECT ROUND(AVG(dr.rating)::numeric, 1)
+                 FROM driver_ratings dr WHERE dr.driver_id = drivers.id) AS rating,
+                (SELECT COUNT(*)
+                 FROM driver_ratings dr WHERE dr.driver_id = drivers.id) AS rating_count,
                 (
                     6371 * ACOS(
                         LEAST(1, GREATEST(-1,
@@ -1745,6 +1766,8 @@ app.get("/api/drivers/nearby", async (req, res) => {
                 gender: row.gender || "male",
                 latitude: Number(row.latitude),
                 longitude: Number(row.longitude),
+                rating: row.rating == null ? null : Number(row.rating),
+                ratingCount: Number(row.rating_count) || 0,
                 distanceKm: Number(row.distance_km)
             }))
         });
@@ -1956,6 +1979,62 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
             success: true,
             message: "تم إلغاء الطلب بنجاح",
             ride: { id: Number(cancelledRide.id), status: cancelledRide.status }
+        });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
+// تقييم السائق من الزبون بعد اكتمال الرحلة، مع منع التقييم المكرر.
+app.post("/api/rides/:id/rating", async (req, res) => {
+    try {
+        if (!validId(req.params.id)) {
+            return res.status(400).json({ success: false, message: "رقم الرحلة غير صحيح" });
+        }
+        if (!await verifyRideTrackingToken(req, res)) return;
+
+        const rating = Number(req.body && req.body.rating);
+        const comment = String((req.body && req.body.comment) || "").trim();
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+            return res.status(400).json({ success: false, message: "اختر تقييماً من نجمة إلى خمس نجوم" });
+        }
+        if (comment.length > 500) {
+            return res.status(400).json({ success: false, message: "التعليق طويل جداً. الحد الأقصى 500 حرف." });
+        }
+
+        const rideCheck = await pool.query(
+            `SELECT status, driver_id,
+                    EXISTS(SELECT 1 FROM driver_ratings WHERE ride_id = rides.id) AS already_rated
+             FROM rides
+             WHERE id = $1`,
+            [req.params.id]
+        );
+        if (!rideCheck.rowCount) {
+            return res.status(404).json({ success: false, message: "الرحلة غير موجودة" });
+        }
+        const ride = rideCheck.rows[0];
+        if (ride.status !== "completed" || ride.driver_id == null) {
+            return res.status(409).json({ success: false, message: "يمكن تقييم السائق بعد اكتمال الرحلة فقط" });
+        }
+        if (ride.already_rated) {
+            return res.status(409).json({ success: false, message: "سبق لك تقييم هذه الرحلة، شكراً لك" });
+        }
+
+        const saved = await pool.query(
+            `INSERT INTO driver_ratings (ride_id, driver_id, rating, comment)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (ride_id) DO NOTHING
+             RETURNING id, rating, comment`,
+            [req.params.id, String(ride.driver_id), rating, comment || null]
+        );
+        if (!saved.rowCount) {
+            return res.status(409).json({ success: false, message: "تم تسجيل تقييم هذه الرحلة من قبل" });
+        }
+
+        return res.json({
+            success: true,
+            message: "شكراً لك! تم تسجيل تقييمك بنجاح.",
+            rating: saved.rows[0].rating
         });
     } catch (error) {
         return sendError(res, error);
