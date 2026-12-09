@@ -1,6 +1,13 @@
 package com.tabibk.tawsila
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
+import android.os.Build
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -11,10 +18,89 @@ class TawsilaMessagingService : FirebaseMessagingService() {
         getSharedPreferences("tawsila_push", MODE_PRIVATE)
             .edit().putString("fcm_token", token).apply()
 
-        // Notify an open WebView so it can register the refreshed token immediately.
+        // Refresh the server registration while the WebView is open.
         sendBroadcast(
             Intent("com.tabibk.tawsila.FCM_TOKEN_REFRESHED").setPackage(packageName)
         )
     }
 
+    // Notification messages are shown automatically by Android while the app
+    // is in the background. This displays the same notification when the app
+    // is open, so foreground and background behavior stay consistent.
+    override fun onMessageReceived(message: RemoteMessage) {
+        super.onMessageReceived(message)
+
+        val title = message.notification?.title
+            ?: message.data["title"]
+            ?: "أوطو — تحديث رحلة"
+        val body = message.notification?.body
+            ?: message.data["body"]
+            ?: "لديك تحديث جديد بخصوص طلب الرحلة."
+
+        showRideNotification(title, body, message.data["rideId"], message.data["event"])
+    }
+
+    private fun showRideNotification(
+        title: String,
+        body: String,
+        rideId: String?,
+        event: String?
+    ) {
+        val channelId = "tawsila_notifications_v5"
+        val manager = getSystemService(NotificationManager::class.java)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            manager.getNotificationChannel(channelId) == null) {
+            val sound = Uri.parse("android.resource://$packageName/${R.raw.auto_taxi_horn}")
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val channel = NotificationChannel(
+                channelId,
+                "إشعارات أوطو",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "بيب بيب قصير لتحديثات الطلبات والرحلات"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 120, 80, 120)
+                setSound(sound, attributes)
+            }
+            manager.createNotificationChannel(channel)
+        }
+
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(this, MainActivity::class.java)
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            (rideId.orEmpty() + event.orEmpty()).hashCode(),
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, channelId)
+        } else {
+            Notification.Builder(this)
+                .setSound(Uri.parse("android.resource://$packageName/${R.raw.auto_taxi_horn}"))
+                .setVibrate(longArrayOf(0, 120, 80, 120))
+                .setPriority(Notification.PRIORITY_HIGH)
+        }
+
+        val notification = builder
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(Notification.BigTextStyle().bigText(body))
+            .setCategory(Notification.CATEGORY_EVENT)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .setOnlyAlertOnce(true)
+            .build()
+
+        val notificationId = (rideId.orEmpty() + ":" + event.orEmpty()).hashCode()
+        manager.notify(notificationId, notification)
+    }
 }
