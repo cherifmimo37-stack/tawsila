@@ -39,7 +39,7 @@ dependencies {
 }
 
 
-// Generate the original AUTO taxi-horn notification sound during the Android build.
+// Generate a short, soft two-tone classic taxi "beep beep" notification sound.
 def generatedHornResDir = layout.buildDirectory.dir("generated/res/autoTaxiHorn")
 android.sourceSets.main.res.srcDir(generatedHornResDir)
 def generateTaxiHornSound = tasks.register("generateTaxiHornSound") {
@@ -48,7 +48,7 @@ def generateTaxiHornSound = tasks.register("generateTaxiHornSound") {
         def outputFile = generatedHornResDir.get().file("raw/auto_taxi_horn.wav").asFile
         outputFile.parentFile.mkdirs()
         int sampleRate = 44100
-        double duration = 1.05d
+        double duration = 0.78d
         int totalSamples = (int)(sampleRate * duration)
         def stream = new FileOutputStream(outputFile)
         def writeShortLE = { int value ->
@@ -74,22 +74,25 @@ def generateTaxiHornSound = tasks.register("generateTaxiHornSound") {
         writeShortLE(16)
         stream.write("data".getBytes("US-ASCII"))
         writeIntLE(totalSamples * 2L)
+
         for (int i = 0; i < totalSamples; i++) {
             double t = i / (double)sampleRate
-            boolean firstBeep = t < 0.34d
-            boolean secondBeep = t >= 0.48d && t < 0.98d
+            boolean firstBeep = t >= 0.035d && t < 0.245d
+            boolean secondBeep = t >= 0.385d && t < 0.625d
             double sample = 0d
+
             if (firstBeep || secondBeep) {
-                double localT = firstBeep ? t : t - 0.48d
-                double attack = Math.min(1d, localT / 0.012d)
-                double release = Math.min(1d, ((firstBeep ? 0.34d : 0.98d) - t) / 0.035d)
+                double localT = firstBeep ? t - 0.035d : t - 0.385d
+                double beepDuration = firstBeep ? 0.210d : 0.240d
+                double attack = Math.min(1d, localT / 0.014d)
+                double release = Math.min(1d, (beepDuration - localT) / 0.035d)
                 double envelope = Math.max(0d, Math.min(attack, release))
-                double fundamental = firstBeep ? 430d : 510d
-                sample = (Math.sin(2d * Math.PI * fundamental * t)
-                    + 0.48d * Math.sin(2d * Math.PI * fundamental * 2d * t)
-                    + 0.20d * Math.sin(2d * Math.PI * fundamental * 3d * t)) / 1.68d
-                sample *= envelope * 0.92d
+                double frequency = firstBeep ? 520d : 620d
+                sample = Math.sin(2d * Math.PI * frequency * t)
+                    + 0.18d * Math.sin(2d * Math.PI * frequency * 2d * t)
+                sample = sample / 1.18d * envelope * 0.62d
             }
+
             int pcm = (int)Math.round(Math.max(-1d, Math.min(1d, sample)) * 32760d)
             writeShortLE(pcm)
         }
