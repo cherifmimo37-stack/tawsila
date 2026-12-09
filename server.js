@@ -629,12 +629,14 @@ async function initializeDatabase() {
     `);
     await pool.query(`
         CREATE OR REPLACE FUNCTION tawsila_touch_ride_updated_at()
-        RETURNS TRIGGER AS $
+        RETURNS TRIGGER
+        LANGUAGE plpgsql
+        AS $tawsila$
         BEGIN
             NEW.updated_at = NOW();
             RETURN NEW;
         END;
-        $ LANGUAGE plpgsql
+        $tawsila$
     `);
     await pool.query(`
         DROP TRIGGER IF EXISTS tawsila_rides_updated_at_trigger ON rides
