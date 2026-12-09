@@ -2,6 +2,10 @@
 package com.tabibk.tawsila
 
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
@@ -81,6 +85,7 @@ override fun onRequestPermissionsResult(
 }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        createUrgentNotificationChannel()
 
         val tokenRefreshFilter = IntentFilter("com.tabibk.tawsila.FCM_TOKEN_REFRESHED")
         if (Build.VERSION.SDK_INT >= 33) {
@@ -192,6 +197,33 @@ if (host != "tawsila-rdxk.onrender.com") {
             webView.loadUrl(appUrl)
         } else {
             webView.restoreState(savedInstanceState)
+        }
+    }
+
+    private fun createUrgentNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channelId = "tawsila_urgent_alerts_v2"
+            val manager = getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(channelId) == null) {
+                val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                val audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val channel = NotificationChannel(
+                    channelId,
+                    "تنبيهات الرحلات المهمة",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "تنبيه قوي لطلبات الرحلات وتحديثاتها"
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 800)
+                    setSound(alarmSound, audioAttributes)
+                    setShowBadge(true)
+                }
+                manager.createNotificationChannel(channel)
+            }
         }
     }
 
