@@ -4113,6 +4113,9 @@ customerRideSubmitting = true;
         if(data.trackingToken){
             localStorage.setItem("currentRideTrackingToken", data.trackingToken);
         }
+        if (window.TawsilaPush && typeof window.TawsilaPush.refreshRegistration === "function") {
+            window.TawsilaPush.refreshRegistration();
+        }
 
         const customerStatusBox = document.getElementById("customerRideStatus");
         if(customerStatusBox) customerStatusBox.textContent = targetDriverId
@@ -4395,6 +4398,9 @@ async function loginDriver(){
             "driverSessionToken",
             data.token
         );
+        if (window.TawsilaPush && typeof window.TawsilaPush.refreshRegistration === "function") {
+            window.TawsilaPush.refreshRegistration();
+        }
 
         document.getElementById("driverLoginPassword").value = "";
 
