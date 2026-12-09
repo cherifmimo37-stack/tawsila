@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
+import android.media.AudioAttributes
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -35,7 +37,7 @@ class TawsilaMessagingService : FirebaseMessagingService() {
     }
 
     private fun showRideNotification(title: String, body: String) {
-        val channelId = "tawsila_ride_alerts_v1"
+        val channelId = "tawsila_ride_alerts_v2"
         val manager = getSystemService(NotificationManager::class.java)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -45,7 +47,8 @@ class TawsilaMessagingService : FirebaseMessagingService() {
                 "تنبيهات أوطو والرحلات",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "تنبيهات طلبات الرحلات وعروض الأسعار"
+                description = "تنبيهات طلبات الرحلات وعروض الأسعار مع صوت"
+                setSound(Settings.System.DEFAULT_NOTIFICATION_URI, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 350, 180, 350)
             }
