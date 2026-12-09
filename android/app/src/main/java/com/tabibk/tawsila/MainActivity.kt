@@ -202,11 +202,10 @@ if (host != "tawsila-rdxk.onrender.com") {
 
     private fun createUrgentNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channelId = "tawsila_urgent_alerts_v3"
+            val channelId = "tawsila_urgent_alerts_v4"
             val manager = getSystemService(NotificationManager::class.java)
             if (manager.getNotificationChannel(channelId) == null) {
-                val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                val hornSound = Uri.parse("android.resource://$packageName/${R.raw.auto_taxi_horn}")
                 val audioAttributes = AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -216,10 +215,10 @@ if (host != "tawsila-rdxk.onrender.com") {
                     "تنبيهات الرحلات المهمة",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "تنبيه قوي لطلبات الرحلات وتحديثاتها"
+                    description = "بوق سيارة أجرة كلاسيكي لتنبيهات الرحلات"
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 800)
-                    setSound(alarmSound, audioAttributes)
+                    setSound(hornSound, audioAttributes)
                     setShowBadge(true)
                 }
                 manager.createNotificationChannel(channel)
