@@ -7082,6 +7082,18 @@ async function updateCustomerRideStatus(){
         const ride = data.ride;
         const status = ride.status;
 
+        // إظهار تحديث الحالة داخل واجهة الزبون مرة واحدة عند كل انتقال مهم.
+        const previousCustomerStatus = window.__tawsilaCustomerRideStatus;
+        if(previousCustomerStatus && previousCustomerStatus !== status){
+            const customerMessages = {
+                accepted: "✅ تم قبول عرض السعر، والسائق في الطريق إليك.",
+                rejected: "تم رفض عرض السعر. يمكنك اختيار طلب جديد.",
+                cancelled: "🚫 تم إلغاء الطلب بنجاح."
+            };
+            if(customerMessages[status]) showAutoNotice(customerMessages[status]);
+        }
+        window.__tawsilaCustomerRideStatus = status;
+
         // خريطة التتبع تظهر فقط أثناء رحلة مقبولة أو جارية.
         // في حالات البحث أو عرض السعر نرجع فوراً إلى واجهة إنشاء الطلب.
         if(["accepted","started"].includes(status)){
