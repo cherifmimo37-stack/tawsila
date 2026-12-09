@@ -41,8 +41,7 @@ async function sendPushToTokens(tokens, title, body, data = {}) {
             android: {
                 priority: "high",
                 notification: {
-                    channelId: "tawsila_urgent_alerts_v3",
-                    sound: "default",
+                    channelId: "tawsila_urgent_alerts_v4",
                     defaultVibrateTimings: true
                 }
             }
