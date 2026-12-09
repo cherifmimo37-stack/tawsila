@@ -209,7 +209,7 @@ if (host != "tawsila-rdxk.onrender.com") {
 
             val channelId = "tawsila_notifications_v5"
             if (manager.getNotificationChannel(channelId) == null) {
-                val hornSound = Uri.parse("android.resource://$"+"{packageName}/"+resourceRef)
+                val hornSound = Uri.parse("android.resource://" + packageName + "/" + R.raw.auto_taxi_horn)
                 val audioAttributes = AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
