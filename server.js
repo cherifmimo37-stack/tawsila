@@ -797,7 +797,8 @@ function formatRide(row) {
         driverId: row.driver_id == null
             ? null
             : Number(row.driver_id),
-        createdAt: row.created_at
+        createdAt: row.created_at,
+        updatedAt: row.updated_at || row.created_at
     };
 }
 
