@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "725103810982",
+    "project_id": "auto-ouargla",
+    "storage_bucket": "auto-ouargla.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:725103810982:android:f17ed66b00a375f8835767",
+        "android_client_info": {
+          "package_name": "com.tabibk.tawsila"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANUp928qzS1ufqf8-ySnF_A41tcvP_ozc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
