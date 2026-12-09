@@ -17,10 +17,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.widget.Toast
 import android.os.Build
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.provider.Settings
-import android.media.AudioAttributes
 import android.content.pm.PackageManager
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONObject
@@ -94,7 +90,6 @@ override fun onRequestPermissionsResult(
         }
 
         window.statusBarColor = Color.rgb(7, 17, 30)
-        createRideNotificationChannel()
         requestNotificationPermission()
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             getSharedPreferences("tawsila_push", MODE_PRIVATE).edit().putString("fcm_token", token).apply()
@@ -197,23 +192,6 @@ if (host != "tawsila-rdxk.onrender.com") {
             webView.loadUrl(appUrl)
         } else {
             webView.restoreState(savedInstanceState)
-        }
-    }
-
-    private fun createRideNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                "tawsila_ride_alerts_v2",
-                "تنبيهات أوطو والرحلات",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "تنبيهات طلبات الرحلات وعروض الأسعار مع صوت"
-                setSound(Settings.System.DEFAULT_NOTIFICATION_URI, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 350, 180, 350)
-                setShowBadge(true)
-            }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
 
