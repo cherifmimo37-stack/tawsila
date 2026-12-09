@@ -3620,6 +3620,30 @@ let driverSubscriptionCheckInProgress = false;
 let driverRidesRequestInProgress = false;
 let driverKnownPendingRideIds = null;
 
+function showDriverRideNotice(message){
+    const ridesContainer=document.getElementById("driverRides");
+    if(!ridesContainer || !message) return;
+    let notice=document.getElementById("driverRideNotice");
+    if(!notice){
+        notice=document.createElement("div");
+        notice.id="driverRideNotice";
+        notice.setAttribute("role","status");
+        notice.setAttribute("aria-live","polite");
+        notice.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid rgba(34,112,157,.22);border-right:4px solid #e4a72b;border-radius:13px;background:linear-gradient(135deg,#f2f8fc,#fffaf0);color:#18364e;font-weight:800;line-height:1.7;";
+        ridesContainer.parentNode.insertBefore(notice,ridesContainer);
+    }
+    notice.replaceChildren();
+    const messageText=document.createElement("span");
+    messageText.textContent=message;
+    const closeButton=document.createElement("button");
+    closeButton.type="button";
+    closeButton.textContent="إخفاء";
+    closeButton.setAttribute("aria-label","إخفاء الإشعار");
+    closeButton.style.cssText="flex:0 0 auto;border:0;background:transparent;color:#476174;font:inherit;font-size:12px;padding:5px 7px;cursor:pointer;";
+    closeButton.addEventListener("click",()=>notice.remove(),{once:true});
+    notice.append(messageText,closeButton);
+}
+
 function updateDriverNewRequestsBadge(count, latestId){
     const badge = document.getElementById("driverNewRequestsBadge");
     if(!badge) return;
@@ -4855,7 +4879,10 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                     rejected: "تم رفض عرض السعر للطلب #" + rideKey,
                     cancelled: "🚫 تم إلغاء الطلب #" + rideKey
                 };
-                if(messages[ride.status]) showAutoNotice(messages[ride.status]);
+                if(messages[ride.status]){
+                    showAutoNotice(messages[ride.status]);
+                    showDriverRideNotice(messages[ride.status]);
+                }
             }
             window.__tawsilaDriverRideStatuses[rideKey] = ride.status;
         });
