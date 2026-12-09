@@ -1385,78 +1385,93 @@ app.get("/api/driver/me", async (req, res) => {
 // ================= DRIVER LOGOUT =================
 
 app.post("/api/driver/logout", async (req, res) => {
-
-    try{
-
-        const authHeader =
-            req.get("authorization") || "";
-
-        if(!authHeader.startsWith("Bearer ")){
-
+    let client;
+    try {
+        const authHeader = req.get("authorization") || "";
+        if (!authHeader.startsWith("Bearer ")) {
             return res.status(401).json({
-                success:false,
-                message:"جلسة الدخول غير موجودة"
+                success: false,
+                message: "جلسة الدخول غير موجودة"
             });
-
         }
 
         const token = authHeader.slice(7);
-
-        if(!/^[a-f0-9]{64}$/i.test(token)){
-
+        if (!/^[a-f0-9]{64}$/i.test(token)) {
             return res.status(401).json({
-                success:false,
-                message:"رمز الجلسة غير صالح"
+                success: false,
+                message: "رمز الجلسة غير صالح"
             });
-
         }
 
         const tokenHash = hashSessionToken(token);
+        client = await pool.connect();
+        await client.query("BEGIN");
 
-        await pool.query("BEGIN");
-
-try {
-
-    await pool.query(
-        `UPDATE drivers
-         SET online = FALSE,
-             latitude = NULL,
-             longitude = NULL,
-             location_updated_at = NULL
-         WHERE id = (
-             SELECT driver_id
+        const sessionResult = await client.query(
+            `SELECT driver_id
              FROM driver_sessions
              WHERE token_hash = $1
-         )`,
-        [tokenHash]
-    );
+               AND expires_at > NOW()
+             FOR UPDATE`,
+            [tokenHash]
+        );
 
-    await pool.query(
-        `DELETE FROM driver_sessions
-         WHERE token_hash = $1`,
-        [tokenHash]
-    );
+        if (!sessionResult.rowCount) {
+            await client.query("ROLLBACK");
+            return res.status(401).json({
+                success: false,
+                message: "انتهت جلسة الدخول. سجل الدخول من جديد."
+            });
+        }
 
-    await pool.query("COMMIT");
+        const driverId = String(sessionResult.rows[0].driver_id);
+        const activeRide = await client.query(
+            `SELECT id
+             FROM rides
+             WHERE driver_id = $1
+               AND status IN ('accepted', 'started')
+             LIMIT 1
+             FOR UPDATE`,
+            [driverId]
+        );
 
-} catch (error) {
+        if (activeRide.rowCount) {
+            await client.query("ROLLBACK");
+            return res.status(409).json({
+                success: false,
+                message: "لا يمكنك تسجيل الخروج أثناء وجود رحلة مقبولة أو جارية. أنهِ الرحلة أولاً حفاظاً على سلامتك وسلامة الزبون."
+            });
+        }
 
-    await pool.query("ROLLBACK");
-    throw error;
+        await client.query(
+            `UPDATE drivers
+             SET online = FALSE,
+                 latitude = NULL,
+                 longitude = NULL,
+                 location_updated_at = NULL
+             WHERE id = $1`,
+            [driverId]
+        );
 
-}
+        await client.query(
+            "DELETE FROM driver_sessions WHERE token_hash = $1",
+            [tokenHash]
+        );
 
+        await client.query("COMMIT");
         return res.json({
-            success:true,
-            message:"تم تسجيل الخروج بنجاح"
+            success: true,
+            message: "تم تسجيل الخروج بنجاح"
         });
-
-    }catch(error){
-
+    } catch (error) {
+        if (client) {
+            try { await client.query("ROLLBACK"); }
+            catch (rollbackError) { console.error("Driver logout rollback error:", rollbackError); }
+        }
         return sendError(res, error);
-
+    } finally {
+        if (client) client.release();
     }
-
 });
 
 // ================= END DRIVER LOGOUT =================
