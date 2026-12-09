@@ -64,6 +64,7 @@ class TawsilaMessagingService : FirebaseMessagingService() {
                 description = "بيب بيب قصير لتحديثات الطلبات والرحلات"
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 120, 80, 120)
+                enableLights(false)
                 setSound(sound, attributes)
             }
             manager.createNotificationChannel(channel)
