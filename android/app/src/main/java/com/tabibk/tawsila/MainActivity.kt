@@ -202,7 +202,7 @@ if (host != "tawsila-rdxk.onrender.com") {
 
     private fun createUrgentNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channelId = "tawsila_urgent_alerts_v2"
+            val channelId = "tawsila_urgent_alerts_v3"
             val manager = getSystemService(NotificationManager::class.java)
             if (manager.getNotificationChannel(channelId) == null) {
                 val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
