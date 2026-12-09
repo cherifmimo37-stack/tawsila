@@ -6744,7 +6744,7 @@ function startCustomerRideStatusUpdates(){
 
     customerRideStatusTimer = setInterval(
         refreshStatus,
-        1200
+        3000
     );
 
 }
@@ -7200,7 +7200,7 @@ function startDriverLocationTracking(){
             const now = Date.now();
 
             // إرسال الموقع كل 10 ثوانٍ تقريباً
-            if(now - lastDriverLocationSentAt < 3000){
+            if(now - lastDriverLocationSentAt < 10000){
                 return;
             }
 
@@ -7656,21 +7656,14 @@ async function confirmDriverLogout(){
     const token=localStorage.getItem("driverSessionToken");
     try{
         if(token){
-            if(currentDriver.online){
-                const statusResponse=await fetch("/api/driver/status",{
-                    method:"POST",
-                    headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-                    body:JSON.stringify({online:false})
-                });
-                const statusData=await statusResponse.json();
-                if(!statusResponse.ok||!statusData.success) throw new Error("تعذر إيقاف حالة الاتصال. حاول مرة أخرى.");
-            }
             const logoutResponse=await fetch("/api/driver/logout",{
                 method:"POST",
                 headers:{"Authorization":"Bearer "+token}
             });
             const logoutData=await logoutResponse.json();
-            if(!logoutResponse.ok||!logoutData.success) throw new Error("تعذر إنهاء جلسة الدخول. حاول مرة أخرى.");
+            if(!logoutResponse.ok||!logoutData.success){
+                throw new Error(logoutData.message||"تعذر إنهاء جلسة الدخول. حاول مرة أخرى.");
+            }
         }
         closeDriverLogoutModal();
         stopDriverLocationTracking();
