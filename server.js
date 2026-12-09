@@ -622,6 +622,30 @@ async function initializeDatabase() {
         )
     `);
 
+    // تتبع آخر تحديث للطلب حتى تظهر حالات القبول والرفض والإلغاء مؤقتاً في لوحة السائق.
+    await pool.query(`
+        ALTER TABLE rides
+        ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    `);
+    await pool.query(`
+        CREATE OR REPLACE FUNCTION tawsila_touch_ride_updated_at()
+        RETURNS TRIGGER AS $
+        BEGIN
+            NEW.updated_at = NOW();
+            RETURN NEW;
+        END;
+        $ LANGUAGE plpgsql
+    `);
+    await pool.query(`
+        DROP TRIGGER IF EXISTS tawsila_rides_updated_at_trigger ON rides
+    `);
+    await pool.query(`
+        CREATE TRIGGER tawsila_rides_updated_at_trigger
+        BEFORE UPDATE ON rides
+        FOR EACH ROW
+        EXECUTE FUNCTION tawsila_touch_ride_updated_at()
+    `);
+
     // توسيع حالات الرحلة دون حذف أو تعديل السجلات القديمة.
     await pool.query(`
         ALTER TABLE rides DROP CONSTRAINT IF EXISTS rides_status_check
@@ -1083,7 +1107,7 @@ app.get("/api/rides", async (req, res) => {
  )
  AND (
      r.status NOT IN ('rejected', 'cancelled')
-     OR r.created_at >= NOW() - INTERVAL '15 minutes'
+     OR r.updated_at >= NOW() - INTERVAL '15 minutes'
  )
  ORDER BY r.created_at DESC`
 ,
