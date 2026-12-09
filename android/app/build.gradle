@@ -37,3 +37,63 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:34.0.0')
     implementation 'com.google.firebase:firebase-messaging'
 }
+
+
+// Generate the original AUTO taxi-horn notification sound during the Android build.
+def generatedHornResDir = layout.buildDirectory.dir("generated/res/autoTaxiHorn")
+android.sourceSets.main.res.srcDir(generatedHornResDir)
+def generateTaxiHornSound = tasks.register("generateTaxiHornSound") {
+    outputs.file(generatedHornResDir.map { it.file("raw/auto_taxi_horn.wav") })
+    doLast {
+        def outputFile = generatedHornResDir.get().file("raw/auto_taxi_horn.wav").asFile
+        outputFile.parentFile.mkdirs()
+        int sampleRate = 44100
+        double duration = 1.05d
+        int totalSamples = (int)(sampleRate * duration)
+        def stream = new FileOutputStream(outputFile)
+        def writeShortLE = { int value ->
+            stream.write(value & 0xff)
+            stream.write((value >> 8) & 0xff)
+        }
+        def writeIntLE = { long value ->
+            stream.write((int)(value & 0xff))
+            stream.write((int)((value >> 8) & 0xff))
+            stream.write((int)((value >> 16) & 0xff))
+            stream.write((int)((value >> 24) & 0xff))
+        }
+        stream.write("RIFF".getBytes("US-ASCII"))
+        writeIntLE(36L + totalSamples * 2L)
+        stream.write("WAVE".getBytes("US-ASCII"))
+        stream.write("fmt ".getBytes("US-ASCII"))
+        writeIntLE(16)
+        writeShortLE(1)
+        writeShortLE(1)
+        writeIntLE(sampleRate)
+        writeIntLE(sampleRate * 2L)
+        writeShortLE(2)
+        writeShortLE(16)
+        stream.write("data".getBytes("US-ASCII"))
+        writeIntLE(totalSamples * 2L)
+        for (int i = 0; i < totalSamples; i++) {
+            double t = i / (double)sampleRate
+            boolean firstBeep = t < 0.34d
+            boolean secondBeep = t >= 0.48d && t < 0.98d
+            double sample = 0d
+            if (firstBeep || secondBeep) {
+                double localT = firstBeep ? t : t - 0.48d
+                double attack = Math.min(1d, localT / 0.012d)
+                double release = Math.min(1d, ((firstBeep ? 0.34d : 0.98d) - t) / 0.035d)
+                double envelope = Math.max(0d, Math.min(attack, release))
+                double fundamental = firstBeep ? 430d : 510d
+                sample = (Math.sin(2d * Math.PI * fundamental * t)
+                    + 0.48d * Math.sin(2d * Math.PI * fundamental * 2d * t)
+                    + 0.20d * Math.sin(2d * Math.PI * fundamental * 3d * t)) / 1.68d
+                sample *= envelope * 0.92d
+            }
+            int pcm = (int)Math.round(Math.max(-1d, Math.min(1d, sample)) * 32760d)
+            writeShortLE(pcm)
+        }
+        stream.close()
+    }
+}
+tasks.named("preBuild").configure { dependsOn(generateTaxiHornSound) }
