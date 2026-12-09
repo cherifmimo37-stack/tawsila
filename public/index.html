@@ -3377,8 +3377,8 @@ input,select,textarea{border-radius:13px}
     <div class="driver-section-heading">
       <div>
         <span class="driver-section-kicker">طلبات الرحلات</span>
-        <h2>📋 طلباتي</h2>
-        <p>تابع الطلبات الجديدة والرحلات التي تعمل عليها.</p>
+        <h2>🚕 متابعة الرحلات</h2>
+        <p>الطلبات الجديدة والرحلات النشطة فقط.</p>
       </div>
       <span class="driver-section-symbol">🚕</span>
     </div>
@@ -3435,7 +3435,7 @@ input,select,textarea{border-radius:13px}
       <div class="driver-section-heading">
         <div>
           <span class="driver-section-kicker">الرحلات الجارية</span>
-          <h2>🚘 الطلبات الجارية</h2>
+          <h2>🚘 الرحلات النشطة</h2>
           <p>الرحلات التي قبلتها أو بدأت تنفيذها.</p>
         </div>
       </div>
@@ -3452,7 +3452,7 @@ input,select,textarea{border-radius:13px}
       <div>
         <span class="driver-section-kicker">سجل الرحلات</span>
         <h2>📚 سجل الرحلات</h2>
-        <p>الرحلات التي أنهيتها بنجاح، مرتبة من الأحدث إلى الأقدم.</p>
+        <p>الرحلات المكتملة والطلبات المرفوضة أو الملغاة، مرتبة من الأحدث إلى الأقدم.</p>
         <button type="button" class="driver-history-clear" onclick="clearDriverHistory()">حذف سجل الرحلات</button>
       </div>
       <span class="driver-section-symbol">🏁</span>
@@ -4719,6 +4719,8 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
             throw new Error("قائمة الرحلات غير صالحة");
         }
 
+        const savedFareValues = {};
+        container.querySelectorAll('input[id^="driverFare-"]').forEach(input => { if(input.value !== "") savedFareValues[input.id] = input.value; });
         const renderDriverRideCard = ride => {            const pickup = ride.pickupLocation;
             const destination = ride.destinationCoords;
 
@@ -4912,8 +4914,9 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
         if(activeContainer){
             activeContainer.innerHTML = activeRides.length
                 ? activeRides.map(renderDriverRideCard).join("")
-                : '<div class="driver-empty-state"><span>🚘</span><strong>لا توجد رحلات جارية</strong><small>الرحلات التي تقبلها ستظهر هنا.</small></div>';
+                : '<div class="driver-empty-state"><span>🚘</span><strong>لا توجد رحلات نشطة</strong><small>الرحلات المقبولة أو قيد التنفيذ ستظهر هنا.</small></div>';
         }
+        Object.entries(savedFareValues).forEach(([id,value])=>{const input=document.getElementById(id);if(input&&input.value==="")input.value=value;});
 
         }catch(error){
 
@@ -5047,7 +5050,7 @@ async function loadDriverCompletedRides(){
 
             container.innerHTML = `
                 <div class="empty">
-                    لم تُكمل أي رحلة حتى الآن
+                    لا توجد رحلات سابقة في السجل حالياً
                 </div>
             `;
 
@@ -5074,7 +5077,7 @@ async function loadDriverCompletedRides(){
                             <span>تحديد</span>
                         </label>
                         <strong>رحلة #${Number(ride.id)}</strong>
-                        <span class="driver-ride-state driver-completed-state">مكتملة</span>
+                        <span class="driver-ride-state driver-completed-state">${escapeHTML(getStatus(ride.status))}</span>
                     </div>
                     <div class="ride-row">
                         👤 ${escapeHTML(ride.customerName)}
@@ -5102,7 +5105,7 @@ async function loadDriverCompletedRides(){
 
                     <div class="ride-row">
                         <span class="status">
-                            ✅ رحلة مكتملة
+                            ${ride.status === "completed" ? "✅ رحلة مكتملة" : (ride.status === "rejected" ? "❌ تم رفض الطلب" : "🚫 تم إلغاء الطلب")}
                         </span>
                     </div>
 
@@ -7694,6 +7697,21 @@ function showDriverPanel(){
                 <div class="driver-profile-field"><small>رقم التسجيل</small><strong>${escapeHTML(currentDriver.plate || "—")}</strong></div>
                 <div class="driver-profile-field"><small>حالة الحساب</small><strong>${subscriptionLabel}</strong></div>
             </div>
+            <div class="driver-profile-edit">
+                <h3>✏️ تعديل معلوماتي</h3>
+                <div class="form-group"><label for="driverEditName">الاسم الكامل</label><input id="driverEditName" value="${escapeHTML(currentDriver.name||"")}" maxlength="100"></div>
+                <div class="form-group"><label for="driverEditPhone">رقم الهاتف</label><input id="driverEditPhone" type="tel" inputmode="tel" value="${escapeHTML(currentDriver.phone||"")}" maxlength="10"></div>
+                <div class="form-group"><label for="driverEditCar">نوع الخدمة والمركبة</label><input id="driverEditCar" value="${escapeHTML(currentDriver.car||"")}" maxlength="120"></div>
+                <div class="form-group"><label for="driverEditPlate">رقم التسجيل</label><input id="driverEditPlate" value="${escapeHTML(currentDriver.plate||"")}" maxlength="40"></div>
+                <button type="button" class="btn btn-primary" onclick="saveDriverProfile()">💾 حفظ المعلومات</button>
+            </div>
+            <div class="driver-profile-edit">
+                <h3>🔐 تغيير كلمة المرور</h3>
+                <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><input id="driverCurrentPassword" type="password" autocomplete="current-password"></div>
+                <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div>
+                <div class="form-group"><label for="driverConfirmPassword">تأكيد كلمة المرور الجديدة</label><input id="driverConfirmPassword" type="password" minlength="8" autocomplete="new-password"></div>
+                <button type="button" class="btn btn-primary" onclick="changeDriverPassword()">🔒 تحديث كلمة المرور</button>
+            </div>
             <div class="driver-profile-subscription">
                 <span class="driver-profile-subscription-icon">🛡️</span>
                 <div><strong>حالة الاشتراك</strong><small>${subscriptionLabel}</small></div>
@@ -7720,6 +7738,21 @@ function showDriverPanel(){
     startDriverRidesAutoRefresh();
     loadDriverCompletedRides();
   startDriverSubscriptionAutoRefresh();
+}
+
+async function saveDriverProfile(){
+    if(!currentDriver)return;
+    const values={name:document.getElementById("driverEditName")?.value.trim()||"",phone:document.getElementById("driverEditPhone")?.value.trim()||"",car:document.getElementById("driverEditCar")?.value.trim()||"",plate:document.getElementById("driverEditPlate")?.value.trim()||""};
+    if(!values.name||!/^0[0-9]{9}$/.test(values.phone)||!values.car||!values.plate){alert("تحقق من الاسم ورقم الهاتف (10 أرقام) ومعلومات المركبة.");return;}
+    const token=localStorage.getItem("driverSessionToken");
+    try{const response=await fetch("/api/driver/profile",{method:"PUT",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(values)});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"تعذر تحديث الحساب");currentDriver=data.driver;showDriverPanel();alert("تم تحديث معلومات حسابك بنجاح.");}catch(error){alert(error.message||"تعذر الاتصال بالخادم.");}
+}
+async function changeDriverPassword(){
+    const currentPassword=document.getElementById("driverCurrentPassword")?.value||"",newPassword=document.getElementById("driverNewPassword")?.value||"",confirmPassword=document.getElementById("driverConfirmPassword")?.value||"";
+    if(!currentPassword||newPassword.length<8){alert("أدخل كلمة المرور الحالية وكلمة جديدة من 8 أحرف على الأقل.");return;}
+    if(newPassword!==confirmPassword){alert("تأكيد كلمة المرور غير مطابق.");return;}
+    const token=localStorage.getItem("driverSessionToken");
+    try{const response=await fetch("/api/driver/password",{method:"PUT",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({currentPassword,newPassword})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"تعذر تغيير كلمة المرور");["driverCurrentPassword","driverNewPassword","driverConfirmPassword"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});alert("تم تغيير كلمة المرور بنجاح.");}catch(error){alert(error.message||"تعذر الاتصال بالخادم.");}
 }
 
 // ================= DRIVER LOGOUT =================
@@ -7799,3 +7832,14 @@ async function confirmDriverLogout(){
 
 </body>
 </html>
+
+<style id="tawsila-clean-photo-cover">
+.tawsila-home{min-height:clamp(420px,72svh,720px)!important;padding:0!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:26px!important;background:linear-gradient(180deg,rgba(4,18,32,.08),rgba(4,18,32,.18)),url("/images/ouargla-taxi-night.jpg.png") center 58%/cover no-repeat,linear-gradient(135deg,#071a30,#123b61)!important}
+.tawsila-home-brand,.tawsila-home-title,.tawsila-home-footer{display:none!important}
+@media(max-width:600px){.tawsila-home{min-height:58svh!important;border-radius:20px!important}}
+.driver-profile-edit{margin-top:14px;padding:17px;border:1px solid #e2eaf1;border-radius:16px;background:#f9fbfd}
+.driver-profile-edit h3{margin:0 0 13px;color:#173a56;font-size:16px;font-weight:900}
+.driver-profile-edit .form-group{margin:10px 0}
+.driver-profile-edit input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #d8e2eb;border-radius:10px;background:#fff;color:#18344d}
+.driver-profile-edit .btn{width:100%;margin-top:7px}
+</style>
