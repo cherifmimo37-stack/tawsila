@@ -4852,6 +4852,17 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                     : ""
                 }
 
+                ${
+                    String(ride.driverId) === String(currentDriver.id) &&
+                    ["pending","offered","rejected","cancelled"].includes(ride.status)
+                    ? `
+                    <div class="driver-request-delete-row">
+                        <button type="button" class="driver-request-delete" onclick="deleteDriverRequest(${Number(ride.id)})">🗑️ حذف الطلب</button>
+                    </div>
+                    `
+                    : ""
+                }
+
             </div>
 
             `;
@@ -4937,6 +4948,23 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
 }
 
 
+async function deleteDriverRequest(rideId){
+    if(!currentDriver || !rideId) return;
+    if(!confirm("هل تريد حذف هذا الطلب من حسابك؟ لا يمكن التراجع عن الحذف.")) return;
+    const token=localStorage.getItem("driverSessionToken");
+    if(!token){alert("انتهت جلسة الدخول. سجّل الدخول من جديد.");return;}
+    try{
+        const response=await fetch("/api/driver/requests/"+encodeURIComponent(rideId),{method:"DELETE",headers:{"Authorization":"Bearer "+token}});
+        const data=await response.json();
+        if(!response.ok || !data.success) throw new Error(data.message||"تعذر حذف الطلب");
+        await loadDriverRides();
+        await loadDriverCompletedRides();
+        showAutoNotice("تم حذف الطلب من حسابك.");
+    }catch(error){
+        console.error("Delete driver request:",error);
+        alert(error.message||"تعذر الاتصال بالخادم.");
+    }
+}
 async function clearDriverHistory(){
     if(!currentDriver || !currentDriver.id) return;
 
@@ -7842,4 +7870,19 @@ async function confirmDriverLogout(){
 .driver-profile-edit .form-group{margin:10px 0}
 .driver-profile-edit input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #d8e2eb;border-radius:10px;background:#fff;color:#18344d}
 .driver-profile-edit .btn{width:100%;margin-top:7px}
+</style>
+
+<style id="tawsila-fullscreen-backgrounds-fixed-navigation">
+html,body{min-height:100%;background:#071a30}
+#customer.page,#driver.page,#admin.admin-page{min-height:100dvh!important;background:linear-gradient(180deg,rgba(5,20,36,.76),rgba(8,31,52,.84)),url("/images/ouargla-taxi-night.jpg.png") center center/cover no-repeat fixed!important;background-color:#071a30!important;background-attachment:fixed!important}
+#customer.page,#driver.page{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+#driverBottomNav{position:fixed!important;z-index:10020!important;right:0!important;left:0!important;bottom:0!important;width:100%!important;margin:0!important;border-radius:17px 17px 0 0!important;padding:9px max(10px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;background:rgba(255,255,255,.97)!important}
+#adminBottomNav{position:fixed!important;z-index:10020!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}
+#driverWorkspace,#driverRequestsSection,#driverHistorySection,#driverOnlineBox{background:transparent!important}
+#customer .customer-card,#customer .customer-welcome,#customer .customer-fare-policy,#driver .driver-auth,#driver .driver-online-card,#driver #driverPanel .card,#driver .driver-requests-group,#driver #driverCompletedRides,#admin .admin-panel,#admin .admin-stat-card{background-color:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#driver .driver-profile-edit{background:rgba(249,251,253,.97)}
+.driver-request-delete-row{display:flex;justify-content:flex-end;margin-top:12px}
+.driver-request-delete{min-height:40px;padding:9px 14px;border:1px solid #e5caca;border-radius:11px;background:linear-gradient(135deg,#fff5f4,#ffe9e7);color:#a13c3c;font:inherit;font-size:12px;font-weight:900}
+.driver-request-delete:active{transform:scale(.98)}
+@media(max-width:600px){#customer.page,#driver.page,#admin.admin-page{background-position:center center!important;background-size:cover!important}#driverBottomNav{gap:3px!important;padding-top:7px!important}#driverBottomNav button{min-width:0!important}}
 </style>
