@@ -67,19 +67,58 @@ async function sendPushToTokens(tokens, title, body, data = {}) {
 }
 
 async function sendDriverPush(driverId, title, body, data = {}) {
-    const result = await pool.query(
-        "SELECT token FROM driver_push_tokens WHERE driver_id = $1",
-        [String(driverId)]
-    );
-    await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+    if (driverId == null) return;
+    try {
+        const result = await pool.query(
+            "SELECT token FROM driver_push_tokens WHERE driver_id = $1",
+            [String(driverId)]
+        );
+        await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+    } catch (pushError) {
+        console.error("Driver push lookup failed:", pushError.message);
+    }
 }
 
 async function sendCustomerPush(rideId, title, body, data = {}) {
-    const result = await pool.query(
-        "SELECT token FROM customer_push_tokens WHERE ride_id = $1",
-        [String(rideId)]
-    );
-    await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+    try {
+        const result = await pool.query(
+            "SELECT token FROM customer_push_tokens WHERE ride_id = $1",
+            [String(rideId)]
+        );
+        await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+    } catch (pushError) {
+        console.error("Customer push lookup failed:", pushError.message);
+    }
+}
+
+// عند إلغاء طلب عام لم يُسند بعد إلى سائق، نُبلغ السائقين القريبين
+// حتى لا تبقى لديهم تنبيهات بطلب لم يعد موجوداً.
+async function sendNearbyDriversPushForRide(ride, title, body, data = {}) {
+    try {
+        const pickup = ride && ride.pickup_location;
+        if (!validCoordinatePair(pickup)) return;
+        const result = await pool.query(
+            `SELECT p.token
+             FROM driver_push_tokens p
+             INNER JOIN drivers d ON d.id = p.driver_id
+             WHERE d.online = TRUE
+               AND d.subscription_status = 'active'
+               AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
+               AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+               AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
+               AND (
+                   6371 * ACOS(LEAST(1, GREATEST(-1,
+                       COS(RADIANS($1)) * COS(RADIANS(d.latitude))
+                       * COS(RADIANS(d.longitude) - RADIANS($2))
+                       + SIN(RADIANS($1)) * SIN(RADIANS(d.latitude))
+                   )))
+               ) <= 15`,
+            [Number(pickup.lat), Number(pickup.lng)]
+        );
+        await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+    } catch (pushError) {
+        console.error("Nearby driver push lookup failed:", pushError.message);
+    }
 }
 
 const app = express();
@@ -1810,10 +1849,16 @@ app.post("/api/rides/:id/customer-reject", async (req, res) => {
         const result = await pool.query(
             `UPDATE rides SET status = 'rejected'
              WHERE id = $1 AND status = 'offered'
-             RETURNING id, status`,
+             RETURNING id, status, driver_id`,
             [req.params.id]
         );
         if (!result.rowCount) return res.status(409).json({ success: false, message: "لا يوجد عرض سعر قابل للرفض" });
+        await sendDriverPush(
+            result.rows[0].driver_id,
+            "الزبون رفض عرض السعر",
+            "رفض الزبون السعر المقترح. يمكنك استقبال طلبات أخرى.",
+            { event: "ride_rejected", rideId: req.params.id }
+        );
         return res.json({ success: true, message: "تم رفض عرض السعر" });
     } catch (error) {
         return sendError(res, error);
@@ -1832,7 +1877,7 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
              SET status = 'cancelled'
              WHERE id = $1
                AND status IN ('pending', 'offered', 'accepted')
-             RETURNING id, status`,
+             RETURNING id, status, driver_id, pickup_location`,
             [req.params.id]
         );
         if (!result.rowCount) {
@@ -1841,10 +1886,29 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
                 message: "لا يمكن إلغاء الرحلة بعد بدء تنفيذها أو بعد انتهائها."
             });
         }
+
+        const cancelledRide = result.rows[0];
+        const cancellationData = { event: "ride_cancelled", rideId: req.params.id };
+        if (cancelledRide.driver_id != null) {
+            await sendDriverPush(
+                cancelledRide.driver_id,
+                "تم إلغاء طلب الرحلة",
+                "ألغى الزبون طلب هذه الرحلة.",
+                cancellationData
+            );
+        } else {
+            await sendNearbyDriversPushForRide(
+                cancelledRide,
+                "تم إلغاء طلب الرحلة",
+                "ألغى الزبون طلب الرحلة الذي كان قريباً منك.",
+                cancellationData
+            );
+        }
+
         return res.json({
             success: true,
             message: "تم إلغاء الطلب بنجاح",
-            ride: { id: Number(result.rows[0].id), status: result.rows[0].status }
+            ride: { id: Number(cancelledRide.id), status: cancelledRide.status }
         });
     } catch (error) {
         return sendError(res, error);
