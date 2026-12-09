@@ -104,7 +104,7 @@ async function sendNearbyDriversPushForRide(ride, title, body, data = {}) {
              WHERE d.online = TRUE
                AND d.subscription_status = 'active'
                AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
-               AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+               /* Use the last saved location for push delivery while the app is closed. */
                AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
                AND (
                    6371 * ACOS(LEAST(1, GREATEST(-1,
@@ -862,7 +862,7 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
                    AND online = TRUE
                    AND subscription_status = 'active'
                    AND (subscription_expires_at IS NULL OR subscription_expires_at > NOW())
-                   AND location_updated_at >= NOW() - INTERVAL '60 seconds'
+                   /* Last known position is sufficient to notify the selected online driver. */
                    AND latitude IS NOT NULL
                    AND longitude IS NOT NULL
                    AND (
@@ -938,7 +938,7 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
              WHERE d.online = TRUE
                AND d.subscription_status = 'active'
                AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
-               AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+               /* Do not suppress push alerts just because the driver app is in the background. */
                AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
                AND ($1::text IS NULL OR d.id::text = $1)
                AND (
