@@ -202,22 +202,26 @@ if (host != "tawsila-rdxk.onrender.com") {
 
     private fun createUrgentNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channelId = "tawsila_urgent_alerts_v4"
             val manager = getSystemService(NotificationManager::class.java)
+
+            // Remove the previous loud channel; Android locks sound settings after creation.
+            manager.deleteNotificationChannel("tawsila_urgent_alerts_v4")
+
+            val channelId = "tawsila_notifications_v5"
             if (manager.getNotificationChannel(channelId) == null) {
-                val hornSound = Uri.parse("android.resource://$packageName/${R.raw.auto_taxi_horn}")
+                val hornSound = Uri.parse("android.resource://$"+"{packageName}/"+resourceRef)
                 val audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
                 val channel = NotificationChannel(
                     channelId,
-                    "تنبيهات الرحلات المهمة",
+                    "إشعارات أوطو",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "بوق سيارة أجرة كلاسيكي لتنبيهات الرحلات"
+                    description = "تنبيه قصير بصوت بيب بيب الكلاسيكي للطلبات وتحديثات الرحلات"
                     enableVibration(true)
-                    vibrationPattern = longArrayOf(0, 500, 200, 500, 200, 800)
+                    vibrationPattern = longArrayOf(0, 120, 80, 120)
                     setSound(hornSound, audioAttributes)
                     setShowBadge(true)
                 }
@@ -225,7 +229,6 @@ if (host != "tawsila-rdxk.onrender.com") {
             }
         }
     }
-
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
