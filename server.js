@@ -1135,7 +1135,7 @@ app.delete("/api/driver/requests/:id", async (req, res) => {
         const driver=await getDriverFromSession(authHeader.slice(7));
         if(!driver) return res.status(401).json({success:false,message:"جلسة الدخول غير صالحة"});
         const id=String(req.params.id||"");
-        if(!/^\\d+$/.test(id)) return res.status(400).json({success:false,message:"رقم الطلب غير صحيح"});
+        if(!/^\d+$/.test(id)) return res.status(400).json({success:false,message:"رقم الطلب غير صحيح"});
         const result=await pool.query("DELETE FROM rides WHERE id=$1 AND driver_id=$2 AND status IN ('pending','offered','rejected','cancelled') RETURNING id",[id,String(driver.id)]);
         if(!result.rowCount) return res.status(409).json({success:false,message:"لا يمكن حذف هذا الطلب؛ قد لا يكون تابعاً لحسابك أو أن الرحلة بدأت بالفعل."});
         return res.json({success:true,deletedCount:result.rowCount,message:"تم حذف الطلب من حسابك."});
