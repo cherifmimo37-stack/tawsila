@@ -3,6 +3,84 @@ const express = require("express");
 const path = require("path");
 const { Pool } = require("pg");
 const crypto = require("crypto");
+const admin = require("firebase-admin");
+
+// Firebase Admin خاص بمشروع AUTO OUARGLA فقط.
+// إذا لم تُضبط مفاتيح Firebase في Render يبقى الخادم يعمل دون إرسال إشعارات.
+let firebaseMessaging = null;
+try {
+    const firebaseProjectId = process.env.FIREBASE_PROJECT_ID;
+    const firebaseClientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+    const firebasePrivateKey = (process.env.FIREBASE_PRIVATE_KEY || "").replace(/\\n/g, "\n");
+    if (firebaseProjectId && firebaseClientEmail && firebasePrivateKey) {
+        admin.initializeApp({
+            credential: admin.credential.cert({
+                projectId: firebaseProjectId,
+                clientEmail: firebaseClientEmail,
+                privateKey: firebasePrivateKey
+            })
+        });
+        firebaseMessaging = admin.messaging();
+        console.log("Firebase Cloud Messaging is ready.");
+    } else {
+        console.log("Firebase push is waiting for Render environment variables.");
+    }
+} catch (firebaseError) {
+    console.error("Firebase initialization failed:", firebaseError.message);
+}
+
+async function sendPushToTokens(tokens, title, body, data = {}) {
+    if (!firebaseMessaging || !Array.isArray(tokens) || tokens.length === 0) return;
+    const uniqueTokens = [...new Set(tokens.filter(token => typeof token === "string" && token.length >= 80))].slice(0, 500);
+    if (!uniqueTokens.length) return;
+    try {
+        const result = await firebaseMessaging.sendEachForMulticast({
+            tokens: uniqueTokens,
+            notification: { title, body },
+            data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
+            android: {
+                priority: "high",
+                notification: {
+                    channelId: "tawsila_ride_alerts_v1",
+                    sound: "default",
+                    defaultVibrateTimings: true
+                }
+            }
+        });
+        const invalidTokens = [];
+        result.responses.forEach((response, index) => {
+            const errorCode = response.error && response.error.code;
+            if (errorCode === "messaging/registration-token-not-registered" ||
+                errorCode === "messaging/invalid-registration-token") {
+                invalidTokens.push(uniqueTokens[index]);
+            }
+        });
+        if (invalidTokens.length) {
+            await Promise.all([
+                pool.query("DELETE FROM driver_push_tokens WHERE token = ANY($1::text[])", [invalidTokens]),
+                pool.query("DELETE FROM customer_push_tokens WHERE token = ANY($1::text[])", [invalidTokens])
+            ]);
+        }
+    } catch (pushError) {
+        console.error("Push delivery failed:", pushError.message);
+    }
+}
+
+async function sendDriverPush(driverId, title, body, data = {}) {
+    const result = await pool.query(
+        "SELECT token FROM driver_push_tokens WHERE driver_id = $1",
+        [String(driverId)]
+    );
+    await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+}
+
+async function sendCustomerPush(rideId, title, body, data = {}) {
+    const result = await pool.query(
+        "SELECT token FROM customer_push_tokens WHERE ride_id = $1",
+        [String(rideId)]
+    );
+    await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -565,6 +643,32 @@ async function initializeDatabase() {
         ON driver_sessions(driver_id)
     `);
 
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_push_tokens (
+            token TEXT PRIMARY KEY,
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+
+    await pool.query(`
+        CREATE INDEX IF NOT EXISTS driver_push_tokens_driver_id_idx
+        ON driver_push_tokens(driver_id)
+    `);
+
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS customer_push_tokens (
+            token TEXT PRIMARY KEY,
+            ride_id BIGINT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+
+    await pool.query(`
+        CREATE INDEX IF NOT EXISTS customer_push_tokens_ride_id_idx
+        ON customer_push_tokens(ride_id)
+    `);
+
 
     console.log("PostgreSQL tables are ready.");
 }
@@ -788,11 +892,63 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             ]
         );
 
+        const driverTokens = await pool.query(
+            `SELECT p.token
+             FROM driver_push_tokens p
+             INNER JOIN drivers d ON d.id = p.driver_id
+             WHERE d.online = TRUE
+               AND d.subscription_status = 'active'
+               AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
+               AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+               AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
+               AND ($1::text IS NULL OR d.id::text = $1)
+               AND (
+                   6371 * ACOS(LEAST(1, GREATEST(-1,
+                       COS(RADIANS($2)) * COS(RADIANS(d.latitude))
+                       * COS(RADIANS(d.longitude) - RADIANS($3))
+                       + SIN(RADIANS($2)) * SIN(RADIANS(d.latitude))
+                   )))
+               ) <= 15`,
+            [requestedDriverId, Number(pickupLocation.lat), Number(pickupLocation.lng)]
+        );
+        await sendPushToTokens(
+            driverTokens.rows.map(row => row.token),
+            "طلب رحلة جديد",
+            String(pickup).trim() + " ← " + String(destination).trim(),
+            { event: "new_ride", rideId: String(id) }
+        );
+
         res.json({
             success: true,
             ride: formatRide(result.rows[0]),
             trackingToken
         });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
+// تسجيل رمز إشعارات السائق بعد التحقق من جلسة الدخول.
+app.post("/api/driver/push-token", async (req, res) => {
+    try {
+        const authHeader = req.get("authorization") || "";
+        if (!authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({ success: false, message: "يرجى تسجيل الدخول كسائق" });
+        }
+        const driver = await getDriverFromSession(authHeader.slice(7));
+        if (!driver) return res.status(401).json({ success: false, message: "جلسة الدخول غير صالحة" });
+        const token = req.body && req.body.token;
+        if (typeof token !== "string" || token.length < 80 || token.length > 4096) {
+            return res.status(400).json({ success: false, message: "رمز الإشعارات غير صالح" });
+        }
+        await pool.query(
+            `INSERT INTO driver_push_tokens (token, driver_id)
+             VALUES ($1, $2)
+             ON CONFLICT (token) DO UPDATE
+             SET driver_id = EXCLUDED.driver_id, updated_at = NOW()`,
+            [token, String(driver.id)]
+        );
+        return res.json({ success: true });
     } catch (error) {
         return sendError(res, error);
     }
@@ -1565,6 +1721,12 @@ app.post("/api/rides/:id/offer", async (req, res) => {
         if (!result.rowCount) return res.status(409).json({
             success: false, message: "هذا الطلب لم يعد متاحاً أو أرسل له سائق آخر عرضاً"
         });
+        await sendCustomerPush(
+            rideId,
+            "عرض سعر جديد من السائق",
+            "السعر المقترح: " + proposedPrice.toLocaleString("en-US") + " دج",
+            { event: "ride_offer", rideId }
+        );
         return res.json({ success: true, ride: formatRide(result.rows[0]) });
     } catch (error) {
         return sendError(res, error);
@@ -1596,6 +1758,28 @@ async function verifyRideTrackingToken(req, res) {
     return true;
 }
 
+// تسجيل رمز إشعارات الزبون باستعمال رمز تتبع الرحلة نفسه.
+app.post("/api/rides/:id/push-token", async (req, res) => {
+    try {
+        if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "رقم الرحلة غير صحيح" });
+        if (!await verifyRideTrackingToken(req, res)) return;
+        const token = req.body && req.body.token;
+        if (typeof token !== "string" || token.length < 80 || token.length > 4096) {
+            return res.status(400).json({ success: false, message: "رمز الإشعارات غير صالح" });
+        }
+        await pool.query(
+            `INSERT INTO customer_push_tokens (token, ride_id)
+             VALUES ($1, $2)
+             ON CONFLICT (token) DO UPDATE
+             SET ride_id = EXCLUDED.ride_id, updated_at = NOW()`,
+            [token, String(req.params.id)]
+        );
+        return res.json({ success: true });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
 app.post("/api/rides/:id/customer-accept", async (req, res) => {
     try {
         if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "رقم الطلب غير صحيح" });
@@ -1607,6 +1791,12 @@ app.post("/api/rides/:id/customer-accept", async (req, res) => {
             [req.params.id]
         );
         if (!result.rowCount) return res.status(409).json({ success: false, message: "العرض لم يعد متاحاً أو تم الرد عليه" });
+        await sendDriverPush(
+            result.rows[0].driver_id,
+            "الزبون وافق على عرضك",
+            "تم قبول السعر. يمكنك متابعة الرحلة.",
+            { event: "ride_accepted", rideId: req.params.id }
+        );
         return res.json({ success: true, ride: formatRide(result.rows[0]) });
     } catch (error) {
         return sendError(res, error);
@@ -1717,6 +1907,12 @@ app.post("/api/rides/:id/start", async (req, res) => {
             });
         }
 
+        await sendCustomerPush(
+            rideId,
+            "السائق بدأ الرحلة",
+            "رحلتك مع أوطو بدأت الآن.",
+            { event: "ride_started", rideId }
+        );
         return res.json({
             success: true,
             ride: formatRide(result.rows[0])
@@ -1779,6 +1975,12 @@ app.post("/api/rides/:id/complete", async (req, res) => {
             });
         }
 
+        await sendCustomerPush(
+            rideId,
+            "اكتملت رحلتك",
+            "شكراً لاختيارك أوطو. نتمنى لك وصولاً آمناً.",
+            { event: "ride_completed", rideId }
+        );
         return res.json({
             success: true,
             ride: formatRide(result.rows[0])
