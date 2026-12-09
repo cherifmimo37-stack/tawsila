@@ -12,6 +12,12 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.widget.Toast
+import android.os.Build
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.pm.PackageManager
+import com.google.firebase.messaging.FirebaseMessaging
+import org.json.JSONObject
 
 class MainActivity : Activity() {
 
@@ -55,6 +61,12 @@ override fun onRequestPermissionsResult(
         super.onCreate(savedInstanceState)
 
         window.statusBarColor = Color.rgb(7, 17, 30)
+        createRideNotificationChannel()
+        requestNotificationPermission()
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            getSharedPreferences("tawsila_push", MODE_PRIVATE).edit().putString("fcm_token", token).apply()
+            if (this::webView.isInitialized) registerPushTokenWithWebApp()
+        }
 
         webView = WebView(this)
 
@@ -69,6 +81,11 @@ override fun onRequestPermissionsResult(
         }
 
         webView.webViewClient = object : WebViewClient() {
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (url?.startsWith(appUrl) == true) registerPushTokenWithWebApp()
+            }
 
             override fun shouldOverrideUrlLoading(
                 view: WebView?,
@@ -147,6 +164,64 @@ if (host != "tawsila-rdxk.onrender.com") {
         } else {
             webView.restoreState(savedInstanceState)
         }
+    }
+
+    private fun createRideNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "tawsila_ride_alerts_v1",
+                "تنبيهات أوطو والرحلات",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "تنبيهات طلبات الرحلات وعروض الأسعار"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 350, 180, 350)
+                setShowBadge(true)
+            }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2002)
+        }
+    }
+
+    private fun registerPushTokenWithWebApp() {
+        val token = getSharedPreferences("tawsila_push", MODE_PRIVATE).getString("fcm_token", null) ?: return
+        val quotedToken = JSONObject.quote(token)
+        val script = """
+            (function() {
+              if (window.__tawsilaPushTimer) clearInterval(window.__tawsilaPushTimer);
+              async function registerTawsilaPush() {
+                try {
+                  const fcmToken = $quotedToken;
+                  const driverToken = localStorage.getItem('driverSessionToken');
+                  if (driverToken) {
+                    await fetch('/api/driver/push-token', {
+                      method: 'POST',
+                      headers: {'Content-Type':'application/json','Authorization':'Bearer '+driverToken},
+                      body: JSON.stringify({token:fcmToken})
+                    });
+                  }
+                  const rideId = localStorage.getItem('currentRideId');
+                  const trackingToken = localStorage.getItem('currentRideTrackingToken');
+                  if (rideId && trackingToken) {
+                    await fetch('/api/rides/'+encodeURIComponent(rideId)+'/push-token', {
+                      method: 'POST',
+                      headers: {'Content-Type':'application/json','Authorization':'Bearer '+trackingToken},
+                      body: JSON.stringify({token:fcmToken})
+                    });
+                  }
+                } catch (e) { console.log('Tawsila push registration:', e); }
+              }
+              registerTawsilaPush();
+              window.__tawsilaPushTimer = setInterval(registerTawsilaPush, 5000);
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(script, null)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
