@@ -6052,9 +6052,13 @@ async function loadNearbyDrivers(){
             const plate = escapeNearbyDriverText(driver.plate || "غير متوفر");
             const distance = Number(driver.distanceKm);
             const distanceLabel = Number.isFinite(distance) ? distance.toFixed(1)+" كم منك" : "سيارة قريبة منك";
+            const ratingCount = Number(driver.ratingCount) || 0;
+            const ratingLabel = ratingCount > 0
+                ? "⭐ " + Number(driver.rating).toFixed(1) + " (" + ratingCount + " تقييم)"
+                : "⭐ لا توجد تقييمات بعد";
             const popup = '<div dir="rtl" style="min-width:210px;padding:4px 2px;font-family:Arial,sans-serif;color:#17334a;">' +
                 '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">'+serviceIcon+' '+(isFemaleDriver?'سائقة أوطو':'معلومات السائق')+'</div>' +
-                '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
+                '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#a06d10;font-weight:800;">' + ratingLabel + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
                 '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
             marker._tawsilaDriverData = driver;
             if(!marker.getPopup()){
@@ -7143,17 +7147,75 @@ async function updateCustomerRideStatus(){
             localStorage.removeItem("currentRideTrackingToken");
             statusBox.dataset.rideStatus = "closed";
         }else if(status === "completed"){
-            statusBox.textContent = "🏁 تم إنهاء الرحلة بنجاح. يمكنك الآن طلب سيارة لرحلة جديدة.";
-            stopCustomerRideStatusUpdates();
-            localStorage.removeItem("currentRideId");
-            localStorage.removeItem("currentRideTrackingToken");
-            statusBox.dataset.rideStatus = "closed";
+            if(statusBox.dataset.rideStatus !== "completed"){
+                statusBox.innerHTML =
+                    "<div style='padding:12px;text-align:center;'>" +
+                        "<strong style='display:block;font-size:17px;margin-bottom:8px;'>🏁 تمت رحلتك بنجاح مع أوطو</strong>" +
+                        "<div style='margin-bottom:12px;'>كيف كانت تجربتك مع السائق؟ قيّمه من نجمة إلى خمس نجوم.</div>" +
+                        "<div style='display:flex;justify-content:center;gap:7px;direction:ltr;margin:12px 0;'>" +
+                            [1,2,3,4,5].map(function(star){return "<button type='button' onclick='submitCustomerRideRating("+star+")' aria-label='تقييم "+star+" نجوم' style='border:0;background:#fff3d4;color:#d99a20;border-radius:10px;padding:9px 11px;font-size:23px;cursor:pointer;'>★</button>";}).join("") +
+                        "</div>" +
+                        "<textarea id='customerRideRatingComment' maxlength='500' placeholder='ملاحظة اختيارية عن تجربتك...' style='width:100%;min-height:66px;padding:10px;border:1px solid #dce3eb;border-radius:10px;font:inherit;'></textarea>" +
+                        "<button type='button' onclick='finishCustomerRideTracking()' style='margin-top:10px;border:0;background:transparent;color:#64748b;padding:9px 14px;font:inherit;cursor:pointer;'>تخطي التقييم</button>" +
+                    "</div>";
+                statusBox.dataset.rideStatus = "completed";
+            }
         }else{
             statusBox.textContent = "حالة الرحلة: " + status;
         }
     }catch(error){
         console.error("Customer ride status error:", error);
         statusBox.textContent = "⚠️ تعذر الاتصال بالخادم";
+    }
+}
+
+async function submitCustomerRideRating(rating){
+    const rideId=localStorage.getItem("currentRideId");
+    const trackingToken=localStorage.getItem("currentRideTrackingToken");
+    const statusBox=document.getElementById("customerRideStatus");
+    if(!rideId||!trackingToken||!statusBox) return;
+    const buttons=statusBox.querySelectorAll("button");
+    buttons.forEach(button=>button.disabled=true);
+    try{
+        const commentBox=document.getElementById("customerRideRatingComment");
+        const response=await fetch("/api/rides/"+encodeURIComponent(rideId)+"/rating",{
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"Bearer "+trackingToken
+            },
+            body:JSON.stringify({
+                rating:Number(rating),
+                comment:commentBox?commentBox.value.trim():""
+            })
+        });
+        const data=await response.json();
+        if(!response.ok||!data.success){
+            throw new Error(data.message||"تعذر تسجيل التقييم. حاول مرة أخرى.");
+        }
+        statusBox.innerHTML="<div style='padding:16px;text-align:center;'><strong>⭐ شكراً لك!</strong><br>تم تسجيل تقييمك ومساعدتنا على تحسين خدمة أوطو.</div>";
+        finishCustomerRideTracking(false);
+    }catch(error){
+        console.error("Customer ride rating error:",error);
+        const description=document.createElement("div");
+        description.textContent=error.message||"تعذر الاتصال بالخادم.";
+        description.style.cssText="margin-top:8px;color:#b45309;font-weight:700;";
+        statusBox.appendChild(description);
+        buttons.forEach(button=>button.disabled=false);
+    }
+}
+
+function finishCustomerRideTracking(showMessage=true){
+    stopCustomerRideStatusUpdates();
+    resetCustomerLiveRideMap();
+    localStorage.removeItem("currentRideId");
+    localStorage.removeItem("currentRideTrackingToken");
+    const statusBox=document.getElementById("customerRideStatus");
+    if(statusBox){
+        statusBox.dataset.rideStatus="closed";
+        if(showMessage){
+            statusBox.innerHTML="<div style='padding:12px;text-align:center;'>🏁 شكراً لاختيارك أوطو. نتمنى لك رحلة موفقة دائماً.</div>";
+        }
     }
 }
 
