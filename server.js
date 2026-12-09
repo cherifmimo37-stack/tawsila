@@ -40,9 +40,12 @@ async function sendPushToTokens(tokens, title, body, data = {}) {
             data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
             android: {
                 priority: "high",
+                ttl: 15 * 60 * 1000,
                 notification: {
-                    channelId: "tawsila_urgent_alerts_v4",
-                    defaultVibrateTimings: true
+                    channelId: "tawsila_notifications_v5",
+                    tag: "tawsila-" + String(data.rideId || "ride"),
+                    defaultVibrateTimings: false,
+                    vibrateTimingsMillis: [0, 120, 80, 120]
                 }
             }
         });
@@ -1076,7 +1079,11 @@ app.get("/api/rides", async (req, res) => {
  )
  OR (
      r.driver_id = $1
-     AND r.status IN ('offered', 'accepted', 'started')
+     AND r.status IN ('offered', 'accepted', 'started', 'rejected', 'cancelled')
+ )
+ AND (
+     r.status NOT IN ('rejected', 'cancelled')
+     OR r.created_at >= NOW() - INTERVAL '15 minutes'
  )
  ORDER BY r.created_at DESC`
 ,
