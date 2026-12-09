@@ -222,6 +222,7 @@ if (host != "tawsila-rdxk.onrender.com") {
                     description = "تنبيه قصير بصوت بيب بيب الكلاسيكي للطلبات وتحديثات الرحلات"
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 120, 80, 120)
+                    enableLights(false)
                     setSound(hornSound, audioAttributes)
                     setShowBadge(true)
                 }
