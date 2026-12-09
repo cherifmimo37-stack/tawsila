@@ -141,6 +141,8 @@ pool.on("error", (error) => {
 
 // حماية أساسية لواجهات الإنتاج دون تعطيل الخرائط أو تحديد الموقع.
 app.disable("x-powered-by");
+// Render يعمل خلف reverse proxy واحد؛ نعتمد عنوان العميل الذي يحدده Express.
+app.set("trust proxy", 1);
 app.use((req, res, next) => {
     res.set({
         "X-Content-Type-Options": "nosniff",
@@ -155,10 +157,8 @@ app.use((req, res, next) => {
 const requestLimits = new Map();
 function createRateLimiter({ windowMs, max, message }) {
     return (req, res, next) => {
-        // Render يمرر عنوان الزائر في أول عنصر من X-Forwarded-For.
-        const forwardedFor = req.get("x-forwarded-for") || "";
-        const clientIp = forwardedFor.split(",")[0].trim();
-        const ip = clientIp || req.ip || req.socket.remoteAddress || "unknown";
+        // لا نقرأ X-Forwarded-For يدوياً حتى لا يستطيع العميل تزويره لتجاوز الحد.
+        const ip = req.ip || req.socket.remoteAddress || "unknown";
         const key = ip + ":" + req.path;
         const now = Date.now();
         let entry = requestLimits.get(key);
@@ -2429,7 +2429,7 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
 function requireAdminKey(req,res){
  const key=process.env.ADMIN_KEY;
  if(!key){res.status(503).json({success:false,message:"إعداد دخول الإدارة غير مكتمل"});return false;}
- if(req.get("x-admin-key")!==key){res.status(401).json({success:false,message:"يجب تسجيل الدخول إلى الإدارة"});return false;}
+ if(!safeStringEqual(req.get("x-admin-key") || "",key)){res.status(401).json({success:false,message:"يجب تسجيل الدخول إلى الإدارة"});return false;}
  return true;
 }
 app.delete("/api/admin/customers/:id",async(req,res)=>{
