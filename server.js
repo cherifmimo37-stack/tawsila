@@ -1158,9 +1158,9 @@ app.get("/api/driver/completed-rides", async (req, res) => {
             `SELECT *
              FROM rides
              WHERE driver_id = $1
-               AND status = 'completed'
+               AND status IN ('completed','rejected','cancelled')
              ORDER BY created_at DESC
-             LIMIT 100`,
+             LIMIT 200`,
             [String(driver.id)]
         );
 
@@ -1208,13 +1208,13 @@ app.delete("/api/driver/completed-rides", async (req, res) => {
             const ids = [...new Set(requestedIds.map(id => String(id)))];
             result = await pool.query(
                 `DELETE FROM rides
-                 WHERE driver_id = $1 AND status = 'completed'
+                 WHERE driver_id = $1 AND status IN ('completed','rejected','cancelled')
                    AND id = ANY($2::bigint[]) RETURNING id`,
                 [String(driver.id), ids]
             );
         } else {
             result = await pool.query(
-                `DELETE FROM rides WHERE driver_id = $1 AND status = 'completed'`,
+                `DELETE FROM rides WHERE driver_id = $1 AND status IN ('completed','rejected','cancelled')`,
                 [String(driver.id)]
             );
         }
@@ -1432,6 +1432,42 @@ app.get("/api/driver/me", async (req, res) => {
     } catch (error) {
         return sendError(res, error);
     }
+});
+
+app.put("/api/driver/profile", async (req, res) => {
+    try {
+        const authHeader=req.get("authorization")||"";
+        if(!authHeader.startsWith("Bearer ")) return res.status(401).json({success:false,message:"يرجى تسجيل الدخول كسائق"});
+        const driver=await getDriverFromSession(authHeader.slice(7));
+        if(!driver) return res.status(401).json({success:false,message:"جلسة الدخول غير صالحة"});
+        const name=String(req.body.name||"").trim(),phone=String(req.body.phone||"").trim();
+        const car=String(req.body.car||"").trim(),plate=String(req.body.plate||"").trim();
+        if(!name||name.length>100||!/^0[0-9]{9}$/.test(phone)||!car||car.length>120||!plate||plate.length>40)
+            return res.status(400).json({success:false,message:"تحقق من الاسم ورقم الهاتف ومعلومات المركبة."});
+        const result=await pool.query("UPDATE drivers SET name=$1,phone=$2,car=$3,plate=$4 WHERE id=$5 RETURNING *",[name,phone,car,plate,String(driver.id)]);
+        return res.json({success:true,driver:formatDriver(result.rows[0]),message:"تم تحديث معلومات حسابك."});
+    } catch(error) {
+        if(error.code==="23505") return res.status(409).json({success:false,message:"رقم الهاتف مستعمل في حساب آخر."});
+        return sendError(res,error);
+    }
+});
+
+app.put("/api/driver/password", async (req, res) => {
+    try {
+        const authHeader=req.get("authorization")||"";
+        if(!authHeader.startsWith("Bearer ")) return res.status(401).json({success:false,message:"يرجى تسجيل الدخول كسائق"});
+        const driver=await getDriverFromSession(authHeader.slice(7));
+        if(!driver) return res.status(401).json({success:false,message:"جلسة الدخول غير صالحة"});
+        const currentPassword=req.body.currentPassword,newPassword=req.body.newPassword;
+        if(typeof currentPassword!=="string"||typeof newPassword!=="string"||newPassword.length<8||newPassword.length>128)
+            return res.status(400).json({success:false,message:"كلمة المرور الجديدة يجب أن تكون بين 8 و128 حرفاً."});
+        const stored=await pool.query("SELECT password_hash FROM drivers WHERE id=$1",[String(driver.id)]);
+        if(!stored.rowCount||!await verifyPassword(currentPassword,stored.rows[0].password_hash))
+            return res.status(401).json({success:false,message:"كلمة المرور الحالية غير صحيحة."});
+        const passwordHash=await hashPassword(newPassword);
+        await pool.query("UPDATE drivers SET password_hash=$1 WHERE id=$2",[passwordHash,String(driver.id)]);
+        return res.json({success:true,message:"تم تغيير كلمة المرور بنجاح."});
+    } catch(error) { return sendError(res,error); }
 });
 
 
