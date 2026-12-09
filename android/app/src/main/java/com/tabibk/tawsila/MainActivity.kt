@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
+import android.webkit.JavascriptInterface
 import android.webkit.WebViewClient
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -25,6 +26,18 @@ import org.json.JSONObject
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+
+    private inner class TawsilaPushBridge {
+        @JavascriptInterface
+        fun refreshRegistration() {
+            runOnUiThread {
+                val host = Uri.parse(webView.url ?: "").host
+                if (host == "tawsila-rdxk.onrender.com") {
+                    registerPushTokenWithWebApp()
+                }
+            }
+        }
+    }
 
     private val fcmTokenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -87,6 +100,7 @@ override fun onRequestPermissionsResult(
         }
 
         webView = WebView(this)
+        webView.addJavascriptInterface(TawsilaPushBridge(), "TawsilaPush")
 
         webView.settings.apply {
             javaScriptEnabled = true
