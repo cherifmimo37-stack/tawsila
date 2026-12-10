@@ -4869,11 +4869,11 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                 }
 
                 ${
-                    String(ride.driverId) === String(currentDriver.id) &&
+                    (ride.status === "pending" || String(ride.driverId) === String(currentDriver.id)) &&
                     ["pending","offered","rejected","cancelled"].includes(ride.status)
                     ? `
                     <div class="driver-request-delete-row">
-                        <button type="button" class="driver-request-delete" onclick="deleteDriverRequest(${Number(ride.id)})"><span aria-hidden="true">🗑️</span> حذف الطلب من قائمتي</button>
+                        <button type="button" class="driver-request-delete" onclick="deleteDriverRequest(${Number(ride.id)})"><span aria-hidden="true">🗑️</span> ${ride.driverId == null ? "إخفاء الطلب من قائمتي" : "حذف الطلب من قائمتي"}</button>
                     </div>
                     `
                     : ""
@@ -4984,7 +4984,7 @@ async function deleteDriverRequest(rideId){
         if(!response.ok || !data.success) throw new Error(data.message||"تعذر حذف الطلب");
         await loadDriverRides();
         await loadDriverCompletedRides();
-        showAutoNotice("تم حذف الطلب من حسابك.");
+        showAutoNotice(data.hidden ? "تم إخفاء الطلب من قائمتك فقط، وسيبقى ظاهراً لبقية السائقين." : "تم حذف الطلب من حسابك.");
     }catch(error){
         console.error("Delete driver request:",error);
         alert(error.message||"تعذر الاتصال بالخادم.");
