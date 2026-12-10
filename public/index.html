@@ -8689,4 +8689,181 @@ body:has(#welcome.active)>.container{
  #welcome .tawsila-entry-icon{width:48px!important;height:48px!important;font-size:25px!important}
  #welcome .tawsila-home-footer{padding-top:8px!important}
 }
+
+/* ===== GLOBAL DARK PREMIUM THEME — match the dark login experience ===== */
+:root{
+ --auto-night:#071A2C;--auto-night-2:#0B2741;--auto-panel:#102F4B;
+ --auto-panel-2:#143B5B;--auto-line:rgba(151,190,222,.20);
+ --auto-white:#F4F8FC;--auto-muted:#AFC1D1;
+ --auto-blue:#1688D5;--auto-orange:#F07812;--auto-gold:#F4C45A;
+}
+html,body{background:#071A2C!important;color:var(--auto-white)!important}
+.page,.page.active,#customer,#driver,#admin,.admin-page,
+#customer.page,#driver.page,#admin.page,
+#customer.page.active,#driver.page.active,#admin.page.active{
+ color:var(--auto-white)!important;
+ background:linear-gradient(155deg,#071A2C 0%,#0B2741 58%,#102F4B 100%)!important;
+ background-color:#071A2C!important;
+}
+#customer *,#driver *,#admin *{scrollbar-color:#315878 #0A2238}
+#customer .card,#customer .panel,#customer .customer-card,#customer .customer-price-card,
+#driver .card,#driver .panel,#driver .driver-auth,#driver .driver-content-section,
+#driver .driver-online-card,#driver .driver-requests-group,#driver #driverCompletedRides,
+#admin .card,#admin .panel,#admin .admin-panel,#admin .admin-stat-card,
+#admin .admin-ride-card,#admin .admin-customer-card,#admin .admin-member-card,
+.admin-login-card,.driver-profile-edit,.customer-fare-policy,
+#customer .customer-section,#driver .driver-section,#admin .admin-section{
+ color:var(--auto-white)!important;
+ background:linear-gradient(150deg,#123653 0%,#0D2B46 100%)!important;
+ border:1px solid var(--auto-line)!important;
+ border-radius:18px!important;
+ box-shadow:0 12px 28px rgba(0,0,0,.22)!important;
+}
+#customer .customer-card label,#customer label,
+#driver label,#admin label{color:#E7F0F8!important}
+#customer h1,#customer h2,#customer h3,#customer h4,
+#driver h1,#driver h2,#driver h3,#driver h4,
+#admin h1,#admin h2,#admin h3,#admin h4,
+#customer .section-title,#driver .section-title,#admin .section-title{
+ color:#F5F9FD!important;
+}
+#customer p,#driver p,#admin p,
+#customer small,#driver small,#admin small,
+#customer .muted,#driver .muted,#admin .muted{
+ color:var(--auto-muted);
+}
+#customer .customer-welcome,#driver .driver-topbar,#admin .admin-topbar,
+#driver .driver-profile-hero{
+ background:linear-gradient(120deg,#06182A 0%,#0B3D68 72%,#14527B 100%)!important;
+ color:#fff!important;border:1px solid rgba(168,207,238,.22)!important;
+ border-bottom:3px solid var(--auto-orange)!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.25)!important;
+}
+#customer .customer-welcome *,#driver .driver-topbar *,
+#admin .admin-topbar *,#driver .driver-profile-hero *{color:#F7FAFD!important}
+input,select,textarea,
+#customer input,#customer select,#customer textarea,
+#driver input,#driver select,#driver textarea,
+#admin input,#admin select,#admin textarea{
+ color:#F4F8FC!important;background:#0A2238!important;
+ border:1px solid rgba(156,193,222,.30)!important;
+ border-radius:12px!important;caret-color:#F4C45A!important;
+}
+input::placeholder,textarea::placeholder,
+#customer input::placeholder,#driver input::placeholder,#admin input::placeholder{
+ color:#91A9BE!important;opacity:1!important;
+}
+input:focus,select:focus,textarea:focus{
+ outline:0!important;border-color:#1688D5!important;
+ box-shadow:0 0 0 3px rgba(22,136,213,.20)!important;
+}
+button,.btn{font-weight:900!important}
+.btn-primary,.btn-green,.btn-success,
+#customer .customer-order-button,#driver .driver-main-action,
+#driver #driverOnlineButton,#adminLoginSubmit,
+#customer .customer-primary-action,#driver .driver-fare-proposal .btn{
+ color:#fff!important;background:linear-gradient(135deg,#1688D5,#07599E)!important;
+ border:1px solid rgba(255,255,255,.15)!important;
+ box-shadow:0 7px 17px rgba(0,0,0,.20)!important;
+}
+.btn-orange,.btn-warning,.customer-confirm-button,.driver-accept-button{
+ color:#fff!important;background:linear-gradient(135deg,#FF9635,#D95E08)!important;
+ border:1px solid rgba(255,255,255,.15)!important;
+}
+.btn-dark,.admin-logout-btn,.driver-logout-btn{
+ color:#F5F8FC!important;background:linear-gradient(135deg,#263D52,#101F2E)!important;
+ border:1px solid rgba(170,199,222,.18)!important;
+}
+.btn-red,.btn-danger,.driver-request-delete{
+ color:#fff!important;background:linear-gradient(135deg,#D84A59,#9E263B)!important;
+}
+#driver .driver-auth-heading h2,#driver .driver-auth-card h3,
+#driver .driver-form-note,#driver .driver-form-footnote,
+#driver .driver-auth-heading p{color:#EDF5FC!important}
+#driver .driver-auth-mark,.driver-auth-mark{
+ color:#FFC16A!important;background:rgba(240,120,18,.17)!important;
+ border:1px solid rgba(240,120,18,.25)!important;
+}
+#driver .driver-auth-switch,#driver .driver-auth-tabs{
+ background:#081F34!important;border:1px solid var(--auto-line)!important;
+}
+#driver .driver-auth-switch button{color:#C2D1DE!important}
+#driver .driver-auth-switch button.active{
+ color:#fff!important;background:linear-gradient(135deg,#126DB0,#0A4779)!important;
+ box-shadow:0 5px 14px rgba(0,0,0,.24)!important;
+}
+#admin .admin-panel-heading{border-color:var(--auto-line)!important}
+#admin .admin-panel-heading h2,#admin .admin-stat-card strong{color:#F4C45A!important}
+#admin .admin-stat-card:after{background:rgba(22,136,213,.14)!important}
+#admin .admin-bottom-nav,#driver .driver-bottom-nav,#driverBottomNav,#adminBottomNav{
+ background:rgba(5,21,36,.97)!important;border:1px solid rgba(151,190,222,.20)!important;
+ box-shadow:0 -8px 28px rgba(0,0,0,.30)!important;
+}
+#driverBottomNav button,#adminBottomNav button,
+#admin .admin-bottom-nav button{color:#B9C9D7!important}
+#driverBottomNav button.active,#adminBottomNav button.active,
+#admin .admin-bottom-nav button.active{
+ color:#fff!important;background:linear-gradient(135deg,#126DB0,#0A4779)!important;
+ border:1px solid rgba(255,255,255,.12)!important;
+}
+.icon-box,.service-icon,.driver-service-icon,.customer-service-icon,
+.admin-stat-icon,.nav-icon,.feature-icon{
+ color:#70C4FF!important;background:linear-gradient(145deg,#163F60,#0C2B46)!important;
+ border:1px solid rgba(111,187,237,.22)!important;
+ box-shadow:0 5px 13px rgba(0,0,0,.16)!important;
+}
+.service-icon:nth-child(4n+2),.feature-icon:nth-child(4n+2){
+ color:#FFC078!important;background:linear-gradient(145deg,#56351F,#382719)!important;
+}
+.service-icon:nth-child(4n+3),.feature-icon:nth-child(4n+3){
+ color:#C5A5FF!important;background:linear-gradient(145deg,#382D59,#251F40)!important;
+}
+.service-icon:nth-child(4n+4),.feature-icon:nth-child(4n+4){
+ color:#78D8B5!important;background:linear-gradient(145deg,#17483F,#10352F)!important;
+}
+.car-choice,.driver-service-option,.admin-filter-select,
+.customer-fare-offer,.driver-request-card,
+#customer .car-choice,#driver .driver-service-option{
+ color:#F1F6FB!important;background:#102F4B!important;
+ border:1px solid var(--auto-line)!important;
+}
+#customer .car-choice.selected,#driver .driver-service-option.selected{
+ border:2px solid #1688D5!important;
+ background:#16466B!important;box-shadow:0 0 0 3px rgba(22,136,213,.17)!important;
+}
+#customer .customer-fare-offer:before{background:linear-gradient(90deg,#1688D5,#F07812)!important}
+table{background:#0D2B46!important;color:#EAF2F9!important}
+th{background:#173F60!important;color:#F4C45A!important}
+td{background:#0D2B46!important;color:#E5EEF6!important;border-color:rgba(151,190,222,.15)!important}
+tr:nth-child(even) td{background:#102F4B!important}
+.modal,.modal-content,.dialog,.swal2-popup,.admin-logout-dialog,.auto-notice{
+ color:#F4F8FC!important;background:linear-gradient(150deg,#123653,#0A2238)!important;
+ border:1px solid var(--auto-line)!important;box-shadow:0 22px 60px rgba(0,0,0,.42)!important;
+}
+.modal h1,.modal h2,.modal h3,.dialog h1,.dialog h2,.dialog h3,
+.swal2-title{color:#fff!important}
+.modal p,.dialog p,.swal2-html-container{color:#C4D3E0!important}
+.badge,.status-badge{font-weight:900!important}
+.empty{background:#0B263F!important;border:1px dashed #42627D!important;color:#AFC1D1!important}
+#customer .leaflet-container,#driver .leaflet-container{border:1px solid rgba(151,190,222,.25)!important;border-radius:16px!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#102F4B!important;color:#F4F8FC!important}
+.leaflet-popup-content{color:#F4F8FC!important}
+#customer .customer-card a,#driver a,#admin a{color:#70C4FF}
+#customer .driver-remember-row,#driver .driver-remember-row{color:#DDE9F3!important}
+#customer .driver-remember-row input,#driver .driver-remember-row input{accent-color:#1688D5!important}
+#admin .admin-login-card{background:linear-gradient(150deg,#123653,#0A2238)!important}
+#admin .admin-login-card h2{color:#F4C45A!important}
+#welcome .tawsila-home{
+ background:radial-gradient(ellipse at 10% 0%,rgba(22,136,213,.22),transparent 35%),
+ linear-gradient(145deg,#06182A 0%,#0B3151 56%,#071A2C 100%)!important;
+}
+#welcome .tawsila-entry-card,#welcome .tawsila-entry-card:nth-child(2){
+ color:#F3F7FB!important;background:linear-gradient(150deg,#143B5B,#0A253D)!important;
+ border:1px solid rgba(151,190,222,.28)!important;border-bottom:3px solid #F07812!important;
+ box-shadow:0 12px 28px rgba(0,0,0,.25)!important;
+}
+#welcome .tawsila-entry-card strong{color:#F4F8FC!important}
+#welcome .tawsila-entry-card small{color:#B7C8D8!important}
+#welcome .tawsila-entry-icon{background:linear-gradient(145deg,#1688D5,#07599E)!important}
+#welcome .tawsila-entry-card:nth-child(2) .tawsila-entry-icon{background:linear-gradient(145deg,#FF9635,#D95E08)!important}
 </style>
