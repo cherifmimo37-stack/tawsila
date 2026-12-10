@@ -7200,6 +7200,18 @@ async function respondToDriverOffer(action){
     }
 }
 
+function setCustomerRideSyncWarning(statusBox,message){
+    if(!statusBox) return;
+    let warning=statusBox.querySelector(".customer-status-sync-warning");
+    if(!warning){
+        warning=document.createElement("small");
+        warning.className="customer-status-sync-warning";
+        warning.setAttribute("role","status");
+        warning.setAttribute("aria-live","polite");
+        statusBox.appendChild(warning);
+    }
+    warning.textContent=message;
+}
 async function updateCustomerRideStatus(){
     const rideId = localStorage.getItem("currentRideId");
     const trackingToken = localStorage.getItem("currentRideTrackingToken");
@@ -7231,13 +7243,15 @@ async function updateCustomerRideStatus(){
                 statusBox.textContent = "انتهى هذا الطلب أو لم يعد متاحاً. يمكنك إنشاء طلب جديد.";
                 statusBox.dataset.rideStatus = "closed";
             }else{
-                statusBox.textContent = "❌ " + (data && data.message ? data.message : "تعذر جلب حالة الرحلة");
+                setCustomerRideSyncWarning(statusBox,"⚠️ "+(data && data.message ? data.message : "تعذر تحديث حالة الرحلة مؤقتاً. نحاول مجدداً."));
             }
             return;
         }
 
         const ride = data.ride;
         const status = ride.status;
+        const oldSyncWarning=statusBox.querySelector(".customer-status-sync-warning");
+        if(oldSyncWarning) oldSyncWarning.remove();
 
         // إظهار تحديث الحالة داخل واجهة الزبون مرة واحدة عند كل انتقال مهم.
         const previousCustomerStatus = window.__tawsilaCustomerRideStatus;
@@ -7254,7 +7268,12 @@ async function updateCustomerRideStatus(){
         // خريطة التتبع تظهر فقط أثناء رحلة مقبولة أو جارية.
         // في حالات البحث أو عرض السعر نرجع فوراً إلى واجهة إنشاء الطلب.
         if(["accepted","started"].includes(status)){
-            await updateCustomerLiveRideMap(ride);
+            try{
+                await updateCustomerLiveRideMap(ride);
+            }catch(mapError){
+                console.error("Customer live map refresh error:",mapError);
+                setCustomerRideSyncWarning(statusBox,"تعذر تحديث الخريطة مؤقتاً؛ أزرار الرحلة ما زالت متاحة.");
+            }
         }else{
             resetCustomerLiveRideMap();
         }
@@ -7330,7 +7349,7 @@ async function updateCustomerRideStatus(){
         }
     }catch(error){
         console.error("Customer ride status error:", error);
-        statusBox.textContent = "⚠️ تعذر الاتصال بالخادم";
+        setCustomerRideSyncWarning(statusBox,"⚠️ انقطع الاتصال مؤقتاً. ستبقى أزرار الرحلة ظاهرة وسنحاول التحديث مجدداً.");
     }
 }
 
@@ -8034,6 +8053,11 @@ async function confirmDriverLogout(){
 #driver .driver-profile-edit .driver-password-wrap{position:relative}
 #driver .driver-profile-edit .driver-password-wrap input{width:100%;box-sizing:border-box;padding-left:48px}
 #driver .driver-profile-edit .driver-password-toggle{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:35px;height:35px;border:0;border-radius:10px;background:#eaf3fa;color:#145b91;font-size:18px}
+</style>
+
+
+<style id="auto-customer-status-resilience-v1">
+#customer .customer-status-sync-warning{display:block;margin-top:9px;padding:7px 10px;border-radius:9px;background:#fff7e8;color:#875817;font-size:11px;font-weight:800;text-align:center}
 </style>
 
 </body>
