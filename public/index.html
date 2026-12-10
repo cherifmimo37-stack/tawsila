@@ -2985,6 +2985,22 @@ input,select,textarea{border-radius:13px}
       
       </button>
 
+      <button type="button"
+        class="tawsila-entry-card tawsila-upcoming-card"
+        disabled aria-disabled="true" title="قريباً">
+        <span class="tawsila-entry-icon">🍔</span>
+        <strong>طلب طعام</strong>
+        <small><span class="tawsila-coming-soon">قريباً</span> اطلب وجبتك المفضلة حتى باب منزلك</small>
+      </button>
+
+      <button type="button"
+        class="tawsila-entry-card tawsila-upcoming-card"
+        disabled aria-disabled="true" title="قريباً">
+        <span class="tawsila-entry-icon">🛠️</span>
+        <strong>طلب خدمة</strong>
+        <small><span class="tawsila-coming-soon">قريباً</span> خدمات متنوعة تساعدك في حياتك اليومية</small>
+      </button>
+
     </div>
 
     <button type="button"
@@ -9286,4 +9302,14 @@ tr:nth-child(even) td{background:#102F4B!important}
 #welcome .tawsila-entry-card small{color:#B7C8D8!important}
 #welcome .tawsila-entry-icon{background:linear-gradient(145deg,#1688D5,#07599E)!important}
 #welcome .tawsila-entry-card:nth-child(2) .tawsila-entry-icon{background:linear-gradient(145deg,#FF9635,#D95E08)!important}
+
+
+/* ===== Upcoming home services: same visual family, inactive for now ===== */
+#welcome .tawsila-entry-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+#welcome .tawsila-upcoming-card{cursor:not-allowed!important;opacity:.82!important;filter:saturate(.78)!important;}
+#welcome .tawsila-upcoming-card:hover{transform:none!important;}
+#welcome .tawsila-upcoming-card .tawsila-entry-icon{background:linear-gradient(145deg,#FF9635,#D95E08)!important;}
+#welcome .tawsila-upcoming-card strong{color:#F4F8FC!important;}
+#welcome .tawsila-coming-soon{display:inline-block;padding:3px 9px;margin-inline-end:4px;border-radius:20px;background:rgba(240,120,18,.18);border:1px solid rgba(240,120,18,.42);color:#FFB16A!important;font-size:11px;font-weight:900;}
+@media(max-width:380px){#welcome .tawsila-entry-cards{gap:8px!important}#welcome .tawsila-entry-card{padding-inline:6px!important}}
 </style>
