@@ -3287,9 +3287,13 @@ input,select,textarea{border-radius:13px}
         </div>
         <div class="form-group">
           <label for="driverLoginPassword">كلمة المرور</label>
-          <input type="password" id="driverLoginPassword"
-            placeholder="أدخل كلمة المرور" autocomplete="current-password">
+          <div class="driver-password-wrap">
+            <input type="password" id="driverLoginPassword" placeholder="أدخل كلمة المرور" autocomplete="current-password">
+            <button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverLoginPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">👁️</button>
+          </div>
         </div>
+        <label class="driver-remember-row"><input type="checkbox" id="driverRememberPhone"><span>تذكر رقم الهاتف على هذا الجهاز</span></label>
+        <div id="driverLoginError" class="driver-login-error" role="alert" aria-live="polite"></div>
         <button type="button" class="btn driver-main-action"
           onclick="loginDriver()">دخول إلى حسابي <span>←</span></button>
       </div>
@@ -3348,8 +3352,10 @@ input,select,textarea{border-radius:13px}
         </div>
         <div class="form-group">
           <label for="driverPassword">كلمة المرور</label>
-          <input type="password" id="driverPassword"
-            placeholder="8 أحرف على الأقل" minlength="8" autocomplete="new-password">
+          <div class="driver-password-wrap">
+            <input type="password" id="driverPassword" placeholder="8 أحرف على الأقل" minlength="8" autocomplete="new-password">
+            <button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">👁️</button>
+          </div>
         </div>
         <div class="driver-form-grid">
           <div class="form-group">
@@ -4326,12 +4332,26 @@ function selectDriverService(service, button){
     });
 }
 
+function toggleDriverPasswordVisibility(inputId,button){
+    const input=document.getElementById(inputId);
+    if(!input) return;
+    const visible=input.type==="password";
+    input.type=visible?"text":"password";
+    if(button){button.textContent=visible?"🙈":"👁️";button.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");}
+}
 function showDriverAuthForm(mode){
     const loginCard = document.getElementById("driverLoginCard");
     const registerCard = document.getElementById("driverRegisterCard");
     const loginTab = document.getElementById("driverLoginTab");
     const registerTab = document.getElementById("driverRegisterTab");
     const showLogin = mode !== "register";
+    if(showLogin){
+        const phone=document.getElementById("driverLoginPhone");
+        const remember=document.getElementById("driverRememberPhone");
+        const saved=localStorage.getItem("tawsilaRememberedDriverPhone")||"";
+        if(phone && !phone.value) phone.value=saved;
+        if(remember) remember.checked=!!saved;
+    }
     if(loginCard) loginCard.style.display = showLogin ? "block" : "none";
     if(registerCard) registerCard.style.display = showLogin ? "none" : "block";
     if(loginTab) loginTab.classList.toggle("active", showLogin);
@@ -4392,13 +4412,13 @@ async function loginDriver(){
     const phone =
         document.getElementById("driverLoginPhone").value.trim();
 
-    const password =
-        document.getElementById("driverLoginPassword").value;
-
+    const password = document.getElementById("driverLoginPassword").value;
+    const rememberPhone=document.getElementById("driverRememberPhone");
+    const loginError=document.getElementById("driverLoginError");
+    if(loginError) loginError.textContent="";
     if(!phone || !password){
-
-        alert("⚠️ أدخل رقم الهاتف وكلمة المرور");
-
+        if(loginError) loginError.textContent="أدخل رقم الهاتف وكلمة المرور للمتابعة.";
+        else alert("أدخل رقم الهاتف وكلمة المرور");
         return;
     }
 
@@ -4423,23 +4443,22 @@ async function loginDriver(){
 
         if(!response.ok || !data.success || !data.driver || !data.token){
 
-            alert("❌ " + (data.message || "تعذر تسجيل الدخول"));
-
+            if(loginError) loginError.textContent=data.message || "تعذر تسجيل الدخول. تحقق من بياناتك.";
+            else alert("❌ " + (data.message || "تعذر تسجيل الدخول"));
             return;
         }
 
         currentDriver = data.driver;
-
-        localStorage.setItem(
-            "driverSessionToken",
-            data.token
-        );
+        if(rememberPhone?.checked) localStorage.setItem("tawsilaRememberedDriverPhone",phone);
+        else localStorage.removeItem("tawsilaRememberedDriverPhone");
+        localStorage.setItem("driverSessionToken",data.token);
         if (window.TawsilaPush && typeof window.TawsilaPush.refreshRegistration === "function") {
             window.TawsilaPush.refreshRegistration();
         }
 
         document.getElementById("driverLoginPassword").value = "";
-
+        const passwordToggle=document.querySelector("#driverLoginCard .driver-password-toggle");
+        if(passwordToggle){passwordToggle.textContent="👁️";passwordToggle.setAttribute("aria-label","إظهار كلمة المرور");}
         showDriverPanel();
 
         if(currentDriver.online) startDriverLocationTracking();
@@ -7137,6 +7156,15 @@ async function cancelCustomerRide(){
 function customerCancelButtonMarkup(){
     return "<button type='button' class='customer-cancel-ride-button' onclick='cancelCustomerRide()'>إلغاء الطلب</button>";
 }
+function customerDriverActionMarkup(ride){
+    const phone=String(ride?.driver?.phone||"").replace(/[^0-9+]/g,"");
+    const callButton=phone ? "<a class='customer-driver-call-button' href='tel:"+escapeHTML(phone)+"'>📞 اتصال بالسائق</a>" : "";
+    return "<div class='customer-live-actions'>"+callButton+"<button type='button' class='customer-show-map-button' onclick='focusCustomerLiveTracking()'>📍 عرض موقع السائق</button></div>";
+}
+function focusCustomerLiveTracking(){
+    const panel=document.getElementById("customerLiveTrackingPanel");
+    if(panel){panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"center"});}
+}
 
 async function respondToDriverOffer(action){
     const rideId = localStorage.getItem("currentRideId");
@@ -7257,9 +7285,12 @@ async function updateCustomerRideStatus(){
             }
             statusBox.dataset.rideStatus = "offered";
         }else if(status === "accepted"){
-            statusBox.innerHTML = "✅ وافقت على السعر: <strong>" +
-                Number(ride.price || 0).toLocaleString("ar-DZ") +
-                " دج</strong> — السائق في الطريق إليك 🚕" + driverDetails + customerCancelButtonMarkup();
+            statusBox.innerHTML =
+                "<div class='customer-ride-state-card'><strong class='customer-ride-state-title'>✅ تم قبول السعر</strong>" +
+                "<div class='customer-accepted-price'>"+Number(ride.price || 0).toLocaleString("ar-DZ")+" دج</div>" +
+                "<p>السائق في الطريق إليك. يمكنك متابعة موقعه مباشرة.</p>" +
+                driverDetails + customerDriverActionMarkup(ride) + customerCancelButtonMarkup() + "</div>";
+            statusBox.dataset.rideStatus = "accepted";
         }else if(status === "rejected"){
             statusBox.textContent = "تم رفض عرض السعر وإنهاء هذا الطلب. يمكنك إنشاء طلب جديد.";
             stopCustomerRideStatusUpdates();
@@ -7267,8 +7298,12 @@ async function updateCustomerRideStatus(){
             localStorage.removeItem("currentRideTrackingToken");
             statusBox.dataset.rideStatus = "closed";
         }else if(status === "started"){
-            statusBox.textContent = "🚕 الرحلة بدأت — السعر المتفق عليه: " +
-                Number(ride.price || 0).toLocaleString("ar-DZ") + " دج";
+            statusBox.innerHTML =
+                "<div class='customer-ride-state-card'><strong class='customer-ride-state-title'>🚕 رحلتك جارية الآن</strong>" +
+                "<div class='customer-accepted-price'>"+Number(ride.price || 0).toLocaleString("ar-DZ")+" دج</div>" +
+                "<p>السائق بدأ الرحلة. يمكنك الاتصال به ومتابعة موقع السيارة على الخريطة.</p>" +
+                driverDetails + customerDriverActionMarkup(ride) + "</div>";
+            statusBox.dataset.rideStatus = "started";
         }else if(status === "cancelled"){
             statusBox.textContent = "تم إلغاء الطلب. يمكنك الآن إنشاء طلب جديد.";
             stopCustomerRideStatusUpdates();
@@ -7959,6 +7994,38 @@ async function confirmDriverLogout(){
 #adminLoginModal .admin-login-close{z-index:2;width:35px;height:35px;border-radius:11px;background:#edf4fa;color:#31536e;font-size:23px}
 #adminLoginError{min-height:20px;margin:10px 0;color:#b45309;font-weight:800}
 @media(max-width:480px){#adminLoginModal .admin-login-card{padding:27px 19px 20px}.auto-confirm-card{padding:22px 17px 18px}}
+</style>
+
+
+<style id="auto-field-ready-v2">
+#customer .customer-ride-status{overflow:visible;text-align:initial}
+#customer .customer-ride-state-card{display:grid;gap:11px;padding:4px 0}
+#customer .customer-ride-state-title{display:block;text-align:center;color:#0a5d91;font-size:17px;font-weight:1000}
+#customer .customer-accepted-price{padding:10px 14px;border:1px solid rgba(232,143,44,.25);border-radius:13px;background:linear-gradient(120deg,#fff7e9,#fff);color:#b96517;text-align:center;font-size:25px;font-weight:1000}
+#customer .customer-ride-state-card>p{margin:0;color:#46647c;text-align:center;font-size:13px;line-height:1.8}
+#customer .customer-live-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#customer .customer-live-actions a,#customer .customer-live-actions button,#customer .customer-cancel-ride-button{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px;border:0;border-radius:12px;text-decoration:none;font:inherit;font-size:13px;font-weight:900}
+#customer .customer-driver-call-button{background:linear-gradient(135deg,#e6f8ef,#c8eedb);color:#176b48}
+#customer .customer-show-map-button{background:linear-gradient(135deg,#e9f4ff,#d5eaff);color:#155b91}
+#customer .customer-cancel-ride-button{width:100%;background:#fff0ed;color:#a53b2d;border:1px solid #f0c8c0}
+#customer .customer-ride-status button:disabled{opacity:.55;cursor:wait}
+@media(max-width:430px){#customer .customer-live-actions{grid-template-columns:1fr}}
+#driver .driver-auth-card .driver-password-wrap{position:relative}
+#driver .driver-auth-card .driver-password-wrap input{width:100%;box-sizing:border-box;padding-left:48px}
+#driver .driver-password-toggle{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:35px;height:35px;border:0;border-radius:10px;background:#eaf3fa;color:#145b91;font-size:18px}
+#driver .driver-remember-row{display:flex;align-items:center;gap:9px;margin:12px 0;color:#31536e;font-size:12px;font-weight:800;cursor:pointer}
+#driver .driver-remember-row input{width:17px;height:17px;min-height:17px;margin:0;accent-color:#0875b5}
+#driver .driver-login-error{min-height:18px;margin:7px 0;color:#b45309;font-size:12px;font-weight:800}
+#driver .driver-auth-card .driver-main-action{width:100%;min-height:51px;border-radius:13px;background:linear-gradient(135deg,#0875b5,#073b70)!important;color:#fff;font-weight:1000;box-shadow:0 8px 18px rgba(7,59,112,.18)}
+#driver .driver-section-heading{align-items:center;gap:14px}
+#driver .driver-requests-group{border:1px solid rgba(255,255,255,.65);box-shadow:0 10px 28px rgba(5,40,70,.10)}
+#driver #driverRides .ride,#driver #driverCurrentRides .ride{border:1px solid #dce8f1;border-radius:17px;background:linear-gradient(155deg,#fff,#f4f9fd);box-shadow:0 8px 20px rgba(7,47,79,.07)}
+#driver .driver-ride-head{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#driver .driver-ride-state{padding:5px 10px;border-radius:30px;background:#e8f3fb;color:#155b91;font-size:11px;font-weight:900}
+#driver .driver-ride-tools .btn,#driver .driver-ride-tools a,#driver #driverCurrentRides .actions .btn{min-height:45px;border-radius:12px;font-weight:900}
+#driver .driver-fare-proposal{border-color:#f0d6a4;border-radius:15px;background:linear-gradient(135deg,#fffaf0,#fff)}
+#driver .driver-fare-proposal input{min-height:49px;border-radius:12px;font-size:17px;text-align:center}
+@media(max-width:480px){#driver .driver-auth-card{padding:16px}#driver .driver-bottom-nav button{min-width:0}}
 </style>
 
 </body>
