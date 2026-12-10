@@ -6162,18 +6162,21 @@ async function loadNearbyDrivers(){
                 : "🚕";
             const isFemaleDriver = String(driver.gender || "").toLowerCase() === "female";
             const markerBackground = isFemaleDriver
-                ? "linear-gradient(145deg,#ff82bd,#c72b79)"
-                : "linear-gradient(145deg,#6421c7,#28134f)";
+                ? "linear-gradient(145deg,#F58BC0,#C72B79)"
+                : "linear-gradient(145deg,#1596D7,#075A98)";
             const carIcon = L.divIcon({
                 className:"nearby-driver-icon",
-                html:'<div style="width:40px;height:40px;border-radius:50%;background:'+markerBackground+';border:2px solid #fff;box-shadow:0 4px 12px #0006;display:flex;align-items:center;justify-content:center;font-size:22px;">'+serviceIcon+'</div>',
-                iconSize:[40,40],
-                iconAnchor:[20,20]
+                html:'<div class="auto-nearby-car-pin" style="width:48px;height:48px;border-radius:16px;background:'+markerBackground+';border:3px solid #fff;box-shadow:0 5px 16px rgba(4,45,78,.38);display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1;transform:rotate(-4deg);">'+serviceIcon+'</div>',
+                iconSize:[54,54],
+                iconAnchor:[27,27],
+                popupAnchor:[0,-25]
             });
             let marker = nearbyDriverMarkers[driverId];
             if(marker){
                 marker.setLatLng([lat,lng]);
                 marker.setIcon(carIcon);
+                if(!nearbyDriversLayer.hasLayer(marker)) marker.addTo(nearbyDriversLayer);
+                if(typeof marker.setZIndexOffset==="function") marker.setZIndexOffset(1800);
             }else{
                 marker = L.marker([lat,lng],{icon:carIcon,interactive:true});
                 nearbyDriverMarkers[driverId]=marker;
@@ -6203,8 +6206,15 @@ async function loadNearbyDrivers(){
                 '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#a06d10;font-weight:800;">' + ratingLabel + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
                 '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
             marker._tawsilaDriverData = driver;
-            if(!marker.getPopup()){
-                marker.bindPopup(popup,{closeButton:true,autoPan:true});
+            marker.bindPopup(popup,{closeButton:true,autoPan:true,keepInView:true,maxWidth:280});
+            marker.setZIndexOffset(1800);
+            marker._tawsilaDriverData = driver;
+        });
+        // Ensure every returned vehicle remains attached and visible above map tiles.
+        Object.keys(nearbyDriverMarkers).forEach(function(driverId){
+            const activeMarker=nearbyDriverMarkers[driverId];
+            if(liveIds.has(driverId) && activeMarker && !nearbyDriversLayer.hasLayer(activeMarker)){
+                activeMarker.addTo(nearbyDriversLayer);
             }
         });
         Object.keys(nearbyDriverMarkers).forEach(function(driverId){
@@ -8754,6 +8764,52 @@ tr:nth-child(even) td{background:#F7FAFD!important}
  #customer .customer-service-select-wrap{min-height:56px!important}
  #customer select#carType.customer-service-select{font-size:14px!important}
  #customer .customer-fare-policy{padding:13px!important;gap:10px!important}
+}
+</style>
+
+<style id="auto-map-visibility-comfort-v3">
+#customer .customer-card:has(#map){overflow:visible!important}
+#customer #map{
+ position:relative!important;z-index:2!important;display:block!important;
+ width:100%!important;height:clamp(340px,58vh,480px)!important;min-height:340px!important;
+ margin:12px 0 16px!important;border:2px solid #B9D8EC!important;border-radius:20px!important;
+ overflow:hidden!important;background:#EAF3F9!important;
+ box-shadow:0 10px 26px rgba(18,74,112,.13)!important;isolation:isolate!important;
+}
+#customer #map .leaflet-pane{z-index:400!important}
+#customer #map .leaflet-marker-pane{z-index:650!important}
+#customer #map .leaflet-tooltip-pane{z-index:700!important}
+#customer #map .leaflet-popup-pane{z-index:750!important}
+#customer #map .leaflet-control-container{z-index:800!important}
+#customer #map .leaflet-tile{filter:saturate(1.08) contrast(1.02)}
+#customer #map .leaflet-control-zoom a{
+ width:38px!important;height:38px!important;line-height:38px!important;
+ color:#075A98!important;background:#fff!important;border:1px solid #D2E4F0!important;
+ font-size:21px!important;font-weight:900!important;
+}
+#customer #map .leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.88)!important}
+#customer #map .leaflet-marker-icon.nearby-driver-icon{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ width:54px!important;height:54px!important;overflow:visible!important;
+}
+#customer #map .auto-nearby-car-pin{
+ position:relative!important;z-index:1800!important;opacity:1!important;visibility:visible!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.28)!important;
+}
+#customer #map .leaflet-marker-icon{visibility:visible!important;opacity:1!important}
+#customer #map .leaflet-popup-content-wrapper{
+ background:#fff!important;color:#20384C!important;border:1px solid #D7E7F2!important;
+ border-radius:15px!important;box-shadow:0 8px 24px rgba(10,55,90,.18)!important;
+}
+#customer #map .leaflet-popup-content{color:#20384C!important;font-family:"Cairo",Tahoma,sans-serif!important}
+#customer #map .leaflet-popup-tip{background:#fff!important}
+#customer #map .leaflet-popup-content button.nearby-driver-request{
+ color:#fff!important;background:linear-gradient(120deg,#087FC2,#075A98)!important;
+ font-family:"Cairo",Tahoma,sans-serif!important;font-weight:900!important;
+}
+@media(max-width:520px){
+ #customer #map{height:clamp(330px,55vh,430px)!important;min-height:330px!important;border-radius:17px!important}
+ #customer #map .leaflet-control-zoom a{width:35px!important;height:35px!important;line-height:35px!important}
 }
 </style>
 </body>
