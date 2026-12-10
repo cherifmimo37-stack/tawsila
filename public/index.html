@@ -8495,3 +8495,132 @@ html,body{
 
 
 
+
+
+<style id="auto-teal-white-type-responsive-finish">
+/* AUTO OUARGLA — teal premium finish, white button typography, responsive controls */
+:root{
+ --aw-orange:#16a99b!important;
+ --aw-orange-2:#35c7b6!important;
+ --aw-orange-soft:#e7f8f5!important;
+ --aw-cyan:#16a99b!important;
+ --aw-cyan-soft:#e7f8f5!important;
+ --tw-gold:#16a99b!important;
+ --tw-gold-deep:#0b897e!important;
+ --aw-line:#d9e8e8!important;
+}
+/* استبدال البرتقالي بدرجة تركواز راقية */
+#customer .customer-order-button,
+#driver .driver-main-action,
+#driver .driver-auth-card .driver-main-action,
+#adminLoginSubmit,
+.btn-primary,.btn-green,.btn-success,
+#driver .driver-online-card .btn,
+#driver #driverOnlineButton,
+#driver .driver-fare-proposal .btn{
+ color:#fff!important;
+ background:linear-gradient(135deg,#20b8a8,#087f83)!important;
+ border:1px solid rgba(255,255,255,.2)!important;
+ font-weight:900!important;
+}
+/* كتابة واضحة وبيضاء على الأزرار الرئيسية وأزرار التنقل */
+.btn-primary,.btn-green,.btn-success,.btn-red,
+#adminLoginSubmit,.driver-main-action,
+#driver .driver-auth-switch button.active,
+#driver .driver-service-option.selected,
+#driverBottomNav button.active,
+#adminBottomNav button.active,
+#admin .admin-bottom-nav button.active,
+#customer .customer-order-button,
+#customer .gps-button,
+#admin .admin-action-btn{
+ color:#fff!important;
+ font-weight:900!important;
+}
+#driver .driver-auth-switch button.active,
+#driver .driver-service-option.selected,
+#driverBottomNav button.active,
+#adminBottomNav button.active,
+#admin .admin-bottom-nav button.active{
+ background:linear-gradient(135deg,#20b8a8,#087f83)!important;
+}
+/* إزالة الإطار الأزرق من خيار تذكر الهاتف مع الحفاظ على وضوح علامة الاختيار */
+#driver .driver-remember-row{
+ display:flex!important;align-items:center!important;gap:10px!important;
+ padding:8px 0!important;border:0!important;outline:0!important;
+ box-shadow:none!important;background:transparent!important;
+}
+#driver .driver-remember-row:focus,
+#driver .driver-remember-row:focus-within{
+ outline:0!important;box-shadow:none!important;border:0!important;
+}
+#driver .driver-remember-row input[type="checkbox"]{
+ width:17px!important;height:17px!important;min-height:17px!important;
+ margin:0!important;padding:0!important;flex:0 0 17px!important;
+ accent-color:#109b90!important;outline:0!important;box-shadow:none!important;
+}
+#driver .driver-remember-row input[type="checkbox"]:focus{
+ outline:0!important;box-shadow:none!important;
+}
+/* نافذة دخول الإدارة: إطار محايد ناعم بلا حدود زرقاء أو بنفسجية */
+.admin-login-card{
+ width:min(100%,410px)!important;
+ border:1px solid #e2ecee!important;
+ border-radius:22px!important;
+ background:linear-gradient(155deg,#fff,#f4faf9)!important;
+ box-shadow:0 24px 65px rgba(3,25,42,.28)!important;
+}
+.admin-login-card h2{color:#087f83!important;font-weight:900!important}
+.admin-login-card input{
+ border:1px solid #dce8e9!important;
+ background:#f8fbfb!important;
+ border-radius:13px!important;
+}
+.admin-login-card input:focus{
+ border-color:#16a99b!important;
+ box-shadow:0 0 0 3px rgba(22,169,155,.12)!important;
+ outline:0!important;
+}
+#adminLoginSubmit{background:linear-gradient(135deg,#20b8a8,#087f83)!important;color:#fff!important;font-weight:900!important}
+.admin-login-close{color:#59717a!important}
+/* توحيد لون الأزرار النصية وتغليظ الخط مع عدم المساس بعناصر الإدخال */
+button,.btn{font-family:"Cairo",Tahoma,Arial,sans-serif!important;font-weight:850}
+.btn{font-size:clamp(13px,1.8vw,16px)!important;letter-spacing:0!important}
+#driver .driver-auth-card .driver-main-action,
+#customer .customer-order-button,
+#adminLoginSubmit{font-weight:1000!important;letter-spacing:0!important}
+/* لمسات التركواز تحل محل اللمسات البرتقالية في البطاقات والعناصر المحددة */
+#customer .customer-welcome,
+#driver .driver-topbar,#admin .admin-topbar,.driver-profile-hero{
+ border-bottom-color:#16a99b!important;
+}
+#customer .car-choice.selected,
+#driver .driver-service-option.selected{
+ border-color:#16a99b!important;
+ box-shadow:0 0 0 2px rgba(22,169,155,.12)!important;
+}
+#customer .customer-fare-offer:before{background:linear-gradient(90deg,#16a99b,#087f83,#62cfc1)!important}
+#admin .admin-bottom-nav button.active{color:#fff!important}
+/* توافق العرض والارتفاع مع الهواتف الصغيرة والكبيرة */
+html,body{width:100%;max-width:100%;overflow-x:hidden!important}
+img,video,canvas,svg{max-width:100%}
+input,select,textarea,button{max-width:100%;min-width:0}
+@media(max-width:600px){
+ .container{padding-left:10px!important;padding-right:10px!important}
+ .card,.panel,.customer-card,.admin-panel,.driver-auth-card{padding:clamp(12px,3.5vw,18px)!important}
+ .actions{flex-wrap:wrap!important}
+ .actions button{flex:1 1 135px!important;min-width:0!important}
+ .admin-login-overlay{padding:14px!important}
+ .admin-login-card{width:100%!important;max-width:390px!important;padding:25px 17px!important}
+ #driver .driver-remember-row{font-size:12px!important;line-height:1.7!important}
+ #driverBottomNav button,#adminBottomNav button{font-size:clamp(10px,2.8vw,12px)!important}
+}
+@media(min-width:601px) and (max-width:900px){
+ .container{padding-left:14px!important;padding-right:14px!important}
+ .card,.panel,.customer-card{padding:18px!important}
+}
+@supports(padding:max(0px)){
+ .admin-login-overlay{padding: max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important}
+}
+</style>
+
