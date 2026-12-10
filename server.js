@@ -622,6 +622,20 @@ async function initializeDatabase() {
         )
     `);
 
+    // الطلبات التي يخفيها السائق من قائمته فقط، دون حذف طلب الزبون من النظام.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_hidden_rides (
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            ride_id BIGINT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (driver_id, ride_id)
+        )
+    `);
+    await pool.query(`
+        CREATE INDEX IF NOT EXISTS driver_hidden_rides_ride_id_idx
+        ON driver_hidden_rides(ride_id)
+    `);
+
     // تتبع آخر تحديث للطلب حتى تظهر حالات القبول والرفض والإلغاء مؤقتاً في لوحة السائق.
     await pool.query(`
         ALTER TABLE rides
@@ -1076,41 +1090,47 @@ app.get("/api/rides", async (req, res) => {
 `SELECT r.*
  FROM rides AS r
  WHERE (
-     r.status = 'pending'
-     AND (
-         r.driver_id = $1
-         OR (
-             r.driver_id IS NULL
-             AND EXISTS (
-                 SELECT 1
-                 FROM drivers AS d
-                 WHERE d.id = $1
-                   AND d.online = TRUE
-                   AND d.subscription_status = 'active'
-                   AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
-                   AND d.latitude IS NOT NULL
-                   AND d.longitude IS NOT NULL
-                   AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
-                   AND (
-                       6371 * ACOS(LEAST(1, GREATEST(-1,
-                           COS(RADIANS(d.latitude))
-                           * COS(RADIANS((r.pickup_location->>'lat')::double precision))
-                           * COS(RADIANS((r.pickup_location->>'lng')::double precision) - RADIANS(d.longitude))
-                           + SIN(RADIANS(d.latitude))
-                           * SIN(RADIANS((r.pickup_location->>'lat')::double precision))
-                       )))
-                   ) <= 15
+     (
+         r.status = 'pending'
+         AND (
+             r.driver_id = $1
+             OR (
+                 r.driver_id IS NULL
+                 AND EXISTS (
+                     SELECT 1
+                     FROM drivers AS d
+                     WHERE d.id = $1
+                       AND d.online = TRUE
+                       AND d.subscription_status = 'active'
+                       AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
+                       AND d.latitude IS NOT NULL
+                       AND d.longitude IS NOT NULL
+                       AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+                       AND (
+                           6371 * ACOS(LEAST(1, GREATEST(-1,
+                               COS(RADIANS(d.latitude))
+                               * COS(RADIANS((r.pickup_location->>'lat')::double precision))
+                               * COS(RADIANS((r.pickup_location->>'lng')::double precision) - RADIANS(d.longitude))
+                               + SIN(RADIANS(d.latitude))
+                               * SIN(RADIANS((r.pickup_location->>'lat')::double precision))
+                           )))
+                       ) <= 15
+                 )
              )
          )
      )
- )
- OR (
-     r.driver_id = $1
-     AND r.status IN ('offered', 'accepted', 'started', 'rejected', 'cancelled')
+     OR (
+         r.driver_id = $1
+         AND r.status IN ('offered', 'accepted', 'started', 'rejected', 'cancelled')
+     )
  )
  AND (
      r.status NOT IN ('rejected', 'cancelled')
      OR r.updated_at >= NOW() - INTERVAL '15 minutes'
+ )
+ AND NOT EXISTS (
+     SELECT 1 FROM driver_hidden_rides AS hidden
+     WHERE hidden.driver_id = $1 AND hidden.ride_id = r.id
  )
  ORDER BY r.created_at DESC`
 ,
@@ -1136,6 +1156,16 @@ app.delete("/api/driver/requests/:id", async (req, res) => {
         if(!driver) return res.status(401).json({success:false,message:"جلسة الدخول غير صالحة"});
         const id=String(req.params.id||"");
         if(!/^\d+$/.test(id)) return res.status(400).json({success:false,message:"رقم الطلب غير صحيح"});
+        const rideResult=await pool.query("SELECT id,driver_id,status FROM rides WHERE id=$1",[id]);
+        if(!rideResult.rowCount) return res.status(404).json({success:false,message:"الطلب غير موجود."});
+        const ride=rideResult.rows[0];
+        if(ride.status==="pending" && ride.driver_id===null){
+            await pool.query(
+                "INSERT INTO driver_hidden_rides(driver_id,ride_id) VALUES($1,$2) ON CONFLICT(driver_id,ride_id) DO NOTHING",
+                [String(driver.id),id]
+            );
+            return res.json({success:true,hidden:true,deletedCount:1,message:"تم إخفاء الطلب من قائمتك فقط."});
+        }
         const result=await pool.query("DELETE FROM rides WHERE id=$1 AND driver_id=$2 AND status IN ('pending','offered','rejected','cancelled') RETURNING id",[id,String(driver.id)]);
         if(!result.rowCount) return res.status(409).json({success:false,message:"لا يمكن حذف هذا الطلب؛ قد لا يكون تابعاً لحسابك أو أن الرحلة بدأت بالفعل."});
         return res.json({success:true,deletedCount:result.rowCount,message:"تم حذف الطلب من حسابك."});
