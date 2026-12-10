@@ -4069,7 +4069,7 @@ customerRideSubmitting = true;
         ? "\nالسائق: " + (selectedNearbyDriver.name || "سائق أوطو") + " — " + (selectedNearbyDriver.car || "سيارة أجرة")
         : "";
 
-    if(!confirm("تأكيد طلب الرحلة؟\\nمن: " + pickup + "\\nإلى: " + destination + "\\nالسعر يحدده السائق، ولن تبدأ الرحلة إلا بعد موافقتك عليه." + targetDriverLabel)){
+    if(!await showAutoConfirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر يحدده السائق، ولن تبدأ الرحلة إلا بعد موافقتك عليه." + targetDriverLabel,"تأكيد طلب الرحلة","إرسال الطلب")){
         customerRideSubmitting = false;
         if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
         return;
@@ -4993,7 +4993,7 @@ async function deleteDriverRequest(rideId){
 async function clearDriverHistory(){
     if(!currentDriver || !currentDriver.id) return;
 
-    if(!confirm("تنبيه: سيتم حذف جميع الرحلات المكتملة من سجل حسابك نهائياً. لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟")) return;
+    if(!await showAutoConfirm("سيتم حذف جميع الرحلات المكتملة من سجل حسابك نهائياً. لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟","حذف سجل الرحلات","حذف السجل")) return;
 
     const token = localStorage.getItem("driverSessionToken");
     if(!token){
@@ -5036,7 +5036,7 @@ async function deleteSelectedDriverHistory(){
     const selected=[...document.querySelectorAll("#driverCompletedRides .driver-history-select:checked")]
         .map(input=>String(input.value));
     if(!selected.length){alert("حدد رحلة واحدة على الأقل لحذفها.");return;}
-    if(!confirm("سيتم حذف "+selected.length+" رحلة مكتملة من سجل حسابك فقط. هل تريد المتابعة؟")) return;
+    if(!await showAutoConfirm("سيتم حذف "+selected.length+" رحلة مكتملة من سجل حسابك فقط. هل تريد المتابعة؟","حذف الرحلات المحددة","حذف المحدد")) return;
     const token=localStorage.getItem("driverSessionToken");
     if(!token){alert("انتهت جلسة الدخول. سجّل الدخول من جديد.");return;}
     const button=document.getElementById("deleteSelectedDriverHistoryButton");
@@ -5620,7 +5620,7 @@ function toggleAllAdminRides(checked){
     updateAdminRideSelection();
 }
 async function deleteAdminRide(id){
-    if(!confirm("هل أنت متأكد من حذف هذه الرحلة نهائياً؟ لا يمكن التراجع عن هذا الإجراء."))return;
+    if(!await showAutoConfirm("هل أنت متأكد من حذف هذه الرحلة نهائياً؟ لا يمكن التراجع عن هذا الإجراء.","حذف الرحلة","حذف نهائي"))return;
     const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
     try{
         const r=await fetch("/api/admin/rides/"+encodeURIComponent(id),{method:"DELETE",headers:{"x-admin-key":key}});
@@ -5631,7 +5631,7 @@ async function deleteAdminRide(id){
 async function deleteSelectedAdminRides(){
     const ids=[...document.querySelectorAll("#adminRides .admin-ride-checkbox:checked")].map(x=>Number(x.value)).filter(x=>Number.isSafeInteger(x)&&x>0);
     if(!ids.length){alert("حدد رحلة واحدة على الأقل للحذف");return;}
-    if(!confirm("سيتم حذف "+ids.length+" رحلة محددة نهائياً. هل تريد المتابعة؟"))return;
+    if(!await showAutoConfirm("سيتم حذف "+ids.length+" رحلة محددة نهائياً. هل تريد المتابعة؟","حذف الرحلات المحددة","حذف المحدد"))return;
     const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
     try{
         const r=await fetch("/api/admin/rides",{method:"DELETE",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify({ids})});
@@ -5808,20 +5808,20 @@ function loadAdminCustomers(){
 }
 
 async function adminDeleteCustomer(id,name){
- if(!confirm(`تأكيد حذف سجل الزبون "${name}"؟\nسيتم حذف بياناته فقط ولن تُحذف رحلاته السابقة.`))return;
+ if(!await showAutoConfirm(`تأكيد حذف سجل الزبون "${name}"؟\nسيتم حذف بياناته فقط ولن تُحذف رحلاته السابقة.`,"حذف سجل الزبون","حذف السجل"))return;
  const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
  try{const r=await fetch(`/api/admin/customers/${Number(id)}`,{method:"DELETE",headers:{"x-admin-key":key}});const d=await r.json();if(!r.ok||!d.success){alert(d.message||"تعذر الحذف");return;}await loadAdmin();alert("تم حذف سجل الزبون مع الاحتفاظ برحلاته.");}catch(e){console.error(e);alert("تعذر الاتصال بالخادم");}
 }
 async function adminDeleteDriver(id,name){
- if(!confirm(`تحذير: حذف حساب السائق "${name}" نهائياً؟\nستنتهي جلساته ويحذف سجل اشتراكاته، مع الاحتفاظ بالرحلات السابقة دون ربطها بالحساب المحذوف. لا يمكن التراجع.`))return;
+ if(!await showAutoConfirm(`تحذير: حذف حساب السائق "${name}" نهائياً؟\nستنتهي جلساته ويحذف سجل اشتراكاته، مع الاحتفاظ بالرحلات السابقة دون ربطها بالحساب المحذوف. لا يمكن التراجع.`,"حذف حساب السائق","حذف نهائي"))return;
  const key=sessionStorage.getItem("tawsilaAdminKey");if(!key){alert("يرجى تسجيل الدخول إلى الإدارة من جديد");return;}
  try{const r=await fetch(`/api/admin/drivers/${Number(id)}`,{method:"DELETE",headers:{"x-admin-key":key}});const d=await r.json();if(!r.ok||!d.success){alert(d.message||"تعذر حذف الحساب");return;}await loadAdmin();alert("تم حذف حساب السائق.");}catch(e){console.error(e);alert("تعذر الاتصال بالخادم");}
 }
 
-function logoutAdmin(){
+async function logoutAdmin(){
     const modal = document.getElementById("adminLogoutModal");
     if(!modal) {
-        if(!confirm("هل تريد إنهاء جلسة الإدارة والعودة إلى واجهة البداية؟")) return;
+        if(!await showAutoConfirm("هل تريد إنهاء جلسة الإدارة والعودة إلى واجهة البداية؟","تسجيل الخروج من الإدارة","خروج")) return;
         confirmAdminLogout();
         return;
     }
@@ -5960,7 +5960,7 @@ async function adminUpdateSubscription(driverId, action){
         ? "هل تريد تفعيل اشتراك هذا السائق لمدة شهر؟"
         : "هل تريد تجديد اشتراك هذا السائق لمدة شهر إضافي؟";
 
-    if(!confirm(confirmation)){
+    if(!await showAutoConfirm(confirmation,"تأكيد الاشتراك",action === "activate" ? "تفعيل الاشتراك" : "تجديد الاشتراك")){
         return;
     }
 
@@ -7067,8 +7067,8 @@ async function updateCustomerLiveRideMap(ride){
     setTimeout(()=>{if(customerLiveMap) customerLiveMap.invalidateSize(true);},100);
 }
 
-function forgetCustomerRideTracking(){
-    if(!confirm("هل تريد إغلاق متابعة الطلب القديم والعودة إلى إنشاء طلب جديد؟\nملاحظة: هذا الإجراء يخفي المتابعة من هاتفك فقط ولا يلغي رحلة نشطة لدى السائق.")) return;
+async function forgetCustomerRideTracking(){
+    if(!await showAutoConfirm("هل تريد إغلاق متابعة الطلب القديم والعودة إلى إنشاء طلب جديد؟\nملاحظة: هذا الإجراء يخفي المتابعة من هاتفك فقط ولا يلغي رحلة نشطة لدى السائق.","إغلاق متابعة الطلب","إغلاق المتابعة")) return;
     stopCustomerRideStatusUpdates();
     localStorage.removeItem("currentRideId");
     localStorage.removeItem("currentRideTrackingToken");
@@ -7112,7 +7112,7 @@ async function cancelCustomerRide(){
     const rideId=localStorage.getItem("currentRideId");
     const trackingToken=localStorage.getItem("currentRideTrackingToken");
     if(!rideId || !trackingToken) return;
-    if(!confirm("هل تريد إلغاء طلب الرحلة؟")) return;
+    if(!await showAutoConfirm("هل تريد إلغاء طلب الرحلة؟","إلغاء طلب الرحلة","إلغاء الطلب")) return;
     const buttons=document.querySelectorAll("#customerRideStatus button");
     buttons.forEach(button=>button.disabled=true);
     try{
@@ -7144,9 +7144,9 @@ async function respondToDriverOffer(action){
     if(!rideId || !trackingToken) return;
 
     const accepting = action === "accept";
-    if(!confirm(accepting
+    if(!await showAutoConfirm(accepting
         ? "تأكيد قبول سعر السائق؟ بعد الموافقة يصبح السعر نهائياً."
-        : "هل تريد رفض عرض السعر؟ سيتم إنهاء هذا الطلب.")) return;
+        : "هل تريد رفض عرض السعر؟ سيتم إنهاء هذا الطلب.","الرد على عرض السائق",accepting ? "قبول السعر" : "رفض العرض")) return;
 
     const buttons = document.querySelectorAll("#customerRideStatus button");
     buttons.forEach(button => button.disabled = true);
