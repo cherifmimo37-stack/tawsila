@@ -205,13 +205,13 @@ if (host != "tawsila-rdxk.onrender.com") {
             val manager = getSystemService(NotificationManager::class.java)
 
             // Remove the previous loud channel; Android locks sound settings after creation.
-            manager.deleteNotificationChannel("tawsila_urgent_alerts_v4")
+            manager.deleteNotificationChannel("tawsila_notifications_v5")
 
-            val channelId = "tawsila_notifications_v5"
+            val channelId = "tawsila_notifications_v6"
             if (manager.getNotificationChannel(channelId) == null) {
                 val hornSound = Uri.parse("android.resource://" + packageName + "/" + R.raw.auto_taxi_horn)
                 val audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build()
                 val channel = NotificationChannel(
@@ -221,7 +221,7 @@ if (host != "tawsila-rdxk.onrender.com") {
                 ).apply {
                     description = "تنبيه قصير بصوت بيب بيب الكلاسيكي للطلبات وتحديثات الرحلات"
                     enableVibration(true)
-                    vibrationPattern = longArrayOf(0, 120, 80, 120)
+                    vibrationPattern = longArrayOf(0, 420, 120, 420, 120, 650)
                     enableLights(false)
                     setSound(hornSound, audioAttributes)
                     setShowBadge(true)

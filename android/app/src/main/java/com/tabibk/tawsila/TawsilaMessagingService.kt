@@ -46,14 +46,14 @@ class TawsilaMessagingService : FirebaseMessagingService() {
         rideId: String?,
         event: String?
     ) {
-        val channelId = "tawsila_notifications_v5"
+        val channelId = "tawsila_notifications_v6"
         val manager = getSystemService(NotificationManager::class.java)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(channelId) == null) {
             val sound = Uri.parse("android.resource://$packageName/${R.raw.auto_taxi_horn}")
             val attributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
             val channel = NotificationChannel(
@@ -63,7 +63,7 @@ class TawsilaMessagingService : FirebaseMessagingService() {
             ).apply {
                 description = "بيب بيب قصير لتحديثات الطلبات والرحلات"
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 120, 80, 120)
+                vibrationPattern = longArrayOf(0, 420, 120, 420, 120, 650)
                 enableLights(false)
                 setSound(sound, attributes)
             }

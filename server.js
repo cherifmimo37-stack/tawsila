@@ -42,7 +42,7 @@ async function sendPushToTokens(tokens, title, body, data = {}) {
                 priority: "high",
                 ttl: 15 * 60 * 1000,
                 notification: {
-                    channelId: "tawsila_notifications_v5",
+                    channelId: "tawsila_notifications_v6",
                     tag: "tawsila-" + String(data.rideId || "ride"),
                     defaultVibrateTimings: false,
                     vibrateTimingsMillis: [0, 120, 80, 120]

@@ -489,3 +489,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .driver-profile-card-icon,.driver-profile-subscription-icon{background:linear-gradient(145deg,#e5f2fc,#fff0e1)!important;color:#1769a8!important}
 .driver-profile-tip{border-color:#efc18f!important;background:linear-gradient(120deg,#fff4e8,#edf5fc)!important;color:#315a78!important}
 @media(prefers-reduced-motion:reduce){.page.active{animation:none!important}}
+
+
+/* AUTO full-screen blue/orange blended color background — no photos or patterns */
+html,body{width:100%;min-height:100%;background:linear-gradient(135deg,#073b70 0%,#086eaa 34%,#e87520 72%,#ff9b35 100%)!important;background-attachment:fixed!important;color:#12324b}
+body{background-image:linear-gradient(135deg,rgba(5,55,102,.96) 0%,rgba(9,103,158,.94) 38%,rgba(231,112,28,.92) 72%,rgba(255,157,52,.94) 100%)!important}
+.page,#customer.page,#driver.page,#admin.page,.admin-page{min-height:100dvh!important;background:linear-gradient(145deg,rgba(5,58,105,.94),rgba(12,111,166,.90) 46%,rgba(231,112,28,.88) 100%)!important;background-image:linear-gradient(145deg,rgba(5,58,105,.94),rgba(12,111,166,.90) 46%,rgba(231,112,28,.88) 100%)!important;background-attachment:fixed!important}
+.tawsila-home{background:linear-gradient(135deg,#073b70 0%,#0875b5 42%,#ed791f 100%)!important;border:0!important;border-radius:0!important;min-height:100dvh!important;box-shadow:none!important}
+#driver.page.active,#admin.page.active{background:linear-gradient(145deg,#073b70 0%,#0875b5 48%,#ed791f 100%)!important;background-image:linear-gradient(145deg,#073b70 0%,#0875b5 48%,#ed791f 100%)!important}
+#customer .customer-card,#customer .customer-welcome,#customer .customer-fare-policy,#driver .driver-auth,#driver .driver-online-card,#driver #driverPanel .card,#driver .driver-requests-group,#driver #driverCompletedRides,#admin .admin-panel,#admin .admin-stat-card{background:rgba(255,255,255,.94)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
