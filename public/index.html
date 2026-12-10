@@ -7926,3 +7926,30 @@ body:has(#driver.page.active),body:has(#admin.page.active){height:100dvh!importa
  #adminBottomNav button{min-height:49px!important}
 }
 </style>
+
+
+<style id="auto-no-photo-background-final">
+/* AUTO — إلغاء صور الخلفية من كل الواجهات مع الإبقاء على التدرج الأزرق والبرتقالي */
+html,body{
+  background-color:#073b70!important;
+  background-image:linear-gradient(135deg,#073b70 0%,#086eaa 38%,#e87520 76%,#ff9b35 100%)!important;
+  background-attachment:fixed!important;
+}
+.page,#customer.page,#driver.page,#admin.page,.admin-page,
+#customer.page.active,#driver.page.active,#admin.page.active{
+  background-color:#086eaa!important;
+  background-image:linear-gradient(145deg,#073b70 0%,#0875b5 48%,#ed791f 100%)!important;
+  background-attachment:fixed!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important;
+}
+.tawsila-home{
+  background-color:#073b70!important;
+  background-image:linear-gradient(135deg,#073b70 0%,#0875b5 48%,#ed791f 100%)!important;
+  border:0!important;
+}
+#driver .driver-topbar,#admin .admin-topbar,.driver-profile-hero{
+  background-color:#0b4777!important;
+  background-image:linear-gradient(115deg,#082b4c 0%,#105f99 58%,#e87520 100%)!important;
+}
+</style>
