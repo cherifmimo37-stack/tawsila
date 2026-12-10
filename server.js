@@ -2331,6 +2331,7 @@ app.get("/api/rides/:id", async (req, res) => {
                 r.destination_coords,
                 r.tracking_token_hash,
                 d.name AS driver_name,
+                d.phone AS driver_phone,
                 d.car AS driver_car,
                 d.plate AS driver_plate,
                 d.latitude,
@@ -2398,6 +2399,7 @@ app.get("/api/rides/:id", async (req, res) => {
                 destinationCoords: ride.destination_coords || null,
                 driver: ride.driver_name ? {
                     name: ride.driver_name,
+                    phone: ride.driver_phone || "",
                     car: ride.driver_car || "",
                     plate: ride.driver_plate || ""
                 } : null,
