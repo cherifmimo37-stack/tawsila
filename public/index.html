@@ -3954,6 +3954,7 @@ function showPage(page, fromPhoneBack = false){
 
     if(page === "driver"){
         try {
+            if(!currentDriver && typeof showDriverAuthForm === "function") showDriverAuthForm("login");
             if(!currentDriver) restoreDriverSession();
             else loadDriverRides();
         } catch(driverError) { console.error("Driver page init:", driverError); }
@@ -4469,8 +4470,8 @@ async function loginDriver(){
     }catch(error){
 
         console.error("Driver login error:",error);
-
-        alert("❌ تعذر الاتصال بالخادم");
+        if(loginError) loginError.textContent="تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مجدداً.";
+        else alert("❌ تعذر الاتصال بالخادم");
 
     }
 
@@ -7837,9 +7838,9 @@ function showDriverPanel(){
             </div>
             <div class="driver-profile-edit">
                 <h3>🔐 تغيير كلمة المرور</h3>
-                <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><input id="driverCurrentPassword" type="password" autocomplete="current-password"></div>
-                <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div>
-                <div class="form-group"><label for="driverConfirmPassword">تأكيد كلمة المرور الجديدة</label><input id="driverConfirmPassword" type="password" minlength="8" autocomplete="new-password"></div>
+                <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><div class="driver-password-wrap"><input id="driverCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverCurrentPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
+                <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverNewPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
+                <div class="form-group"><label for="driverConfirmPassword">تأكيد كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverConfirmPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverConfirmPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
                 <button type="button" class="btn btn-primary" onclick="changeDriverPassword()">🔒 تحديث كلمة المرور</button>
             </div>
             <div class="driver-profile-subscription">
@@ -8026,6 +8027,13 @@ async function confirmDriverLogout(){
 #driver .driver-fare-proposal{border-color:#f0d6a4;border-radius:15px;background:linear-gradient(135deg,#fffaf0,#fff)}
 #driver .driver-fare-proposal input{min-height:49px;border-radius:12px;font-size:17px;text-align:center}
 @media(max-width:480px){#driver .driver-auth-card{padding:16px}#driver .driver-bottom-nav button{min-width:0}}
+</style>
+
+
+<style id="auto-driver-password-visibility-v1">
+#driver .driver-profile-edit .driver-password-wrap{position:relative}
+#driver .driver-profile-edit .driver-password-wrap input{width:100%;box-sizing:border-box;padding-left:48px}
+#driver .driver-profile-edit .driver-password-toggle{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:35px;height:35px;border:0;border-radius:10px;background:#eaf3fa;color:#145b91;font-size:18px}
 </style>
 
 </body>
