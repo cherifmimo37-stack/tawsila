@@ -297,3 +297,5 @@ if (host != "tawsila-rdxk.onrender.com") {
         super.onDestroy()
     }
 }
+
+// Rebuild trigger after removing duplicate generated taxi horn resource.
