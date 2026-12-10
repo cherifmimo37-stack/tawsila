@@ -3209,7 +3209,7 @@ input,select,textarea{border-radius:13px}
 
   <div class="customer-fare-policy">
     <span aria-hidden="true">💬</span>
-    <div><strong>السعر يحدده السائق</strong><small>ستصلك قيمة العرض قبل تأكيد الرحلة، ولك حرية القبول أو الرفض أو الإلغاء.</small></div>
+    <div><strong>عرض التسعيرة من السائق</strong><small>يصلك عرض السعر قبل تأكيد الرحلة. راجع المبلغ واختر القبول أو الرفض أو إلغاء الطلب بكل حرية.</small></div>
   </div>
 
   <button type="button" id="customerOrderButton" class="customer-order-button"
@@ -8547,6 +8547,168 @@ tr:nth-child(even) td{background:#F7FAFD!important}
  #customer,#driver{padding-left:10px!important;padding-right:10px!important}
  #admin .admin-panel,#driver .driver-content-section,#customer .customer-card{border-radius:16px!important}
  #adminLoginModal .admin-login-card{padding:25px 18px 20px!important}
+}
+</style>
+
+<style id="auto-customer-pro-layout-v2">
+/* Customer booking screen — polished light blue/orange visual system */
+#customer{
+ width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+ padding:clamp(12px,2.6vw,26px) clamp(12px,3vw,28px) 42px!important;
+ background:linear-gradient(180deg,#F2F8FD 0%,#EAF4FB 52%,#F7FAFD 100%)!important;
+ color:#20384C!important;
+}
+#customer .auto-page-brand{
+ max-width:980px!important;margin:0 auto 14px!important;padding:8px 4px!important;
+ display:flex!important;align-items:center!important;gap:12px!important;
+}
+#customer .auto-page-brand img{width:54px!important;height:54px!important;object-fit:contain!important}
+#customer .auto-page-brand strong{color:#075A96!important;font-size:23px!important;font-weight:1000!important}
+#customer .auto-page-brand-location{color:#F07818!important;font-weight:900!important}
+#customer .auto-page-brand small{color:#71879A!important;font-weight:700!important}
+#customer .customer-welcome{
+ max-width:980px!important;margin:0 auto 16px!important;padding:clamp(18px,3vw,28px)!important;
+ min-height:116px!important;box-sizing:border-box!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:15px!important;
+ border:1px solid rgba(255,255,255,.55)!important;border-bottom:4px solid #F07818!important;
+ border-radius:22px!important;background:linear-gradient(115deg,#075A98 0%,#087FC2 65%,#1596D7 100%)!important;
+ box-shadow:0 12px 25px rgba(7,91,150,.15)!important;color:#fff!important;
+}
+#customer .customer-welcome h1{font-size:clamp(19px,4vw,27px)!important;font-weight:1000!important;color:#fff!important;margin:7px 0!important}
+#customer .customer-welcome p{color:rgba(255,255,255,.9)!important;font-size:13px!important;line-height:1.8!important}
+#customer .customer-welcome img{width:clamp(65px,12vw,94px)!important;height:clamp(65px,12vw,94px)!important;object-fit:contain!important}
+#customer .customer-steps{
+ max-width:980px!important;margin:0 auto 16px!important;padding:12px 14px!important;
+ display:flex!important;justify-content:space-around!important;gap:8px!important;
+ background:#fff!important;border:1px solid #D8E7F2!important;border-radius:16px!important;
+ box-shadow:0 5px 15px rgba(20,72,112,.05)!important;
+}
+#customer .customer-step{display:flex!important;align-items:center!important;gap:8px!important;color:#70869A!important;font-weight:800!important;font-size:12px!important}
+#customer .customer-step b{
+ display:grid!important;place-items:center!important;width:27px!important;height:27px!important;
+ border-radius:50%!important;background:#E6F2FA!important;color:#0875B9!important;font-weight:1000!important;
+}
+#customer .customer-step.active b{background:linear-gradient(135deg,#1596D7,#0866A5)!important;color:#fff!important}
+#customer .customer-card{
+ max-width:980px!important;margin:0 auto 14px!important;padding:clamp(15px,2.7vw,23px)!important;
+ border:1px solid #D8E7F2!important;border-radius:19px!important;
+ background:linear-gradient(155deg,#fff 0%,#F8FBFE 100%)!important;
+ box-shadow:0 8px 22px rgba(20,72,112,.065)!important;
+}
+#customer .customer-section-title{
+ display:flex!important;align-items:center!important;gap:12px!important;
+ margin:0 0 17px!important;padding:0 0 13px!important;border-bottom:1px solid #E6EFF6!important;
+}
+#customer .customer-icon{
+ display:grid!important;place-items:center!important;flex:0 0 43px!important;width:43px!important;height:43px!important;
+ border-radius:14px!important;background:linear-gradient(145deg,#E4F3FC,#F3F9FD)!important;
+ border:1px solid #D5E8F5!important;color:#0875B9!important;font-size:21px!important;
+}
+#customer .customer-section-title h2{color:#075A96!important;font-size:17px!important;font-weight:1000!important;margin:0 0 3px!important}
+#customer .customer-section-title p{color:#71879A!important;font-size:11px!important;margin:0!important}
+#customer .customer-card label,#customer .customer-service-label{
+ display:block!important;margin:0 0 8px!important;color:#31536E!important;font-size:13px!important;font-weight:900!important;
+}
+#customer .customer-card input:not([type=radio]),#customer .customer-card select{
+ width:100%!important;min-height:49px!important;box-sizing:border-box!important;
+ padding:11px 14px!important;border:1px solid #D2E2EE!important;border-radius:13px!important;
+ background:#fff!important;color:#20384C!important;font-family:"Cairo",Tahoma,sans-serif!important;
+ font-size:14px!important;font-weight:700!important;box-shadow:inset 0 1px 2px rgba(20,72,112,.025)!important;
+}
+#customer .customer-card input:focus,#customer .customer-card select:focus{
+ border-color:#1596D7!important;box-shadow:0 0 0 3px rgba(21,150,215,.12)!important;
+}
+#customer .gps-button{
+ width:100%!important;min-height:58px!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ flex-wrap:wrap!important;gap:5px 10px!important;padding:11px 14px!important;margin:0 0 12px!important;
+ color:#fff!important;background:linear-gradient(115deg,#087FC2,#075A98)!important;
+ border:0!important;border-radius:14px!important;box-shadow:0 7px 16px rgba(8,117,185,.15)!important;
+}
+#customer .gps-button b{color:#fff!important;font-weight:900!important}
+#customer .gps-button small{color:rgba(255,255,255,.83)!important}
+#customer .location-message,#customer .distance-message{
+ padding:11px 13px!important;margin:9px 0!important;border:1px solid #D8EAF6!important;
+ border-radius:12px!important;background:#EFF7FC!important;color:#35617F!important;font-weight:800!important;font-size:12px!important;
+}
+#customer .map-heading{
+ display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:6px!important;
+ margin:14px 0 9px!important;color:#245474!important;font-size:12px!important;
+}
+#customer #map{width:100%!important;max-width:100%!important;height:clamp(230px,38vh,360px)!important;border-radius:16px!important;overflow:hidden!important;border:1px solid #D5E5F0!important}
+#customer .customer-service-card{position:relative!important;overflow:visible!important}
+#customer .customer-service-select-wrap{
+ position:relative!important;display:flex!important;align-items:center!important;width:100%!important;
+ min-height:60px!important;margin:0!important;padding:0 13px!important;box-sizing:border-box!important;
+ border:1.5px solid #BBD8EB!important;border-radius:16px!important;
+ background:linear-gradient(110deg,#F3F9FD,#FFFFFF)!important;
+ box-shadow:0 5px 14px rgba(8,117,185,.07)!important;
+ transition:border-color .18s,box-shadow .18s!important;
+}
+#customer .customer-service-select-wrap:focus-within{
+ border-color:#1596D7!important;box-shadow:0 0 0 4px rgba(21,150,215,.12)!important;
+}
+#customer .customer-service-select-icon{
+ display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;
+ border-radius:12px!important;background:#E1F1FB!important;color:#0875B9!important;font-size:20px!important;
+}
+#customer select#carType.customer-service-select{
+ flex:1!important;width:100%!important;min-width:0!important;min-height:56px!important;
+ padding:10px 38px 10px 12px!important;margin:0!important;border:0!important;outline:0!important;
+ border-radius:12px!important;appearance:none!important;-webkit-appearance:none!important;
+ background:transparent!important;color:#17496F!important;
+ font-family:"Cairo",Tahoma,sans-serif!important;font-size:15px!important;font-weight:900!important;
+ box-shadow:none!important;cursor:pointer!important;
+}
+#customer select#carType option{background:#fff!important;color:#20384C!important;font-family:"Cairo",Tahoma,sans-serif!important;font-weight:700!important}
+#customer .customer-service-chevron{
+ position:absolute!important;left:15px!important;top:50%!important;transform:translateY(-50%)!important;
+ display:grid!important;place-items:center!important;width:27px!important;height:27px!important;
+ border-radius:9px!important;background:#0875B9!important;color:#fff!important;font-size:19px!important;
+ pointer-events:none!important;
+}
+#customer .customer-service-hint{
+ display:flex!important;align-items:center!important;gap:7px!important;margin:10px 2px 0!important;
+ color:#71879A!important;font-size:11px!important;font-weight:700!important;line-height:1.7!important;
+}
+#customer .customer-service-hint span{color:#F07818!important;font-size:17px!important}
+#customer .customer-fare-policy{
+ display:flex!important;align-items:center!important;gap:13px!important;max-width:980px!important;
+ margin:0 auto 14px!important;padding:16px 17px!important;box-sizing:border-box!important;
+ border:1px solid #C9E1F1!important;border-right:5px solid #F07818!important;border-radius:16px!important;
+ background:linear-gradient(110deg,#EAF5FC 0%,#FFFFFF 100%)!important;
+ color:#20384C!important;box-shadow:0 7px 18px rgba(20,72,112,.06)!important;
+}
+#customer .customer-fare-policy>span{
+ display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;
+ border-radius:14px!important;background:linear-gradient(145deg,#087FC2,#075A98)!important;color:#fff!important;font-size:22px!important;
+}
+#customer .customer-fare-policy strong{display:block!important;color:#075A96!important;font-size:15px!important;font-weight:1000!important}
+#customer .customer-fare-policy small{display:block!important;margin-top:4px!important;color:#5E788D!important;font-size:11px!important;font-weight:700!important;line-height:1.8!important}
+#customer #customerOrderButton{
+ display:block!important;width:100%!important;max-width:980px!important;min-height:56px!important;
+ margin:0 auto 14px!important;padding:13px 18px!important;border:0!important;border-radius:15px!important;
+ color:#fff!important;background:linear-gradient(110deg,#087FC2,#075A98)!important;
+ font-family:"Cairo",Tahoma,sans-serif!important;font-size:16px!important;font-weight:1000!important;
+ box-shadow:0 9px 20px rgba(8,117,185,.20)!important;
+}
+#customer #customerOrderButton:active{transform:translateY(1px)!important}
+#customer .customer-ride-status,#customer .customer-live-tracking{
+ max-width:980px!important;margin:0 auto 14px!important;border-radius:16px!important;
+}
+@media(max-width:520px){
+ #customer{padding:10px 10px 28px!important}
+ #customer .auto-page-brand{margin-bottom:9px!important}
+ #customer .customer-welcome{border-radius:18px!important;padding:16px!important;min-height:100px!important}
+ #customer .customer-welcome img{width:66px!important;height:66px!important}
+ #customer .customer-steps{padding:10px 7px!important;gap:3px!important}
+ #customer .customer-step{gap:5px!important;font-size:10px!important}
+ #customer .customer-step b{width:23px!important;height:23px!important}
+ #customer .customer-card{padding:14px!important;border-radius:16px!important}
+ #customer .customer-section-title{margin-bottom:13px!important}
+ #customer #map{height:260px!important}
+ #customer .customer-service-select-wrap{min-height:56px!important}
+ #customer select#carType.customer-service-select{font-size:14px!important}
+ #customer .customer-fare-policy{padding:13px!important;gap:10px!important}
 }
 </style>
 </body>
