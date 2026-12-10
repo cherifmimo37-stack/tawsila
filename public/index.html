@@ -8555,4 +8555,138 @@ td{border-color:#E5EDF4!important;color:#34485A!important}
  .admin-login-overlay{padding:14px!important}.admin-login-card{width:100%!important;max-width:390px!important;padding:24px 17px!important}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* ===== WELCOME SCREEN REBUILD: full-height, balanced and clean ===== */
+body:has(#welcome.active){
+  width:100%!important;height:100%!important;min-height:100%!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  background:#F3F7FC!important;
+}
+body:has(#welcome.active)>.container{
+  width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+}
+#welcome.page,#welcome.page.active{
+  position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;
+  min-height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;background:#F3F7FC!important;box-sizing:border-box!important;
+}
+#welcome .tawsila-home{
+  position:relative!important;isolation:isolate!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:0!important;
+  width:100%!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  box-sizing:border-box!important;margin:0!important;
+  padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 20px)!important;
+  overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(255,255,255,.20),transparent 34%),
+    radial-gradient(ellipse at 100% 100%,rgba(240,120,18,.16),transparent 35%),
+    linear-gradient(145deg,#07599E 0%,#0877C8 48%,#064B89 100%)!important;
+  box-shadow:none!important;
+}
+#welcome .tawsila-home:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 35%,rgba(2,30,62,.16));
+}
+#welcome .tawsila-home-brand{
+  display:flex!important;position:relative!important;z-index:2!important;
+  flex:0 0 auto!important;width:100%!important;margin:0 auto!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:5px!important;transform:none!important;
+}
+#welcome .tawsila-home-brand img{
+  display:block!important;width:clamp(88px,14vh,118px)!important;
+  height:clamp(88px,14vh,118px)!important;max-height:118px!important;
+  padding:0!important;margin:0 auto 7px!important;object-fit:contain!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;filter:drop-shadow(0 5px 9px rgba(0,24,52,.20))!important;
+}
+#welcome .tawsila-home-brand h1{
+  margin:0!important;color:#fff!important;font-family:"Cairo",Tahoma,sans-serif!important;
+  font-size:clamp(36px,7vw,48px)!important;font-weight:950!important;line-height:1.25!important;
+  letter-spacing:0!important;text-shadow:0 3px 10px rgba(0,28,60,.28)!important;
+}
+#welcome .tawsila-home-brand p{
+  margin:7px 0 0!important;padding:6px 18px!important;
+  color:#fff!important;background:rgba(4,45,84,.42)!important;
+  border:1px solid rgba(255,255,255,.28)!important;border-radius:30px!important;
+  font-family:"Cairo",Tahoma,sans-serif!important;font-size:13px!important;
+  font-weight:800!important;letter-spacing:0!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#welcome .tawsila-home-title{
+  display:block!important;flex:0 0 auto!important;transform:none!important;
+  margin:clamp(16px,3vh,28px) 0 clamp(18px,3vh,28px)!important;
+  color:#fff!important;font-family:"Cairo",Tahoma,sans-serif!important;
+  font-size:clamp(18px,4vw,23px)!important;font-weight:800!important;line-height:1.6!important;
+  text-align:center!important;text-shadow:none!important;
+}
+#welcome .tawsila-entry-cards{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;gap:14px!important;
+  width:min(100%,620px)!important;margin:0 auto!important;padding:0!important;
+  transform:none!important;flex:0 0 auto!important;
+}
+#welcome .tawsila-entry-card,
+#welcome .tawsila-entry-card:nth-child(2){
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:12px!important;
+  width:100%!important;min-width:0!important;min-height:clamp(160px,23vh,205px)!important;
+  box-sizing:border-box!important;padding:18px 12px!important;
+  color:#17324B!important;background:#fff!important;
+  border:1px solid rgba(255,255,255,.82)!important;border-bottom:4px solid #F07812!important;
+  border-radius:22px!important;box-shadow:0 12px 28px rgba(0,35,75,.20)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  text-align:center!important;white-space:normal!important;
+}
+#welcome .tawsila-entry-card:active{transform:scale(.985)!important}
+#welcome .tawsila-entry-icon{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:clamp(58px,9vh,72px)!important;height:clamp(58px,9vh,72px)!important;
+  flex:0 0 auto!important;margin:0!important;border-radius:19px!important;
+  color:#fff!important;background:linear-gradient(145deg,#1688D5,#07599E)!important;
+  border:2px solid #EAF5FF!important;box-shadow:0 5px 13px rgba(8,75,137,.20)!important;
+  font-size:31px!important;line-height:1!important;
+}
+#welcome .tawsila-entry-card:nth-child(2) .tawsila-entry-icon{
+  background:linear-gradient(145deg,#FF9A36,#E76508)!important;
+}
+#welcome .tawsila-entry-card strong{
+  display:block!important;color:#07599E!important;font-family:"Cairo",Tahoma,sans-serif!important;
+  font-size:clamp(15px,3.5vw,19px)!important;font-weight:950!important;line-height:1.5!important;
+}
+#welcome .tawsila-entry-card small{
+  display:block!important;max-width:250px!important;color:#61758A!important;
+  font-family:"Cairo",Tahoma,sans-serif!important;font-size:clamp(10px,2.6vw,12px)!important;
+  font-weight:700!important;line-height:1.75!important;
+}
+#welcome .tawsila-admin-gear{
+  position:absolute!important;z-index:5!important;top:calc(env(safe-area-inset-top) + 14px)!important;
+  left:14px!important;right:auto!important;width:46px!important;height:46px!important;
+  min-height:46px!important;padding:0!important;border:1px solid rgba(255,255,255,.45)!important;
+  border-radius:14px!important;background:rgba(4,55,101,.60)!important;
+  color:#fff!important;box-shadow:0 5px 14px rgba(0,25,55,.18)!important;
+  font-size:22px!important;
+}
+#welcome .tawsila-home-footer{
+  display:block!important;position:relative!important;flex:0 0 auto!important;
+  margin:auto 0 0!important;padding:16px 0 0!important;color:rgba(255,255,255,.78)!important;
+  font-family:"Cairo",Tahoma,sans-serif!important;font-size:11px!important;
+  font-weight:700!important;letter-spacing:0!important;text-align:center!important;
+}
+@media(max-width:380px){
+ #welcome .tawsila-home{padding-left:12px!important;padding-right:12px!important}
+ #welcome .tawsila-entry-cards{gap:9px!important}
+ #welcome .tawsila-entry-card,#welcome .tawsila-entry-card:nth-child(2){min-height:150px!important;padding:13px 7px!important;border-radius:18px!important}
+ #welcome .tawsila-entry-card small{font-size:10px!important}
+}
+@media(max-height:700px){
+ #welcome .tawsila-home{padding-top:calc(env(safe-area-inset-top) + 10px)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)!important}
+ #welcome .tawsila-home-brand img{width:70px!important;height:70px!important;margin-bottom:3px!important}
+ #welcome .tawsila-home-title{margin:8px 0 10px!important}
+ #welcome .tawsila-entry-card,#welcome .tawsila-entry-card:nth-child(2){min-height:125px!important;gap:7px!important;padding:10px 7px!important}
+ #welcome .tawsila-entry-icon{width:48px!important;height:48px!important;font-size:25px!important}
+ #welcome .tawsila-home-footer{padding-top:8px!important}
+}
 </style>
