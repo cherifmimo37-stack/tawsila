@@ -3021,15 +3021,15 @@ input,select,textarea{border-radius:13px}
         <p>أدخل رمز الإدارة للمتابعة</p>
 
         <form onsubmit="submitHiddenAdminLogin(event)">
-
-            <input
-                id="adminLoginPassword"
-                type="password"
-                placeholder="كلمة سر الإدارة"
-                autocomplete="current-password"
-                required
-            >
-
+            <label class="admin-login-field-label" for="adminLoginPassword">🔑 كلمة مرور الإدارة</label>
+            <div class="admin-password-wrap">
+                <input id="adminLoginPassword" type="password" placeholder="أدخل كلمة سر الإدارة" autocomplete="current-password" required>
+                <button type="button" class="admin-password-toggle" onclick="toggleAdminPasswordVisibility()" aria-label="إظهار كلمة المرور" title="إظهار/إخفاء كلمة المرور">👁️</button>
+            </div>
+            <label class="admin-remember-row">
+                <input id="adminRememberMe" type="checkbox">
+                <span>تذكرني على هذا الجهاز</span>
+            </label>
             <div id="adminLoginError" role="alert"></div>
 
             <button id="adminLoginSubmit" type="submit">
@@ -3038,6 +3038,18 @@ input,select,textarea{border-radius:13px}
 
         </form>
     </div>
+</div>
+
+<div id="autoConfirmModal" class="auto-confirm-overlay" aria-hidden="true">
+  <div class="auto-confirm-card" role="dialog" aria-modal="true" aria-labelledby="autoConfirmTitle">
+    <div class="auto-confirm-icon">!</div>
+    <h3 id="autoConfirmTitle">تأكيد العملية</h3>
+    <p id="autoConfirmMessage"></p>
+    <div class="auto-confirm-actions">
+      <button type="button" class="auto-confirm-cancel" onclick="resolveAutoConfirm(false)">إلغاء</button>
+      <button type="button" class="auto-confirm-accept" onclick="resolveAutoConfirm(true)">تأكيد</button>
+    </div>
+  </div>
 </div>
 
 <!-- ===== END HIDDEN ADMIN LOGIN MODAL ===== -->
@@ -4721,6 +4733,10 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
 
         const savedFareValues = {};
         container.querySelectorAll('input[id^="driverFare-"]').forEach(input => { if(input.value !== "") savedFareValues[input.id] = input.value; });
+        const focusedFareInput=document.activeElement && /^driverFare-/.test(document.activeElement.id||"") ? document.activeElement : null;
+        const focusedFareId=focusedFareInput?.id||"";
+        const focusedFareStart=focusedFareInput && typeof focusedFareInput.selectionStart==="number" ? focusedFareInput.selectionStart : null;
+        const focusedFareEnd=focusedFareInput && typeof focusedFareInput.selectionEnd==="number" ? focusedFareInput.selectionEnd : null;
         const renderDriverRideCard = ride => {            const pickup = ride.pickupLocation;
             const destination = ride.destinationCoords;
 
@@ -4806,8 +4822,8 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
     ? `
     <div class="driver-fare-proposal">
         <label for="driverFare-${Number(ride.id)}">حدد السعر الذي تقترحه على الزبون (دج)</label>
-        <input id="driverFare-${Number(ride.id)}" type="number" min="100" max="100000" step="10"
-            placeholder="أدخل السعر بالدينار" required inputmode="numeric">
+        <input id="driverFare-${Number(ride.id)}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"
+            placeholder="أدخل السعر بالدينار" required>
         <button class="btn btn-green" onclick="submitRideOffer(${Number(ride.id)})">
             💰 إرسال السعر للزبون
         </button>
@@ -4857,7 +4873,7 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                     ["pending","offered","rejected","cancelled"].includes(ride.status)
                     ? `
                     <div class="driver-request-delete-row">
-                        <button type="button" class="driver-request-delete" onclick="deleteDriverRequest(${Number(ride.id)})">🗑️ حذف الطلب</button>
+                        <button type="button" class="driver-request-delete" onclick="deleteDriverRequest(${Number(ride.id)})"><span aria-hidden="true">🗑️</span> حذف الطلب من قائمتي</button>
                     </div>
                     `
                     : ""
@@ -4928,6 +4944,15 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                 : '<div class="driver-empty-state"><span>🚘</span><strong>لا توجد رحلات نشطة</strong><small>الرحلات المقبولة أو قيد التنفيذ ستظهر هنا.</small></div>';
         }
         Object.entries(savedFareValues).forEach(([id,value])=>{const input=document.getElementById(id);if(input&&input.value==="")input.value=value;});
+        if(focusedFareId){
+            const restored=document.getElementById(focusedFareId);
+            if(restored){
+                restored.focus({preventScroll:true});
+                if(focusedFareStart!==null && focusedFareEnd!==null){
+                    try{restored.setSelectionRange(focusedFareStart,focusedFareEnd);}catch(_){}
+                }
+            }
+        }
 
         }catch(error){
 
@@ -4950,7 +4975,7 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
 
 async function deleteDriverRequest(rideId){
     if(!currentDriver || !rideId) return;
-    if(!confirm("هل تريد حذف هذا الطلب من حسابك؟ لا يمكن التراجع عن الحذف.")) return;
+    if(!await showAutoConfirm("سيتم حذف هذا الطلب من قائمة حسابك فقط. لا يمكن التراجع عن الحذف.", "حذف الطلب", "حذف الطلب")) return;
     const token=localStorage.getItem("driverSessionToken");
     if(!token){alert("انتهت جلسة الدخول. سجّل الدخول من جديد.");return;}
     try{
@@ -5176,7 +5201,7 @@ async function submitRideOffer(id){
     }
     const token = localStorage.getItem("driverSessionToken");
     if(!token){ alert("انتهت جلسة الدخول. سجل الدخول من جديد."); return; }
-    if(!confirm("إرسال عرض السعر للزبون بقيمة " + price + " دج؟")) return;
+    if(!await showAutoConfirm("إرسال عرض السعر للزبون بقيمة " + price + " دج؟", "تأكيد عرض السعر", "إرسال السعر")) return;
 
     try{
         const response = await fetch("/api/rides/" + encodeURIComponent(id) + "/offer", {
@@ -5204,7 +5229,7 @@ async function submitRideOffer(id){
 
 async function startRide(id){
 
-    if(!confirm("هل تريد بدء هذه الرحلة الآن؟")) return;
+    if(!await showAutoConfirm("هل تريد بدء هذه الرحلة الآن؟", "بدء الرحلة", "بدء الرحلة")) return;
 
     if(!currentDriver){
         alert("⚠️ سجل دخولك كسائق أولاً");
@@ -5286,6 +5311,39 @@ function getStatus(status){
 }
 
 
+let autoConfirmResolver = null;
+function showAutoConfirm(message, title="تأكيد العملية", confirmLabel="تأكيد"){
+    const modal=document.getElementById("autoConfirmModal");
+    const text=document.getElementById("autoConfirmMessage");
+    const heading=document.getElementById("autoConfirmTitle");
+    const accept=modal?.querySelector(".auto-confirm-accept");
+    if(!modal) return Promise.resolve(window.confirm(message));
+    if(autoConfirmResolver) resolveAutoConfirm(false);
+    if(text) text.textContent=String(message||"هل تريد المتابعة؟");
+    if(heading) heading.textContent=title;
+    if(accept) accept.textContent=confirmLabel;
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden","false");
+    document.body.style.overflow="hidden";
+    return new Promise(resolve=>{autoConfirmResolver=resolve;});
+}
+function resolveAutoConfirm(answer){
+    const modal=document.getElementById("autoConfirmModal");
+    if(modal){modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");}
+    document.body.style.overflow="";
+    const done=autoConfirmResolver;
+    autoConfirmResolver=null;
+    if(done) done(!!answer);
+}
+function toggleAdminPasswordVisibility(){
+    const input=document.getElementById("adminLoginPassword");
+    const button=document.querySelector(".admin-password-toggle");
+    if(!input) return;
+    const visible=input.type==="password";
+    input.type=visible?"text":"password";
+    if(button){button.textContent=visible?"🙈":"👁️";button.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");}
+}
+
 // ================= ADMIN =================
 
 function openAdminLoginModal(){
@@ -5298,7 +5356,13 @@ function openAdminLoginModal(){
 
     if(error) error.textContent = "";
 
-    input.value = "";
+    const remembered=localStorage.getItem("tawsilaRememberedAdminKey")||"";
+    input.value=remembered;
+    const remember=document.getElementById("adminRememberMe");
+    if(remember) remember.checked=!!remembered;
+    input.type="password";
+    const toggle=document.querySelector(".admin-password-toggle");
+    if(toggle){toggle.textContent="👁️";toggle.setAttribute("aria-label","إظهار كلمة المرور");}
     modal.style.display = "flex";
 
     setTimeout(() => input.focus(), 100);
@@ -5383,6 +5447,9 @@ async function submitHiddenAdminLogin(event){
         }
 
         sessionStorage.setItem("tawsilaAdminKey", key);
+        const remember=document.getElementById("adminRememberMe");
+        if(remember?.checked) localStorage.setItem("tawsilaRememberedAdminKey",key);
+        else localStorage.removeItem("tawsilaRememberedAdminKey");
         // لا نغلق نافذة الدخول إلا بعد التأكد من فتح لوحة الإدارة.
         enterAdminDashboard();
         closeAdminLoginModal();
@@ -7399,7 +7466,7 @@ async function setDriverOnline(online){
         return;
     }
 
-    if(online === false && currentDriver.online && !confirm("هل تريد إيقاف الاتصال؟ لن تستقبل طلبات جديدة، لكن الرحلات الجارية لن تُلغى.")) return;
+    if(online === false && currentDriver.online && !await showAutoConfirm("هل تريد إيقاف الاتصال؟ لن تستقبل طلبات جديدة، لكن الرحلات الجارية لن تُلغى.", "إيقاف استقبال الطلبات", "إيقاف الاتصال")) return;
 
     const token =
         localStorage.getItem("driverSessionToken");
@@ -7522,7 +7589,7 @@ function updateDriverOnlineButton(){
 
 async function completeRide(id){
 
-    if(!confirm("هل تؤكد أنك أنهيت هذه الرحلة؟")) return;
+    if(!await showAutoConfirm("هل تؤكد أنك أنهيت هذه الرحلة؟", "إنهاء الرحلة", "إنهاء الرحلة")) return;
 
     if(!currentDriver){
         alert("⚠️ سجل دخولك كسائق أولاً");
@@ -7857,6 +7924,42 @@ async function confirmDriverLogout(){
 // ================= END COMPLETE RIDE =================
   
 </script>
+
+
+<style id="auto-driver-admin-polish-v1">
+/* حذف الطلب */
+#driver .driver-request-delete-row{display:flex;justify-content:flex-end;margin-top:13px}
+#driver .driver-request-delete{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;border:1px solid rgba(220,111,38,.35);border-radius:12px;background:linear-gradient(135deg,#fff4e8,#ffe2c7)!important;color:#934b17!important;font-weight:900;box-shadow:0 5px 14px rgba(10,49,82,.08)}
+#driver .driver-request-delete:active{transform:scale(.98)}
+/* نافذة التأكيد الموحدة */
+.auto-confirm-overlay{display:none;position:fixed;z-index:200000;inset:0;align-items:center;justify-content:center;padding:18px;background:rgba(4,24,43,.68);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.auto-confirm-overlay.is-open{display:flex}
+.auto-confirm-card{width:min(100%,390px);padding:25px 22px 20px;border:1px solid rgba(255,255,255,.7);border-radius:22px;background:linear-gradient(145deg,#fff,#f0f6fb);box-shadow:0 24px 65px rgba(0,0,0,.3);text-align:center;animation:autoConfirmIn .18s ease-out}
+.auto-confirm-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 13px;border-radius:17px;background:linear-gradient(145deg,#ffcf9e,#f07818);color:#fff;font-size:27px;font-weight:1000}
+.auto-confirm-card h3{margin:0 0 9px;color:#123e62;font-size:20px;font-weight:1000}
+.auto-confirm-card p{margin:0;color:#536d82;font-size:14px;line-height:1.8;white-space:pre-line}
+.auto-confirm-actions{display:flex;gap:10px;margin-top:22px}
+.auto-confirm-actions button{flex:1;min-height:46px;border:0;border-radius:12px;font:inherit;font-weight:900}
+.auto-confirm-cancel{background:#eaf1f7;color:#31536e}
+.auto-confirm-accept{background:linear-gradient(135deg,#0875b5,#073b70);color:#fff;box-shadow:0 7px 16px rgba(7,59,112,.2)}
+@keyframes autoConfirmIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* دخول الإدارة */
+#adminLoginModal .admin-login-card{position:relative;overflow:hidden;width:min(100%,430px);padding:30px 25px 24px;border:1px solid rgba(255,255,255,.75);border-radius:25px;background:linear-gradient(150deg,#fff 0%,#f2f8fd 68%,#fff2e6 100%);box-shadow:0 25px 70px rgba(0,0,0,.3);text-align:center}
+#adminLoginModal .admin-login-card:before{content:"";position:absolute;top:0;right:0;left:0;height:6px;background:linear-gradient(90deg,#073b70,#0875b5,#ff922e)}
+#adminLoginModal .admin-login-icon{display:grid;place-items:center;width:66px;height:66px;margin:3px auto 13px;border-radius:21px;background:linear-gradient(145deg,#0b6eaa,#073b70);color:#fff;font-size:31px;box-shadow:0 9px 22px rgba(7,59,112,.22)}
+#adminLoginModal .admin-login-card h2{margin:0 0 7px;color:#123e62;font-size:24px}
+#adminLoginModal .admin-login-card p{margin:0 0 22px;color:#6a8093}
+#adminLoginModal .admin-login-field-label{display:block;margin:0 0 8px;text-align:right;color:#31536e;font-size:13px;font-weight:900}
+#adminLoginModal .admin-password-wrap{position:relative}
+#adminLoginModal .admin-password-wrap input{width:100%;min-height:53px;padding:12px 48px 12px 14px;text-align:right;font-size:16px;font-weight:700;border:1px solid #d4e2ee!important;border-radius:13px;background:#fff!important;box-sizing:border-box}
+#adminLoginModal .admin-password-toggle{position:absolute;top:50%;right:10px;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:9px;background:#edf5fb;color:#145b91;font-size:18px}
+#adminLoginModal .admin-remember-row{display:flex;align-items:center;gap:9px;margin:14px 0 5px;color:#31536e;font-size:13px;font-weight:800;text-align:right;cursor:pointer}
+#adminLoginModal .admin-remember-row input{width:17px;height:17px;min-height:17px;margin:0;accent-color:#0875b5}
+#adminLoginModal #adminLoginSubmit{min-height:52px;margin-top:8px;border-radius:13px;background:linear-gradient(135deg,#0875b5,#073b70)!important;box-shadow:0 8px 18px rgba(7,59,112,.2);font-weight:1000}
+#adminLoginModal .admin-login-close{z-index:2;width:35px;height:35px;border-radius:11px;background:#edf4fa;color:#31536e;font-size:23px}
+#adminLoginError{min-height:20px;margin:10px 0;color:#b45309;font-weight:800}
+@media(max-width:480px){#adminLoginModal .admin-login-card{padding:27px 19px 20px}.auto-confirm-card{padding:22px 17px 18px}}
+</style>
 
 </body>
 </html>
