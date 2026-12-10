@@ -4569,6 +4569,7 @@ function escapeHTML(value){
 let driverRouteMap = null;
 let driverRouteMarkers = [];
 let driverRouteLine = null;
+let driverRouteRequestId = 0;
 
 function showDriverRouteMap(
     pickupLat,
@@ -4643,34 +4644,38 @@ function showDriverRouteMap(
         destinationMarker
     );
 
-    driverRouteLine = L.polyline(
-        [
-            [pLat, pLng],
-            [dLat, dLng]
-        ],
-        {
-            color: "#7027a0",
-            weight: 5,
-            opacity: 0.8
-        }
-    ).addTo(driverRouteMap);
+    const requestId=++driverRouteRequestId;
+    const bounds=L.latLngBounds([[pLat,pLng],[dLat,dLng]]);
+    driverRouteMap.fitBounds(bounds,{padding:[35,35],maxZoom:15});
+    setTimeout(()=>{if(driverRouteMap)driverRouteMap.invalidateSize();},200);
+    info.textContent="⏳ جارٍ رسم مسار الطريق الفعلي بين الانطلاق والوجهة...";
 
-    const bounds = L.latLngBounds(
-        [[pLat, pLng], [dLat, dLng]]
-    );
-
-    driverRouteMap.fitBounds(bounds, {
-        padding: [35, 35],
-        maxZoom: 15
-    });
-
-    setTimeout(() => {
-        driverRouteMap.invalidateSize();
-    }, 200);
-
-    info.textContent =
-        "📍 الانطلاق: " + pLat.toFixed(5) + ", " + pLng.toFixed(5) +
-        " | 🏁 الوجهة: " + dLat.toFixed(5) + ", " + dLng.toFixed(5);
+    const start=pLng+","+pLat;
+    const end=dLng+","+dLat;
+    const routeUrl="https://router.project-osrm.org/route/v1/driving/"+start+";"+end+"?overview=full&geometries=geojson";
+    fetch(routeUrl,{signal:AbortSignal.timeout(15000)})
+      .then(response=>{
+        if(!response.ok) throw new Error("تعذر الوصول إلى خدمة المسارات");
+        return response.json();
+      })
+      .then(data=>{
+        if(requestId!==driverRouteRequestId||!driverRouteMap) return;
+        if(data.code!=="Ok"||!data.routes||!data.routes.length) throw new Error("لم يتم العثور على مسار");
+        const route=data.routes[0];
+        if(!route.geometry||!Array.isArray(route.geometry.coordinates)) throw new Error("مسار غير صالح");
+        if(driverRouteLine) driverRouteMap.removeLayer(driverRouteLine);
+        driverRouteLine=L.geoJSON(route.geometry,{style:{color:"#087FC2",weight:6,opacity:.92}}).addTo(driverRouteMap);
+        driverRouteMap.fitBounds(driverRouteLine.getBounds(),{padding:[35,35],maxZoom:16});
+        info.textContent="🛣️ مسافة الطريق: "+(Number(route.distance)/1000).toFixed(2)+" كم — 📍 الانطلاق والوجهة محددان على الخريطة";
+      })
+      .catch(error=>{
+        if(requestId!==driverRouteRequestId||!driverRouteMap) return;
+        console.warn("Driver road route unavailable:",error);
+        if(driverRouteLine) driverRouteMap.removeLayer(driverRouteLine);
+        driverRouteLine=L.polyline([[pLat,pLng],[dLat,dLng]],{color:"#F07818",weight:4,opacity:.75,dashArray:"8 8"}).addTo(driverRouteMap);
+        driverRouteMap.fitBounds(bounds,{padding:[35,35],maxZoom:15});
+        info.textContent="⚠️ تعذر تحميل مسار الشوارع حالياً؛ الخط الظاهر تقريبي فقط وليس طريقاً فعلياً.";
+      });
 
 }
 
@@ -6303,6 +6308,37 @@ async function getReadableLocationName(lat, lng, saveOriginMunicipality = false)
     }
 }
 
+
+async function handleCustomerPickupMarkerDrag(){
+    if(!userMarker || !map) return;
+    const point=userMarker.getLatLng();
+    const lat=Number(point.lat),lng=Number(point.lng);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)) return;
+    userLocation={lat,lng};
+    currentUserMunicipality="";
+    const info=document.getElementById("locationInfo");
+    const pickup=document.getElementById("pickup");
+    if(info) info.textContent="📍 تم تعديل نقطة الانطلاق. جارٍ تحديد اسم المنطقة...";
+    if(pickup) pickup.value="جارٍ تحديد المنطقة...";
+    calculateDistance();
+    try{
+        const readable=await getReadableLocationName(lat,lng,true);
+        if(!userLocation||userLocation.lat!==lat||userLocation.lng!==lng) return;
+        if(pickup) pickup.value=readable||"موقع الانطلاق المحدد";
+        if(info) info.textContent="📍 نقطة الانطلاق: "+(readable||"موقع محدد على الخريطة")+" — يمكنك سحب العلامة لتعديلها";
+        const municipalitySelect=document.getElementById("destinationMunicipality");
+        if(municipalitySelect){
+            municipalitySelect.disabled=false;
+            municipalitySelect.options[0].textContent=currentUserMunicipality
+                ?"اختر بلدية الوجهة (موقعك: "+currentUserMunicipality+")"
+                :"اختر بلدية الوجهة";
+        }
+        loadNearbyDrivers();
+    }catch(error){
+        if(info) info.textContent="تم تحديث نقطة الانطلاق على الخريطة. يمكنك كتابة اسم المنطقة يدوياً.";
+    }
+}
+
 // تحديد الموقع الحالي
 function getMyLocation(){
 
@@ -6352,9 +6388,10 @@ function getMyLocation(){
                 if(userMarker){
                     userMarker.setLatLng([lat, lng]);
                 }else{
-                    userMarker = L.marker([lat, lng])
+                    userMarker = L.marker([lat, lng],{draggable:true})
                         .addTo(map)
-                        .bindPopup("📍 موقع انطلاقك");
+                        .bindPopup("📍 موقع انطلاقك — يمكنك سحب العلامة لتصحيح الموقع");
+                    userMarker.on("dragend", handleCustomerPickupMarkerDrag);
                 }
 
                 calculateDistance();
@@ -6376,7 +6413,11 @@ function getMyLocation(){
                 loadNearbyDrivers();
                 const pickup = document.getElementById("pickup");
                 if(pickup) pickup.value = readablePlace || "موقعي الحالي";
-                info.textContent = "📍 موقع الانطلاق: " + (readablePlace || "موقعي الحالي");
+                const accuracy = Number(position.coords.accuracy);
+            const accuracyNote = Number.isFinite(accuracy) && accuracy > 100
+                ? " — دقة GPS تقريبية (" + Math.round(accuracy) + "م)، يمكنك تحريك العلامة لتصحيحها"
+                : "";
+            info.textContent = "📍 موقع الانطلاق: " + (readablePlace || "موقعي الحالي") + accuracyNote;
             }catch(nameError){
                 console.warn("Location name unavailable:", nameError);
                 const pickup = document.getElementById("pickup");
@@ -6402,9 +6443,9 @@ function getMyLocation(){
             restoreGpsButton();
         },
         {
-            enableHighAccuracy: false,
-            timeout: 25000,
-            maximumAge: 60000
+            enableHighAccuracy: true,
+            timeout: 30000,
+            maximumAge: 10000
         }
     );
 
@@ -6461,21 +6502,25 @@ async function calculateDistance(){
         const url =
             `https://router.project-osrm.org/route/v1/driving/${start};${end}?overview=full&geometries=geojson`;
 
-        const response = await fetch(url);
-
+        const response = await fetch(url,{signal:AbortSignal.timeout(15000)});
+        if(!response.ok) throw new Error("خدمة حساب الطريق غير متاحة");
         const data = await response.json();
 
         if(requestId !== routeRequestId){
             return;
         }
 
-        if(!data.routes || !data.routes.length){
-            throw new Error("لم يتم العثور على طريق");
+        if(data.code!=="Ok" || !Array.isArray(data.routes) || !data.routes.length){
+            throw new Error("لم يتم العثور على طريق صالح بين النقطتين");
         }
 
         const route = data.routes[0];
+        const routeKm=Number(route.distance)/1000;
+        if(!Number.isFinite(routeKm)||routeKm<=0||routeKm>300||!route.geometry||!Array.isArray(route.geometry.coordinates)){
+            throw new Error("بيانات الطريق غير صالحة");
+        }
 
-        selectedDistance = route.distance / 1000;
+        selectedDistance = routeKm;
 
         updateCustomerPrice();
 
