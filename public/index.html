@@ -3988,6 +3988,12 @@ function showPage(page, fromPhoneBack = false){
         }
     }
 
+    // إظهار شريط التنقل الخاص بالواجهة الحالية فقط بعد نقله إلى body.
+    const driverBottomNav = document.getElementById("driverBottomNav");
+    const adminBottomNav = document.getElementById("adminBottomNav");
+    if(driverBottomNav) driverBottomNav.style.display = (page === "driver" && !!currentDriver) ? "flex" : "none";
+    if(adminBottomNav) adminBottomNav.style.display = page === "admin" ? "flex" : "none";
+
     try { window.scrollTo(0, 0); } catch(scrollError) {}
     return true;
 }
@@ -9616,5 +9622,59 @@ body:has(#admin.page.active)>.container,
 }
 </style>
 
+
+<style id="auto-bottom-nav-viewport-fix-v2">
+/* أشرطة التنقل مستقلة عن حاويات الصفحات وتثبت على نافذة العرض نفسها */
+body > #driverBottomNav,
+body > #adminBottomNav{
+  position:fixed!important;
+  inset:auto 0 0 0!important;
+  z-index:2147483647!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+  transform:none!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+  display:flex;
+  align-items:center;
+  justify-content:space-around;
+  gap:4px!important;
+  padding:7px max(8px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+  border-radius:16px 16px 0 0!important;
+  background:rgba(5,21,36,.98)!important;
+  border:1px solid rgba(151,190,222,.22)!important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.3)!important;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+body > #driverBottomNav button,
+body > #adminBottomNav button{
+  flex:1 1 0!important;
+  min-width:0!important;
+  min-height:48px!important;
+  margin:0!important;
+  touch-action:manipulation!important;
+}
+#driver.page.active{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+#admin.page.active{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+@media(max-width:700px){
+  body > #driverBottomNav,body > #adminBottomNav{
+    padding-top:6px!important;
+    padding-bottom:calc(7px + env(safe-area-inset-bottom))!important;
+  }
+}
+</style>
+<script id="auto-bottom-nav-detach-v2">
+(function(){
+  const driverNav=document.getElementById("driverBottomNav");
+  const adminNav=document.getElementById("adminBottomNav");
+  if(driverNav && driverNav.parentElement!==document.body) document.body.appendChild(driverNav);
+  if(adminNav && adminNav.parentElement!==document.body) document.body.appendChild(adminNav);
+  if(driverNav) driverNav.style.display="none";
+  if(adminNav) adminNav.style.display="none";
+})();
+</script>
 </body>
 </html>
