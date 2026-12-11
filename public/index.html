@@ -10027,50 +10027,74 @@ body>#adminBottomNav button.active span.admin-color-icon{transform:translateY(-1
 @media(max-width:700px){#admin .admin-driver-table{min-width:1280px!important}#admin .admin-driver-table tbody td{padding:12px 9px!important}}
 
 
-/* أوطو: توحيد إدارة الرحلات مع هوية جدول السائقين */
-#admin #adminRidesPanel{
-  background:rgba(13,43,70,.97)!important;
-  border:1px solid #F4C45A!important;
-  border-radius:18px!important;
-  box-shadow:0 10px 28px rgba(0,0,0,.25)!important;
+/* أوطو: تنسيق موحد للإدارة مع ألوان التطبيق الأزرق والبرتقالي */
+/* نافذة دخول الإدارة */
+#adminLoginModal{background:rgba(3,16,29,.84)!important;backdrop-filter:blur(9px)!important;-webkit-backdrop-filter:blur(9px)!important}
+#adminLoginModal .admin-login-card{
+  color:#F4F8FC!important;background:linear-gradient(155deg,#123653 0%,#0D2B46 72%,#081F34 100%)!important;
+  border:1px solid rgba(22,143,208,.65)!important;border-radius:22px!important;
+  box-shadow:0 24px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07)!important;
 }
-#admin #adminRidesPanel .admin-panel-heading{border-bottom:1px solid rgba(244,196,90,.55)!important}
-#admin #adminRidesPanel .admin-panel-heading h2{color:#F4C45A!important;font-weight:1000!important}
-#admin #adminRidesPanel .admin-panel-heading p{color:#E5EDF5!important}
-#admin #adminRidesPanel .admin-panel-icon{color:#F4C45A!important}
-#admin #adminRidesPanel .admin-ride-card{
-  color:#F4C45A!important;background:#0D2B46!important;
-  border:1px solid #F4C45A!important;border-right:4px solid #F4C45A!important;
-  border-radius:16px!important;box-shadow:0 7px 20px rgba(0,0,0,.22)!important;
+#adminLoginModal .admin-login-close{color:#D7E7F4!important}
+#adminLoginModal .admin-login-icon{filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+#adminLoginModal .admin-login-card h2{color:#FF9635!important;font-weight:1000!important}
+#adminLoginModal .admin-login-card p,
+#adminLoginModal .admin-login-field-label,
+#adminLoginModal .admin-remember-row{color:#E5EFF7!important}
+#adminLoginModal .admin-password-wrap input{
+  color:#17344B!important;background:#F8FBFE!important;border:1px solid #168FD0!important;
+  border-radius:12px!important;min-height:50px!important;
 }
-#admin #adminRidesPanel .admin-ride-card-head{border-bottom:1px solid rgba(244,196,90,.55)!important}
-#admin #adminRidesPanel .admin-ride-card-head>strong,
-#admin #adminRidesPanel .admin-ride-details,
-#admin #adminRidesPanel .admin-ride-details b,
-#admin #adminRidesPanel .admin-ride-details .ride-row{color:#F4C45A!important}
-#admin #adminRidesPanel .admin-ride-details .ride-row{border-bottom:1px solid rgba(244,196,90,.22)!important}
-#admin #adminRidesPanel .admin-rides-tools{border-color:rgba(244,196,90,.4)!important}
-#admin #adminRidesPanel .empty{background:#0A2238!important;border:1px dashed #F4C45A!important;color:#F4C45A!important}
+#adminLoginModal .admin-password-wrap input::placeholder{color:#8296A8!important;opacity:1!important}
+#adminLoginModal .admin-password-wrap input:focus{outline:0!important;border-color:#FF9635!important;box-shadow:0 0 0 3px rgba(255,150,53,.18)!important}
+#adminLoginModal .admin-password-toggle{color:#0866A5!important;background:#E8F4FC!important}
+#adminLoginModal #adminLoginSubmit{
+  color:#fff!important;background:linear-gradient(135deg,#168FD0,#0866A5)!important;
+  border:1px solid rgba(255,255,255,.2)!important;border-radius:13px!important;
+  box-shadow:0 7px 18px rgba(8,102,181,.25)!important;font-weight:1000!important;
+}
+#adminLoginModal #adminLoginError{color:#FFB16F!important}
 
-/* تسجيل السائق الجديد: البلدية والحقول بنفس الأزرق الداكن والذهبي */
-#driver #driverRegisterCard .form-group>label{color:#F4C45A!important;font-weight:900!important}
-#driver #driverRegisterCard input,
-#driver #driverRegisterCard select{
-  color:#F4C45A!important;background:#0D2B46!important;
-  border:1.5px solid #F4C45A!important;border-radius:12px!important;
-  caret-color:#F4C45A!important;
+/* إدارة الرحلات: خلفية التطبيق الداكنة مع لمسات أزرق وبرتقالي */
+#admin #adminRidesPanel{
+  color:#F2F7FB!important;background:linear-gradient(155deg,#123653 0%,#0D2B46 58%,#081F34 100%)!important;
+  border:1px solid rgba(22,143,208,.58)!important;border-radius:19px!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.05)!important;
 }
-#driver #driverRegisterCard input::placeholder{color:rgba(244,196,90,.68)!important;opacity:1!important}
-#driver #driverRegisterCard input:focus,
-#driver #driverRegisterCard select:focus{
-  border-color:#FFD978!important;box-shadow:0 0 0 3px rgba(244,196,90,.16)!important;
+#admin #adminRidesPanel .admin-panel-heading{border-bottom:1px solid rgba(22,143,208,.42)!important;padding-bottom:14px!important}
+#admin #adminRidesPanel .admin-panel-heading h2{color:#FF9635!important;font-weight:1000!important}
+#admin #adminRidesPanel .admin-panel-heading p{color:#D5E3EE!important}
+#admin #adminRidesPanel .admin-panel-icon{color:#FF9635!important}
+#admin #adminRidesPanel .admin-search{
+  background:#081F34!important;border:1px solid #168FD0!important;color:#FF9635!important;border-radius:12px!important;
 }
-#driver #driverRegisterCard select option{color:#F4C45A!important;background:#0D2B46!important}
-#driver #driverRegisterCard .driver-form-note{color:#D9E6F1!important}
+#admin #adminRidesPanel .admin-search input,
+#admin #adminRidesPanel .admin-filter-select{
+  color:#F3F8FC!important;background:#081F34!important;border:1px solid #168FD0!important;border-radius:12px!important;
+}
+#admin #adminRidesPanel .admin-search input::placeholder{color:#AFC3D3!important;opacity:1!important}
+#admin #adminRidesPanel .admin-search input:focus,
+#admin #adminRidesPanel .admin-filter-select:focus{outline:0!important;border-color:#FF9635!important;box-shadow:0 0 0 3px rgba(255,150,53,.15)!important}
+#admin #adminRidesPanel .admin-filter-select option{color:#F3F8FC!important;background:#0D2B46!important}
+#admin #adminRidesPanel .admin-rides-tools{border-color:rgba(22,143,208,.38)!important}
+#admin #adminRidesPanel .admin-select-all{color:#EAF3FA!important}
+#admin #adminRidesPanel .admin-select-all input,
+#admin #adminRidesPanel .admin-ride-select input{accent-color:#FF9635!important}
+#admin #adminRidesPanel .admin-ride-card{
+  color:#F2F7FB!important;background:linear-gradient(145deg,#16466B,#0D2B46)!important;
+  border:1px solid rgba(22,143,208,.72)!important;border-right:4px solid #FF9635!important;
+  border-radius:16px!important;box-shadow:0 8px 22px rgba(0,0,0,.22)!important;
+}
+#admin #adminRidesPanel .admin-ride-card-head{border-bottom:1px solid rgba(22,143,208,.45)!important}
+#admin #adminRidesPanel .admin-ride-card-head>strong{color:#FF9635!important;font-weight:1000!important}
+#admin #adminRidesPanel .admin-ride-details,
+#admin #adminRidesPanel .admin-ride-details .ride-row{color:#E6F0F7!important}
+#admin #adminRidesPanel .admin-ride-details b{color:#FFB16F!important}
+#admin #adminRidesPanel .admin-ride-details .ride-row{border-bottom:1px solid rgba(255,255,255,.09)!important}
+#admin #adminRidesPanel .empty{color:#DDEAF4!important;background:#081F34!important;border:1px dashed #168FD0!important;border-radius:14px!important}
 @media(max-width:600px){
-  #admin #adminRidesPanel{padding:12px 10px!important}
+  #admin #adminRidesPanel{padding:14px 11px!important}
   #admin #adminRidesPanel .admin-ride-card{padding:14px!important}
-  #driver #driverRegisterCard .form-group{margin-bottom:14px!important}
 }
 </style>
 </body>
