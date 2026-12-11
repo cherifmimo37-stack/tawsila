@@ -7882,10 +7882,10 @@ function showDriverPanel(){
         <div class="driver-profile-card">
             <div class="driver-profile-edit auto-driver-edit-profile">
                 <h3><span class="auto-profile-heading-icon">✎</span> تعديل معلوماتي</h3>
-                <div class="form-group auto-profile-field"><label for="driverEditName"><span class="auto-field-icon">👤</span> الاسم الكامل</label><input id="driverEditName" autocomplete="name" value="${escapeHTML(currentDriver.name||"")}" maxlength="100"></div>
-                <div class="form-group auto-profile-field"><label for="driverEditPhone"><span class="auto-field-icon">📱</span> رقم الهاتف</label><input id="driverEditPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" value="${escapeHTML(currentDriver.phone||"")}" maxlength="10"></div>
-                <div class="form-group auto-profile-field"><label for="driverEditCar"><span class="auto-field-icon">🚘</span> نوع الخدمة والمركبة</label><input id="driverEditCar" value="${escapeHTML(currentDriver.car||"")}" maxlength="120"></div>
-                <div class="form-group auto-profile-field"><label for="driverEditPlate"><span class="auto-field-icon">🔢</span> رقم التسجيل</label><input id="driverEditPlate" dir="ltr" value="${escapeHTML(currentDriver.plate||"")}" maxlength="40"></div>
+                <div class="form-group auto-profile-field"><label for="driverEditName">الاسم الكامل</label><div class="auto-profile-input-wrap"><span class="auto-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.5-3.5 3-5.5 7-5.5s6.5 2 7 5.5"/></svg></span><input id="driverEditName" autocomplete="name" value="${escapeHTML(currentDriver.name||"")}" maxlength="100"></div></div>
+                <div class="form-group auto-profile-field"><label for="driverEditPhone">رقم الهاتف</label><div class="auto-profile-input-wrap"><span class="auto-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10 18.5h4"/></svg></span><input id="driverEditPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" value="${escapeHTML(currentDriver.phone||"")}" maxlength="10"></div></div>
+                <div class="form-group auto-profile-field"><label for="driverEditCar">نوع الخدمة والمركبة</label><div class="auto-profile-input-wrap"><span class="auto-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 11 1.5-4.5A2 2 0 0 1 7.4 5h9.2a2 2 0 0 1 1.9 1.5L20 11"/><path d="M3 11h18v7H3zM6 18v2m12-2v2M6 14h2m8 0h2"/></svg></span><input id="driverEditCar" value="${escapeHTML(currentDriver.car||"")}" maxlength="120"></div></div>
+                <div class="form-group auto-profile-field"><label for="driverEditPlate">رقم التسجيل</label><div class="auto-profile-input-wrap"><span class="auto-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2m3 0h2m3 0h1M7 14h10"/></svg></span><input id="driverEditPlate" dir="rtl" value="${escapeHTML(currentDriver.plate||"")}" maxlength="40"></div></div>
                 <button type="button" class="btn btn-primary" onclick="saveDriverProfile()">💾 حفظ المعلومات</button>
             </div>
             <div class="driver-profile-edit">
@@ -9768,8 +9768,13 @@ body > #adminBottomNav button{
 #driver .auto-driver-edit-profile{margin-top:0!important}
 #driver .auto-driver-edit-profile h3{display:flex!important;align-items:center!important;gap:10px!important}
 #driver .auto-profile-heading-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#1688d5,#075b91);color:#fff;font-size:20px}
-#driver .auto-profile-field label{display:flex!important;align-items:center!important;gap:9px!important}
-#driver .auto-field-icon{display:inline-grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:linear-gradient(145deg,#e8f5ff,#d9ebf8);font-size:15px}
+#driver .auto-profile-field label{display:block!important;margin-bottom:7px!important}
+#driver .auto-profile-input-wrap{position:relative!important;width:100%!important}
+#driver .auto-profile-input-wrap .auto-field-icon{position:absolute!important;right:14px!important;top:50%!important;transform:translateY(-50%)!important;z-index:2!important;display:grid!important;place-items:center!important;width:20px!important;height:20px!important;color:#1688d5!important;pointer-events:none!important;background:none!important;border:0!important;border-radius:0!important}
+#driver .auto-field-icon svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+#driver .auto-profile-input-wrap input{width:100%!important;padding-right:45px!important;padding-left:14px!important;text-align:right!important;direction:rtl!important}
+#driver #driverEditPhone{direction:ltr!important;text-align:right!important;unicode-bidi:plaintext!important}
+#driver #driverEditPlate{direction:rtl!important;text-align:right!important;unicode-bidi:plaintext!important}
 #driver #driverEditPhone{direction:ltr!important;text-align:right!important;unicode-bidi:plaintext!important}
 #driver .driver-password-toggle{font-size:0!important}
 #driver .driver-password-toggle::before{content:"";width:18px;height:18px;display:block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230866a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10' width='16' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
