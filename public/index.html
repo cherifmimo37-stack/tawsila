@@ -2508,19 +2508,24 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 #driver .driver-profile-welcome{flex:1;min-width:160px}
 #driver .driver-profile-welcome h2{color:#fff;font-size:20px;font-weight:900}
 #driver .driver-profile-welcome p{color:rgba(255,255,255,.72)}
-#driver .driver-map-visibility{display:block;margin-top:7px;color:#d8e8f3;font-size:11px;font-weight:700;line-height:1.65}
-#driver .driver-map-visibility.is-visible{color:#8df0bd}
-#driver .driver-map-visibility.is-pending{color:#ffdc8a}
-#driver .driver-map-visibility.is-error{color:#ffb0a8}
-#driver .driver-status-toggle:disabled{opacity:.65;cursor:wait;transform:none}
-#driver .driver-status-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-width:104px;min-height:38px;padding:7px 13px;border:1px solid transparent;border-radius:999px;font:inherit;font-size:12px;font-weight:900;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
-#driver .driver-status-toggle:active{transform:scale(.96)}
-#driver .driver-status-toggle.is-online{border-color:rgba(111,239,177,.42);background:rgba(25,166,101,.2);color:#baf5d5;box-shadow:inset 0 0 0 1px rgba(111,239,177,.08)}
-#driver .driver-status-toggle.is-offline{border-color:rgba(255,139,139,.4);background:rgba(204,62,62,.2);color:#ffd0d0;box-shadow:inset 0 0 0 1px rgba(255,139,139,.06)}
-#driver .driver-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
-#driver .driver-status-toggle.is-online .driver-status-dot{background:#49e69a;box-shadow:0 0 0 3px rgba(73,230,154,.16),0 0 10px rgba(73,230,154,.45)}
-#driver .driver-status-toggle.is-offline .driver-status-dot{background:#ff7777;box-shadow:0 0 0 3px rgba(255,119,119,.15),0 0 9px rgba(255,119,119,.3)}
-@media(max-width:430px){#driver .driver-profile-hero{gap:10px;padding:15px}#driver .driver-profile-welcome{min-width:130px}#driver .driver-status-toggle{min-width:94px;min-height:35px;padding:6px 10px}}
+#driver .driver-map-visibility{display:flex;align-items:flex-start;gap:8px;width:fit-content;max-width:100%;margin-top:10px;padding:8px 11px;border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(255,255,255,.075);color:#e7f1f8;font-size:11px;font-weight:700;line-height:1.7;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+#driver .driver-map-visibility-text{min-width:0}
+#driver .driver-map-visibility-dot{width:7px;height:7px;flex:0 0 7px;margin-top:6px;border-radius:50%;background:#aebdca;box-shadow:0 0 0 3px rgba(174,189,202,.12)}
+#driver .driver-map-visibility.is-visible{border-color:rgba(73,230,154,.25);background:rgba(25,166,101,.13);color:#c9f7df}
+#driver .driver-map-visibility.is-visible .driver-map-visibility-dot{background:#49e69a;box-shadow:0 0 0 3px rgba(73,230,154,.15),0 0 9px rgba(73,230,154,.4)}
+#driver .driver-map-visibility.is-pending{border-color:rgba(255,190,75,.24);background:rgba(214,164,50,.12);color:#ffe3a5}
+#driver .driver-map-visibility.is-pending .driver-map-visibility-dot{background:#f6c45e;box-shadow:0 0 0 3px rgba(246,196,94,.14)}
+#driver .driver-map-visibility.is-error{border-color:rgba(255,130,117,.28);background:rgba(204,62,62,.13);color:#ffd0ca}
+#driver .driver-map-visibility.is-error .driver-map-visibility-dot{background:#ff8175;box-shadow:0 0 0 3px rgba(255,129,117,.14)}
+#driver .driver-status-toggle:disabled{opacity:.72;cursor:wait;transform:none}
+#driver .driver-status-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;min-width:126px;min-height:43px;padding:9px 15px;border:1px solid transparent;border-radius:13px;font:inherit;font-size:12px;font-weight:900;letter-spacing:.1px;cursor:pointer;white-space:nowrap;transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease;box-shadow:0 7px 17px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.13)}
+#driver .driver-status-toggle:active{transform:translateY(1px) scale(.98)}
+#driver .driver-status-toggle.is-online{border-color:rgba(111,239,177,.48);background:linear-gradient(135deg,#159b68,#08784f);color:#fff;box-shadow:0 7px 18px rgba(8,120,79,.25),inset 0 1px 0 rgba(255,255,255,.2)}
+#driver .driver-status-toggle.is-offline{border-color:rgba(255,190,91,.52);background:linear-gradient(135deg,#f2b64e,#d98225);color:#142f45;box-shadow:0 7px 18px rgba(217,130,37,.2),inset 0 1px 0 rgba(255,255,255,.3)}
+#driver .driver-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.13)}
+#driver .driver-status-toggle.is-online .driver-status-dot{background:#a9ffd0;box-shadow:0 0 0 3px rgba(169,255,208,.18),0 0 10px rgba(169,255,208,.6)}
+#driver .driver-status-toggle.is-offline .driver-status-dot{background:#fff5d9;box-shadow:0 0 0 3px rgba(255,255,255,.2),0 0 8px rgba(255,245,217,.5)}
+@media(max-width:430px){#driver .driver-profile-hero{gap:10px;padding:14px}#driver .driver-profile-welcome{min-width:0;flex:1 1 150px}#driver .driver-profile-welcome h2{font-size:18px}#driver .driver-status-toggle{min-width:112px;min-height:40px;padding:8px 11px;font-size:11px}#driver .driver-map-visibility{font-size:10px;padding:7px 9px}}
 #driver .driver-profile-status{padding:7px 11px;border-radius:30px;font-size:11px;font-weight:900}
 #driver .driver-profile-status.is-online{background:rgba(31,170,108,.2);color:#b3f1d0}
 #driver .driver-profile-status.is-offline{background:rgba(255,255,255,.12);color:#e7edf3}
@@ -7702,7 +7707,7 @@ function updateDriverOnlineButton(){
 
     button.disabled = driverOnlineChanging;
     button.innerHTML = '<span class="driver-status-dot"></span><span>' +
-        (driverOnlineChanging ? "جارٍ التحديث" : (currentDriver.online ? "متصل" : "غير متصل")) + '</span>';
+        (driverOnlineChanging ? "جارٍ التحديث" : (currentDriver.online ? "إيقاف العمل" : "ابدأ العمل")) + '</span>';
 
     const mapVisibility = document.getElementById("driverMapVisibility");
     if(mapVisibility){
@@ -7718,7 +7723,8 @@ function updateDriverOnlineButton(){
             message = "جارٍ تحديد موقعك… ستظهر سيارتك بعد إرسال الموقع بنجاح.";
             stateClass = "is-pending";
         }
-        mapVisibility.textContent = message;
+        const messageElement = mapVisibility.querySelector(".driver-map-visibility-text");
+        if(messageElement) messageElement.textContent = message;
         mapVisibility.className = "driver-map-visibility " + stateClass;
     }
 
@@ -7922,7 +7928,7 @@ function showDriverPanel(){
                 <span>مساحة السائق</span>
                 <h2>مرحباً، ${escapeHTML(currentDriver.name || "سائق أوطو")}</h2>
                 <p>إدارة حسابك ومتابعة نشاطك في أوطو.</p>
-                <small id="driverMapVisibility" class="driver-map-visibility"></small>
+                <small id="driverMapVisibility" class="driver-map-visibility"><span class="driver-map-visibility-dot" aria-hidden="true"></span><span class="driver-map-visibility-text">أنت غير ظاهر على خريطة الزبائن ولا تستقبل طلبات جديدة.</span></small>
             </div>
             <button type="button" id="driverOnlineButton" class="driver-status-toggle ${currentDriver.online ? "is-online" : "is-offline"}" onclick="setDriverOnline(${!currentDriver.online})" aria-label="${currentDriver.online ? "إيقاف استقبال الطلبات" : "تفعيل استقبال الطلبات"}">
                 <span class="driver-status-dot"></span>
