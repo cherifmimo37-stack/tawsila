@@ -4354,7 +4354,12 @@ function toggleDriverPasswordVisibility(inputId,button){
     if(!input) return;
     const visible=input.type==="password";
     input.type=visible?"text":"password";
-    if(button){button.textContent=visible?"🙈":"👁️";button.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");}
+    if(button){
+        button.textContent=visible?"◎":"◉";
+        button.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
+        button.setAttribute("title",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
+        button.setAttribute("aria-pressed",visible?"true":"false");
+    }
 }
 function showDriverAuthForm(mode){
     const loginCard = document.getElementById("driverLoginCard");
@@ -4475,7 +4480,7 @@ async function loginDriver(){
 
         document.getElementById("driverLoginPassword").value = "";
         const passwordToggle=document.querySelector("#driverLoginCard .driver-password-toggle");
-        if(passwordToggle){passwordToggle.textContent="👁️";passwordToggle.setAttribute("aria-label","إظهار كلمة المرور");}
+        if(passwordToggle){passwordToggle.textContent="◉";passwordToggle.setAttribute("aria-label","إظهار كلمة المرور");passwordToggle.setAttribute("title","إظهار كلمة المرور");passwordToggle.setAttribute("aria-pressed","false");}
         showDriverPanel();
 
         if(currentDriver.online) startDriverLocationTracking();
@@ -5378,11 +5383,16 @@ function resolveAutoConfirm(answer){
 }
 function toggleAdminPasswordVisibility(){
     const input=document.getElementById("adminLoginPassword");
-    const button=document.querySelector(".admin-password-toggle");
+    const button=document.querySelector("#adminLoginModal .admin-password-toggle");
     if(!input) return;
     const visible=input.type==="password";
     input.type=visible?"text":"password";
-    if(button){button.textContent=visible?"🙈":"👁️";button.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");}
+    if(button){
+        button.textContent=visible?"◎":"◉";
+        button.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
+        button.setAttribute("title",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
+        button.setAttribute("aria-pressed",visible?"true":"false");
+    }
 }
 
 // ================= ADMIN =================
@@ -5403,7 +5413,7 @@ function openAdminLoginModal(){
     if(remember) remember.checked=!!remembered;
     input.type="password";
     const toggle=document.querySelector(".admin-password-toggle");
-    if(toggle){toggle.textContent="👁️";toggle.setAttribute("aria-label","إظهار كلمة المرور");}
+    if(toggle){toggle.textContent="◉";toggle.setAttribute("aria-label","إظهار كلمة المرور");toggle.setAttribute("title","إظهار كلمة المرور");toggle.setAttribute("aria-pressed","false");}
     modal.style.display = "flex";
 
     setTimeout(() => input.focus(), 100);
@@ -5517,12 +5527,16 @@ function showAdminSection(sectionId){
     if(!ids.includes(sectionId)) return;
     ids.forEach(id=>{
         const panel=document.getElementById(id);
-        if(panel) panel.classList.toggle("admin-tab-hidden",id!==sectionId);
+        if(panel){
+            panel.classList.toggle("admin-tab-hidden",id!==sectionId);
+            if(id===sectionId) panel.scrollTop=0;
+        }
     });
     document.querySelectorAll("#adminBottomNav [data-admin-tab]").forEach(button=>{
         button.classList.toggle("active",button.getAttribute("data-admin-tab")===sectionId);
     });
-    window.scrollTo({top:0,behavior:"smooth"});
+    const adminShell=document.querySelector("#admin .admin-shell");
+    if(adminShell) adminShell.scrollTop=0;
 }
 
 async function loadAdmin(){
@@ -8844,6 +8858,43 @@ body{overflow-y:auto!important}
 .admin-driver-actions-cell button{padding:7px 9px;border:0;border-radius:8px;background:#eaf3fb;color:#15527f;font:700 11px inherit;cursor:pointer}
 .admin-driver-actions-cell button.danger{background:#fff0ec;color:#b64d35}
 @media(max-width:700px){.admin-driver-table{min-width:1020px}.admin-driver-table thead th,.admin-driver-table tbody td{padding:12px 9px}}
+</style>
+
+
+<style id="auto-admin-scroll-and-password-polish-v1">
+/* إصلاح تمرير أقسام الإدارة على الهاتف والكمبيوتر */
+#admin.page.active{position:fixed!important;inset:0!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important;box-sizing:border-box!important}
+#admin .admin-shell{height:100%!important;min-height:0!important;max-height:100%!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;overscroll-behavior:none!important}
+#admin .admin-panel:not(.admin-tab-hidden){display:block!important;flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-width:thin!important;scrollbar-color:#83afd0 #edf4fa!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important}
+#admin .admin-panel.admin-tab-hidden{display:none!important}
+#admin #adminDrivers,#admin #adminCustomers{min-height:1px;overflow:visible!important}
+#admin .admin-driver-table-wrap{max-width:100%;overflow-x:auto!important;overflow-y:visible!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch!important}
+#admin .admin-subscribed-panel{max-height:none!important;min-height:0!important;overflow:visible!important;flex:0 0 auto!important}
+#adminBottomNav{z-index:10020!important;touch-action:pan-x!important}
+@media(max-width:700px){
+ #admin.page.active{padding:8px 8px calc(76px + env(safe-area-inset-bottom))!important}
+ #admin .admin-shell{width:100%!important}
+ #admin .admin-panel:not(.admin-tab-hidden){padding:12px 10px calc(24px + env(safe-area-inset-bottom))!important}
+}
+/* زر إظهار كلمة المرور: واضح ومتناسق مع الأزرق والبرتقالي */
+#adminLoginModal .admin-password-wrap input{padding-right:54px!important;padding-left:14px!important}
+#adminLoginModal .admin-password-toggle,
+#driver .driver-password-toggle{
+ display:grid!important;place-items:center!important;width:36px!important;height:36px!important;
+ border:1px solid #d6e6f3!important;border-radius:11px!important;
+ background:linear-gradient(145deg,#edf7ff,#fff2e7)!important;color:#0866a8!important;
+ font-family:Arial,sans-serif!important;font-size:21px!important;font-weight:900!important;
+ line-height:1!important;box-shadow:0 3px 9px rgba(8,72,116,.09)!important;
+ cursor:pointer!important;transition:background .18s ease,transform .18s ease,box-shadow .18s ease!important
+}
+#adminLoginModal .admin-password-toggle{right:9px!important;left:auto!important}
+#driver .driver-password-toggle{left:9px!important;right:auto!important}
+#adminLoginModal .admin-password-toggle:hover,
+#driver .driver-password-toggle:hover{background:linear-gradient(145deg,#dff0ff,#ffe5ce)!important;box-shadow:0 5px 13px rgba(8,72,116,.15)!important}
+#adminLoginModal .admin-password-toggle:focus-visible,
+#driver .driver-password-toggle:focus-visible{outline:3px solid rgba(240,120,18,.3)!important;outline-offset:2px!important}
+#driver .driver-password-wrap{position:relative!important}
+#driver .driver-auth-card .driver-password-wrap input{padding-left:55px!important;padding-right:14px!important;min-height:51px!important;border:1px solid #d7e4ef!important;border-radius:13px!important;background:#fff!important;box-sizing:border-box!important}
 </style>
 
 </body>
