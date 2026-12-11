@@ -7,6 +7,10 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.os.Build
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -37,7 +41,7 @@ class TawsilaMessagingService : FirebaseMessagingService() {
             ?: message.data["body"]
             ?: "لديك تحديث جديد بخصوص طلب الرحلة."
 
-        showRideNotification(title, body, message.data["rideId"], message.data["event"])
+        showRideNotification(title, body, message.data["rideId"] ?: message.data["driverId"], message.data["event"])
     }
 
     private fun showRideNotification(
@@ -90,7 +94,9 @@ class TawsilaMessagingService : FirebaseMessagingService() {
         }
 
         val notification = builder
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.auto_notification)
+            .setLargeIcon(createAppNotificationLogo())
+            .setColor(Color.rgb(22, 136, 213))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
@@ -103,5 +109,16 @@ class TawsilaMessagingService : FirebaseMessagingService() {
 
         val notificationId = (rideId.orEmpty() + ":" + event.orEmpty()).hashCode()
         manager.notify(notificationId, notification)
+    }
+
+    private fun createAppNotificationLogo(): Bitmap? {
+        val drawable: Drawable = getDrawable(R.drawable.auto_logo) ?: return null
+        val width = drawable.intrinsicWidth.coerceAtLeast(128)
+        val height = drawable.intrinsicHeight.coerceAtLeast(128)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, width, height)
+        drawable.draw(canvas)
+        return bitmap
     }
 }
