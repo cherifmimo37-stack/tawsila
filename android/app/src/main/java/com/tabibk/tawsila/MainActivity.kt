@@ -441,6 +441,7 @@ if (host != "tawsila-rdxk.onrender.com") {
               async function registerTawsilaPush() {
                 try {
                   const fcmToken = $quotedToken;
+                  try { localStorage.setItem('tawsila_fcm_token', fcmToken); } catch (_) {}
                   const driverToken = localStorage.getItem('driverSessionToken');
                   if (driverToken) {
                     await fetch('/api/driver/push-token', {
@@ -448,6 +449,15 @@ if (host != "tawsila-rdxk.onrender.com") {
                       headers: {'Content-Type':'application/json','Authorization':'Bearer '+driverToken},
                       body: JSON.stringify({token:fcmToken})
                     });
+                  }
+                  const adminKey = sessionStorage.getItem('tawsilaAdminKey');
+                  if (adminKey) {
+                    await fetch('/api/admin/push-token', {
+                      method: 'POST',
+                      headers: {'Content-Type':'application/json','x-admin-key':adminKey},
+                      body: JSON.stringify({token:fcmToken})
+                    });
+                    window.__tawsilaAdminPushRegistered = true;
                   }
                   const rideId = localStorage.getItem('currentRideId');
                   const trackingToken = localStorage.getItem('currentRideTrackingToken');
