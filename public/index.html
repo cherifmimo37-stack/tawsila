@@ -3624,11 +3624,11 @@ input,select,textarea{border-radius:13px}
       <div id="adminCustomers"><div class="empty">جاري تحميل بيانات الزبائن...</div></div>
     </section>
     <nav id="adminBottomNav" class="admin-bottom-nav" aria-label="التنقل في لوحة الإدارة">
-      <button type="button" class="active" data-admin-tab="adminRidesPanel" aria-label="الرحلات" onclick="showAdminSection('adminRidesPanel')"><span aria-hidden="true">🚕</span><small>الرحلات</small></button>
-      <button type="button" data-admin-tab="adminDriversPanel" aria-label="السائقون" onclick="showAdminSection('adminDriversPanel')"><span aria-hidden="true">🚗</span><small>السائقون</small></button>
-      <button type="button" data-admin-tab="adminStatsPanel" aria-label="الإحصائيات" onclick="showAdminSection('adminStatsPanel')"><span aria-hidden="true">📊</span><small>إحصائيات</small></button>
-      <button type="button" data-admin-tab="adminCustomersPanel" aria-label="الزبائن" onclick="showAdminSection('adminCustomersPanel')"><span aria-hidden="true">👥</span><small>الزبائن</small></button>
-      <button type="button" class="admin-nav-logout" aria-label="خروج" onclick="logoutAdmin()"><span aria-hidden="true">🚪</span><small>خروج</small></button>
+      <button type="button" class="active" data-admin-tab="adminRidesPanel" aria-label="الرحلات" onclick="showAdminSection('adminRidesPanel')"><span class="admin-color-icon" aria-hidden="true">🚕</span><small>الرحلات</small></button>
+      <button type="button" data-admin-tab="adminDriversPanel" aria-label="السائقون" onclick="showAdminSection('adminDriversPanel')"><span class="admin-color-icon" aria-hidden="true">🚗</span><small>السائقون</small></button>
+      <button type="button" data-admin-tab="adminStatsPanel" aria-label="الإحصائيات" onclick="showAdminSection('adminStatsPanel')"><span class="admin-color-icon" aria-hidden="true">📊</span><small>إحصائيات</small></button>
+      <button type="button" data-admin-tab="adminCustomersPanel" aria-label="الزبائن" onclick="showAdminSection('adminCustomersPanel')"><span class="admin-color-icon" aria-hidden="true">👥</span><small>الزبائن</small></button>
+      <button type="button" class="admin-nav-logout" aria-label="خروج" onclick="logoutAdmin()"><span class="admin-color-icon" aria-hidden="true">🚪</span><small>خروج</small></button>
     </nav>
     <button type="button" class="tawsila-back-btn admin-home-btn" onclick="showPage('welcome')">← الرجوع إلى واجهة البداية</button>
     <div id="adminLogoutModal" class="admin-logout-modal" role="dialog" aria-modal="true" aria-labelledby="adminLogoutTitle" aria-describedby="adminLogoutDescription" onclick="if(event.target===this) closeAdminLogoutModal()">
@@ -5766,7 +5766,7 @@ function loadAdminDrivers(){
         <table class="admin-driver-table">
           <thead><tr>
             <th>السائق ومعلوماته</th><th>الهاتف</th><th>السيارة</th><th>تاريخ الانضمام</th>
-            <th>إجمالي التوصيلات</th><th>مكتملة</th><th>مرفوضة</th><th>ملغاة</th><th>الاشتراك والإدارة</th>
+            <th>إجمالي التوصيلات</th><th>مكتملة</th><th>مرفوضة</th><th>ملغاة</th><th>حالة الاشتراك</th><th>الإجراءات</th>
           </tr></thead>
           <tbody>${drivers.map(driver => {
             const stats = driver.rideStats || {};
@@ -5784,7 +5784,8 @@ function loadAdminDrivers(){
               <td><span class="admin-driver-number done">${Number(stats.completed)||0}</span></td>
               <td><span class="admin-driver-number rejected">${Number(stats.rejected)||0}</span></td>
               <td><span class="admin-driver-number cancelled">${Number(stats.cancelled)||0}</span></td>
-              <td><span class="admin-driver-subscription ${active?"is-active":"is-inactive"}">${subLabel}</span>
+              <td class="admin-subscription-status-cell"><span class="admin-driver-subscription ${active?"is-active":"is-inactive"}">${subLabel}</span></td>
+              <td class="admin-driver-actions-column">
                 <div class="admin-driver-actions-cell">
                   <button type="button" onclick="adminUpdateSubscription(${Number(driver.id)}, '${action}')">${action==="renew"?"تجديد":"تفعيل"}</button>
                   <button type="button" onclick="adminShowSubscriptionHistory(${Number(driver.id)}, ${inlineJSString(driver.name || "سائق")})">السجل</button>
@@ -9983,6 +9984,26 @@ body>#adminBottomNav button.admin-nav-logout{color:#ffb4a9!important}
 #admin .admin-driver-actions-cell{gap:6px!important;min-width:190px!important}
 #admin .admin-driver-actions-cell button{min-height:34px!important;padding:7px 10px!important;border-radius:9px!important;font-family:'Cairo',sans-serif!important;font-size:10px!important;font-weight:900!important}
 @media(max-width:700px){body>#adminBottomNav{min-height:68px!important}body>#adminBottomNav button{min-height:54px!important}#admin .admin-driver-table-wrap{border-radius:13px!important}#admin .admin-driver-table{min-width:1080px!important}#admin .admin-driver-table thead th{padding:12px 10px!important}#admin .admin-driver-table tbody td{padding:11px 9px!important}}
+/* تحسين جدول السائقين: هوية ذهبية وتقسيم واضح لكل عمود */
+body>#adminBottomNav button span.admin-color-icon{font-size:22px!important;line-height:1!important;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))!important}
+body>#adminBottomNav button.active span.admin-color-icon{transform:translateY(-1px) scale(1.08)!important}
+#admin .admin-driver-table{min-width:1280px!important;table-layout:auto!important}
+#admin .admin-driver-table thead th{border-left:1px solid rgba(255,255,255,.13)!important;text-align:center!important;white-space:nowrap!important}
+#admin .admin-driver-table tbody td{border-left:1px solid #e4ebf1!important;text-align:center!important}
+#admin .admin-driver-table thead th:first-child,#admin .admin-driver-table tbody td:first-child{text-align:right!important}
+#admin .admin-driver-table tbody tr:nth-child(odd){background:#fff!important}
+#admin .admin-driver-table tbody tr:nth-child(even){background:#f4f8fb!important}
+#admin .admin-driver-table tbody tr:hover{background:#fff9e9!important}
+#admin .admin-driver-identity>b{color:#D99A12!important;font-size:14px!important;font-weight:1000!important;text-shadow:0 1px 0 rgba(255,255,255,.65)!important}
+#admin .admin-driver-identity>small{color:#9A741D!important;font-weight:800!important}
+#admin .admin-driver-phone>span{color:#D99A12!important;font-weight:1000!important;font-size:13px!important}
+#admin .admin-subscription-status-cell{min-width:145px!important;text-align:center!important;background:rgba(255,247,222,.52)!important}
+#admin .admin-subscription-status-cell .admin-driver-subscription{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:112px!important;min-height:34px!important;padding:7px 12px!important;border:1px solid #b8e5cb!important;border-radius:10px!important;background:linear-gradient(135deg,#e8fff1,#d4f5e0)!important;color:#087544!important;font-size:11px!important;font-weight:1000!important;white-space:nowrap!important}
+#admin .admin-subscription-status-cell .admin-driver-subscription.is-inactive{border-color:#f0d6a1!important;background:linear-gradient(135deg,#fff8e6,#ffedc2)!important;color:#96600b!important}
+#admin .admin-driver-actions-column{min-width:205px!important;background:rgba(235,244,250,.45)!important}
+#admin .admin-driver-actions-cell{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:190px!important;flex-wrap:wrap!important}
+#admin .admin-driver-actions-cell button{min-width:54px!important}
+@media(max-width:700px){#admin .admin-driver-table{min-width:1280px!important}#admin .admin-driver-table tbody td{padding:12px 9px!important}}
 </style>
 </body>
 </html>
