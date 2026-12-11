@@ -20,6 +20,18 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.widget.Toast
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.ProgressBar
+import android.view.View
+import android.view.Gravity
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.content.res.ColorStateList
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
 import android.os.Build
 import android.content.pm.PackageManager
 import com.google.firebase.messaging.FirebaseMessaging
@@ -28,6 +40,166 @@ import org.json.JSONObject
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private lateinit var appRoot: FrameLayout
+    private lateinit var startupScreen: View
+    private val startupHandler = Handler(Looper.getMainLooper())
+    private var startupRetryScheduled = false
+    private val startupRetry = object : Runnable {
+        override fun run() {
+            startupRetryScheduled = false
+            if (!this@MainActivity::webView.isInitialized) return
+            webView.loadUrl(appUrl)
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun createStartupScreen(): View {
+        val root = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(5, 29, 51), Color.rgb(8, 66, 105), Color.rgb(5, 29, 51))
+            )
+            isClickable = true
+            isFocusable = true
+        }
+
+        val glow = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.argb(55, 34, 160, 218), Color.TRANSPARENT)
+            ).also { it.cornerRadius = dp(220).toFloat() }
+        }
+        val glowParams = FrameLayout.LayoutParams(dp(300), dp(300), Gravity.TOP or Gravity.END)
+        glowParams.setMargins(0, dp(-130), dp(-110), 0)
+        root.addView(glow, glowParams)
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(28), dp(28), dp(28))
+        }
+        val contentParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        )
+        root.addView(content, contentParams)
+
+        val emblem = TextView(this).apply {
+            text = "🚕"
+            gravity = Gravity.CENTER
+            textSize = 43f
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(34, 255, 255, 255))
+                setStroke(dp(1), Color.argb(85, 255, 255, 255))
+            }
+            elevation = dp(8).toFloat()
+        }
+        val emblemParams = LinearLayout.LayoutParams(dp(112), dp(112))
+        emblemParams.bottomMargin = dp(18)
+        content.addView(emblem, emblemParams)
+
+        val brand = TextView(this).apply {
+            text = "أوطو"
+            setTextColor(Color.WHITE)
+            textSize = 38f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.CENTER
+            textDirection = View.TEXT_DIRECTION_RTL
+        }
+        content.addView(brand, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        val location = TextView(this).apply {
+            text = "AUTO OUARGLA"
+            setTextColor(Color.rgb(255, 166, 82))
+            textSize = 13f
+            letterSpacing = 0.18f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        val locationParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        locationParams.topMargin = dp(3)
+        content.addView(location, locationParams)
+
+        val tagline = TextView(this).apply {
+            text = "تنقّل براحة وأمان"
+            setTextColor(Color.rgb(218, 234, 245))
+            textSize = 15f
+            gravity = Gravity.CENTER
+            textDirection = View.TEXT_DIRECTION_RTL
+        }
+        val taglineParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        taglineParams.topMargin = dp(12)
+        content.addView(tagline, taglineParams)
+
+        val progress = ProgressBar(this).apply {
+            isIndeterminate = true
+            indeterminateTintList = ColorStateList.valueOf(Color.rgb(255, 151, 62))
+        }
+        val progressParams = LinearLayout.LayoutParams(dp(42), dp(42))
+        progressParams.topMargin = dp(38)
+        content.addView(progress, progressParams)
+
+        val waiting = TextView(this).apply {
+            text = "جارٍ تجهيز أوطو..."
+            setTextColor(Color.rgb(205, 224, 238))
+            textSize = 13f
+            gravity = Gravity.CENTER
+            textDirection = View.TEXT_DIRECTION_RTL
+        }
+        val waitingParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        waitingParams.topMargin = dp(13)
+        content.addView(waiting, waitingParams)
+
+        val footer = TextView(this).apply {
+            text = "ورقلة • الجزائر"
+            setTextColor(Color.argb(175, 220, 235, 246))
+            textSize = 11f
+            gravity = Gravity.CENTER
+        }
+        val footerParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        )
+        footerParams.bottomMargin = dp(28)
+        root.addView(footer, footerParams)
+        return root
+    }
+
+    private fun scheduleStartupRetry() {
+        if (startupRetryScheduled || isFinishing) return
+        startupRetryScheduled = true
+        startupHandler.postDelayed(startupRetry, 2500)
+    }
+
+    private fun verifyAppPageLoaded() {
+        if (!this::webView.isInitialized) return
+        webView.evaluateJavascript(
+            "(function(){return !!document.getElementById('welcome') && !!document.querySelector('.tawsila-home');})()"
+        ) { result ->
+            if (result == "true") {
+                startupHandler.removeCallbacks(startupRetry)
+                startupRetryScheduled = false
+                if (this::startupScreen.isInitialized && startupScreen.parent != null) {
+                    startupScreen.animate().alpha(0f).setDuration(350).withEndAction {
+                        appRoot.removeView(startupScreen)
+                    }.start()
+                }
+            } else {
+                scheduleStartupRetry()
+            }
+        }
+    }
 
     private inner class TawsilaPushBridge {
         @JavascriptInterface
@@ -118,7 +290,19 @@ override fun onRequestPermissionsResult(
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                if (url?.startsWith(appUrl) == true) registerPushTokenWithWebApp()
+                if (url?.startsWith(appUrl) == true) {
+                    registerPushTokenWithWebApp()
+                    verifyAppPageLoaded()
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) scheduleStartupRetry()
             }
 
             override fun shouldOverrideUrlLoading(
@@ -191,12 +375,23 @@ if (host != "tawsila-rdxk.onrender.com") {
     }
 }
 
-        setContentView(webView)
+        appRoot = FrameLayout(this)
+        appRoot.addView(webView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        startupScreen = createStartupScreen()
+        appRoot.addView(startupScreen, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(appRoot)
 
         if (savedInstanceState == null) {
             webView.loadUrl(appUrl)
         } else {
             webView.restoreState(savedInstanceState)
+            webView.post { verifyAppPageLoaded() }
         }
     }
 
@@ -291,6 +486,7 @@ if (host != "tawsila-rdxk.onrender.com") {
             unregisterReceiver(fcmTokenReceiver)
         } catch (_: IllegalArgumentException) {
         }
+        startupHandler.removeCallbacks(startupRetry)
         if (this::webView.isInitialized) {
             webView.destroy()
         }
