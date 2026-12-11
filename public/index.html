@@ -4367,6 +4367,7 @@ function toggleDriverPasswordVisibility(inputId,button){
         button.setAttribute("aria-label",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
         button.setAttribute("title",visible?"إخفاء كلمة المرور":"إظهار كلمة المرور");
         button.setAttribute("aria-pressed",visible?"true":"false");
+        button.setAttribute("data-visible",visible?"true":"false");
     }
 }
 function showDriverAuthForm(mode){
@@ -7890,7 +7891,7 @@ function showDriverPanel(){
             <div class="driver-profile-edit">
                 <h3>🔐 تغيير كلمة المرور</h3>
                 <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><div class="driver-password-wrap"><input id="driverCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverCurrentPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">🔒</button></div></div>
-                <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverNewPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
+                <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverNewPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">🔒</button></div></div>
                 <div class="form-group"><label for="driverConfirmPassword">تأكيد كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverConfirmPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverConfirmPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
                 <button type="button" class="btn btn-primary" onclick="changeDriverPassword()">🔒 تحديث كلمة المرور</button>
             </div>
@@ -9773,10 +9774,10 @@ body > #adminBottomNav button{
 #driver .driver-password-toggle{font-size:0!important}
 #driver .driver-password-toggle::before{content:"";width:18px;height:18px;display:block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230866a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10' width='16' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
 #driver .driver-password-toggle svg{display:none!important}
+#driver .driver-password-toggle[data-visible="true"]::before{content:"◉";background:none!important;font-size:19px;color:#0866a5}
 </style>
 <script id="auto-branded-notices-v1">
 (function(){
-  const originalAlert=window.alert.bind(window);
   function friendlyMessage(value){
     let message=String(value==null?"":value).trim();
     if(!message) return "يرجى المحاولة مرة أخرى.";
