@@ -2542,6 +2542,14 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 .driver-history-toolbar input,.driver-history-select-label input{width:18px;height:18px;min-height:18px;accent-color:#c79a27}
 .driver-history-delete-selected{min-height:38px;padding:8px 13px;border:1px solid #ead0d0;border-radius:10px;background:#fff1f1;color:#a43f46;font-weight:900}
 .driver-history-clear{min-height:39px;margin-top:12px;padding:8px 13px;border:1px solid #e5c7c7;border-radius:10px;background:#fff5f5;color:#a23e43;font-size:12px;font-weight:900}
+#driver .driver-account-online{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 16px;padding:17px 18px;border:1px solid #dce7ef;border-radius:18px;background:linear-gradient(135deg,#fff,#f3f8fb);box-shadow:0 8px 22px rgba(12,43,67,.07)}
+#driver .driver-account-online .driver-online-copy{flex:1;min-width:180px}
+#driver .driver-account-online strong{display:block;color:#153a56;font-size:16px;font-weight:900}
+#driver .driver-account-online p{margin:5px 0 0;color:#718396;font-size:12px;line-height:1.7}
+#driver .driver-account-online #driverOnlineButton{min-width:min(100%,230px);min-height:47px;border-radius:12px;font-weight:900}
+#driver .driver-settings-card{max-width:720px;margin:0 auto;padding:clamp(16px,3vw,24px)}
+#driver .driver-settings-card .driver-profile-edit{margin:0}
+@media(max-width:520px){#driver .driver-account-online{align-items:stretch;flex-direction:column}#driver .driver-account-online #driverOnlineButton{width:100%}}
 #driver #driverBottomNav{padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid #e1e8ee;border-radius:17px;background:rgba(255,255,255,.96);box-shadow:0 -7px 25px rgba(7,27,48,.1);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
 #driver #driverBottomNav button{min-height:48px;border-radius:11px;color:#617588;font-weight:800}
 #driver #driverBottomNav button.active{background:#fff5d9;color:#785b1b}
@@ -3392,19 +3400,31 @@ input,select,textarea{border-radius:13px}
     
 <div id="driverWorkspace" style="display:none;">
   <section id="driverAccountSection" class="driver-tab-page">
+  <div id="driverOnlineBox" class="driver-online-card driver-account-online">
+    <div class="driver-online-copy">
+      <strong>حالة استقبال الطلبات</strong>
+      <p id="driverOnlineHint">تحكم في ظهورك للسائقين والزبائن واستقبال الرحلات.</p>
+    </div>
+    <button id="driverOnlineButton" class="btn btn-green" onclick="setDriverOnline(true)">🟢 أنا متصل وأستقبل الطلبات</button>
+  </div>
   <div id="driverPanel"></div>
 </section>
 
-  <section id="driverOnlineBox" class="driver-tab-page">
-  <div class="driver-online-card">
-    <div>
-      <strong>استقبال طلبات جديدة</strong>
-      <p>فعّل الاتصال عندما تكون مستعداً لاستقبال الرحلات.</p>
+  <section id="driverSettingsSection" class="driver-tab-page driver-content-section">
+    <div class="driver-section-heading">
+      <div><span class="driver-section-kicker">إعدادات الحساب</span><h2>⚙️ إعدادات الأمان</h2><p>حافظ على أمان حسابك بتحديث كلمة المرور عند الحاجة.</p></div>
+      <span class="driver-section-symbol">🔐</span>
     </div>
-    <button id="driverOnlineButton" class="btn btn-green"
-      onclick="setDriverOnline(true)">🟢 أنا متصل وأستقبل الطلبات</button>
-  </div>
-</section>
+    <div class="driver-profile-card driver-settings-card">
+      <div class="driver-profile-edit">
+        <h3>🔐 تغيير كلمة المرور</h3>
+        <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><div class="driver-password-wrap"><input id="driverCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverCurrentPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">🔒</button></div></div>
+        <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverNewPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">🔒</button></div></div>
+        <div class="form-group"><label for="driverConfirmPassword">تأكيد كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverConfirmPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverConfirmPassword',this)" aria-label="إظهار كلمة المرور">🔒</button></div></div>
+        <button type="button" class="btn btn-primary" onclick="changeDriverPassword()">🔒 تحديث كلمة المرور</button>
+      </div>
+    </div>
+  </section>
 
   <section id="driverRequestsSection" class="driver-tab-page driver-content-section">
 
@@ -3512,9 +3532,9 @@ input,select,textarea{border-radius:13px}
     <small>الطلبات</small>
   </button>
 
-  <button type="button" onclick="scrollDriverSection('driverOnlineBox')">
-    <span>🟢</span>
-    <small>الاتصال</small>
+  <button type="button" onclick="scrollDriverSection('driverSettingsSection')">
+    <span>⚙️</span>
+    <small>إعدادات</small>
   </button>
 
   <button type="button" onclick="scrollDriverSection('driverHistorySection')">
@@ -4393,7 +4413,7 @@ function scrollDriverSection(sectionId){
     const pages = [
         "driverAccountSection",
         "driverRequestsSection",
-        "driverOnlineBox",
+        "driverSettingsSection",
         "driverHistorySection"
     ];
 
@@ -7887,13 +7907,6 @@ function showDriverPanel(){
                 <div class="form-group auto-profile-field"><label for="driverEditCar">نوع الخدمة والمركبة</label><div class="auto-profile-input-wrap"><span class="auto-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 11 1.5-4.5A2 2 0 0 1 7.4 5h9.2a2 2 0 0 1 1.9 1.5L20 11"/><path d="M3 11h18v7H3zM6 18v2m12-2v2M6 14h2m8 0h2"/></svg></span><input id="driverEditCar" value="${escapeHTML(currentDriver.car||"")}" maxlength="120"></div></div>
                 <div class="form-group auto-profile-field"><label for="driverEditPlate">رقم التسجيل</label><div class="auto-profile-input-wrap"><span class="auto-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2m3 0h2m3 0h1M7 14h10"/></svg></span><input id="driverEditPlate" dir="rtl" value="${escapeHTML(currentDriver.plate||"")}" maxlength="40"></div></div>
                 <button type="button" class="btn btn-primary" onclick="saveDriverProfile()">💾 حفظ المعلومات</button>
-            </div>
-            <div class="driver-profile-edit">
-                <h3>🔐 تغيير كلمة المرور</h3>
-                <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><div class="driver-password-wrap"><input id="driverCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverCurrentPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">🔒</button></div></div>
-                <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverNewPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">🔒</button></div></div>
-                <div class="form-group"><label for="driverConfirmPassword">تأكيد كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverConfirmPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverConfirmPassword',this)" aria-label="إظهار كلمة المرور">🔒</button></div></div>
-                <button type="button" class="btn btn-primary" onclick="changeDriverPassword()">🔒 تحديث كلمة المرور</button>
             </div>
             <div class="driver-profile-subscription">
                 <span class="driver-profile-subscription-icon">🛡️</span>
