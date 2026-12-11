@@ -790,7 +790,13 @@ function formatDriver(row) {
 
         subscriptionStatus: row.subscription_status,
         subscriptionStartedAt: row.subscription_started_at,
-        subscriptionExpiresAt: row.subscription_expires_at
+        subscriptionExpiresAt: row.subscription_expires_at,
+        rideStats: {
+            total: Number(row.rides_total) || 0,
+            completed: Number(row.rides_completed) || 0,
+            rejected: Number(row.rides_rejected) || 0,
+            cancelled: Number(row.rides_cancelled) || 0
+        }
     };
 }
 
@@ -2713,7 +2719,27 @@ app.get("/api/admin", async (req, res) => {
             pool.query("SELECT COUNT(*) FROM rides"),
             pool.query("SELECT COUNT(*) FROM rides WHERE status = 'pending'"),
             pool.query("SELECT COUNT(*) FROM rides WHERE status = 'completed'"),
-            pool.query("SELECT * FROM drivers ORDER BY created_at DESC"),
+            pool.query(`
+                SELECT
+                    d.*,
+                    COALESCE(rs.total, 0)::int AS rides_total,
+                    COALESCE(rs.completed, 0)::int AS rides_completed,
+                    COALESCE(rs.rejected, 0)::int AS rides_rejected,
+                    COALESCE(rs.cancelled, 0)::int AS rides_cancelled
+                FROM drivers d
+                LEFT JOIN (
+                    SELECT
+                        driver_id,
+                        COUNT(*) AS total,
+                        COUNT(*) FILTER (WHERE status = 'completed') AS completed,
+                        COUNT(*) FILTER (WHERE status = 'rejected') AS rejected,
+                        COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled
+                    FROM rides
+                    WHERE driver_id IS NOT NULL
+                    GROUP BY driver_id
+                ) rs ON rs.driver_id = d.id
+                ORDER BY d.created_at DESC
+            `),
             pool.query("SELECT * FROM customers ORDER BY created_at DESC"),
             pool.query("SELECT * FROM rides ORDER BY created_at DESC")
         ]);
