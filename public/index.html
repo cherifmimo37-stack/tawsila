@@ -9574,5 +9574,47 @@ body:has(#admin.page.active)>.container,
 }
 </style>
 
+
+<style id="auto-persistent-bottom-navigation-v1">
+/* شريطي التنقل يبقيان مثبتين أسفل الشاشة دائماً */
+#driverBottomNav,#adminBottomNav,#admin .admin-bottom-nav{
+  position:fixed!important;
+  z-index:2147483000!important;
+  left:0!important;right:0!important;bottom:0!important;top:auto!important;
+  transform:none!important;
+  width:100%!important;max-width:none!important;
+  margin:0!important;
+  border-radius:16px 16px 0 0!important;
+  padding-left:max(8px,env(safe-area-inset-left))!important;
+  padding-right:max(8px,env(safe-area-inset-right))!important;
+  padding-bottom:calc(7px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+/* منع حاويات الصفحات من قصّ الشريط الثابت */
+#driver.page.active,#admin.page.active{
+  transform:none!important;
+  filter:none!important;perspective:none!important;
+  contain:none!important;
+  overflow:visible!important;
+  overflow-x:visible!important;overflow-y:visible!important;
+}
+#driver.page.active{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
+#admin.page.active{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+#driverBottomNav{min-height:64px!important}
+#adminBottomNav,#admin .admin-bottom-nav{min-height:62px!important}
+#driverBottomNav button,#adminBottomNav button,#admin .admin-bottom-nav button{
+  min-height:48px!important;touch-action:manipulation!important;
+}
+@media(max-width:700px){
+  #driverBottomNav,#adminBottomNav,#admin .admin-bottom-nav{
+    border-radius:15px 15px 0 0!important;
+    padding-top:6px!important;
+    padding-bottom:calc(6px + env(safe-area-inset-bottom))!important;
+  }
+}
+</style>
+
 </body>
 </html>
