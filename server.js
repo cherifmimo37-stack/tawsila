@@ -817,6 +817,8 @@ function formatDriver(row) {
         municipality: row.municipality || "",
         gender: row.gender || "male",
         online: row.online,
+        rating: row.rating == null ? null : Number(row.rating),
+        ratingCount: Number(row.rating_count) || 0,
         createdAt: row.created_at,
 
         subscriptionStatus: row.subscription_status,
@@ -2818,6 +2820,10 @@ app.get("/api/admin", async (req, res) => {
             pool.query(`
                 SELECT
                     d.*,
+                    (SELECT ROUND(AVG(dr.rating)::numeric, 1)
+                     FROM driver_ratings dr WHERE dr.driver_id = d.id) AS rating,
+                    (SELECT COUNT(*)::int
+                     FROM driver_ratings dr WHERE dr.driver_id = d.id) AS rating_count,
                     COALESCE(rs.total, 0)::int AS rides_total,
                     COALESCE(rs.completed, 0)::int AS rides_completed,
                     COALESCE(rs.rejected, 0)::int AS rides_rejected,
