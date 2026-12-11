@@ -7879,29 +7879,17 @@ function showDriverPanel(){
         </div>
 
         <div class="driver-profile-card">
-            <div class="driver-profile-card-title">
-                <div><span>ملفك المهني</span><h3>معلومات الحساب</h3></div>
-                <span class="driver-profile-card-icon">👤</span>
-            </div>
-            <div class="driver-profile-grid">
-                <div class="driver-profile-field"><small>الاسم الكامل</small><strong>${escapeHTML(currentDriver.name || "—")}</strong></div>
-                <div class="driver-profile-field"><small>رقم الهاتف</small><strong dir="ltr">${escapeHTML(currentDriver.phone || "—")}</strong></div>
-                <div class="driver-profile-field"><small>نوع الخدمة</small><strong>${escapeHTML(driverService)}</strong></div>
-                <div class="driver-profile-field"><small>المركبة</small><strong>${escapeHTML(driverVehicle)}</strong></div>
-                <div class="driver-profile-field"><small>رقم التسجيل</small><strong>${escapeHTML(currentDriver.plate || "—")}</strong></div>
-                <div class="driver-profile-field"><small>حالة الحساب</small><strong>${subscriptionLabel}</strong></div>
-            </div>
-            <div class="driver-profile-edit">
-                <h3>✏️ تعديل معلوماتي</h3>
-                <div class="form-group"><label for="driverEditName">الاسم الكامل</label><input id="driverEditName" value="${escapeHTML(currentDriver.name||"")}" maxlength="100"></div>
-                <div class="form-group"><label for="driverEditPhone">رقم الهاتف</label><input id="driverEditPhone" type="tel" inputmode="tel" value="${escapeHTML(currentDriver.phone||"")}" maxlength="10"></div>
-                <div class="form-group"><label for="driverEditCar">نوع الخدمة والمركبة</label><input id="driverEditCar" value="${escapeHTML(currentDriver.car||"")}" maxlength="120"></div>
-                <div class="form-group"><label for="driverEditPlate">رقم التسجيل</label><input id="driverEditPlate" value="${escapeHTML(currentDriver.plate||"")}" maxlength="40"></div>
+            <div class="driver-profile-edit auto-driver-edit-profile">
+                <h3><span class="auto-profile-heading-icon">✎</span> تعديل معلوماتي</h3>
+                <div class="form-group auto-profile-field"><label for="driverEditName"><span class="auto-field-icon">👤</span> الاسم الكامل</label><input id="driverEditName" autocomplete="name" value="${escapeHTML(currentDriver.name||"")}" maxlength="100"></div>
+                <div class="form-group auto-profile-field"><label for="driverEditPhone"><span class="auto-field-icon">📱</span> رقم الهاتف</label><input id="driverEditPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" value="${escapeHTML(currentDriver.phone||"")}" maxlength="10"></div>
+                <div class="form-group auto-profile-field"><label for="driverEditCar"><span class="auto-field-icon">🚘</span> نوع الخدمة والمركبة</label><input id="driverEditCar" value="${escapeHTML(currentDriver.car||"")}" maxlength="120"></div>
+                <div class="form-group auto-profile-field"><label for="driverEditPlate"><span class="auto-field-icon">🔢</span> رقم التسجيل</label><input id="driverEditPlate" dir="ltr" value="${escapeHTML(currentDriver.plate||"")}" maxlength="40"></div>
                 <button type="button" class="btn btn-primary" onclick="saveDriverProfile()">💾 حفظ المعلومات</button>
             </div>
             <div class="driver-profile-edit">
                 <h3>🔐 تغيير كلمة المرور</h3>
-                <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><div class="driver-password-wrap"><input id="driverCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverCurrentPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
+                <div class="form-group"><label for="driverCurrentPassword">كلمة المرور الحالية</label><div class="driver-password-wrap"><input id="driverCurrentPassword" type="password" autocomplete="current-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverCurrentPassword',this)" aria-label="إظهار كلمة المرور" title="إظهار كلمة المرور">🔒</button></div></div>
                 <div class="form-group"><label for="driverNewPassword">كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverNewPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
                 <div class="form-group"><label for="driverConfirmPassword">تأكيد كلمة المرور الجديدة</label><div class="driver-password-wrap"><input id="driverConfirmPassword" type="password" minlength="8" autocomplete="new-password"><button type="button" class="driver-password-toggle" onclick="toggleDriverPasswordVisibility('driverConfirmPassword',this)" aria-label="إظهار كلمة المرور">👁️</button></div></div>
                 <button type="button" class="btn btn-primary" onclick="changeDriverPassword()">🔒 تحديث كلمة المرور</button>
@@ -9769,6 +9757,63 @@ body > #adminBottomNav button{
 @media(max-width:420px){
   #driver .driver-profile-edit:has(#driverCurrentPassword){padding:13px!important}
 }
+</style>
+
+<style id="auto-driver-profile-cleanup-v2">
+/* ملف السائق: إزالة التكرار وتحسين حقول التعديل */
+#driver:has(#driverWorkspace[style*="display: block"]) .driver-topbar,
+#driver:has(#driverWorkspace:not([style*="display: none"])) .driver-topbar{display:none!important}
+#driver .driver-profile-card-title,#driver .driver-profile-grid{display:none!important}
+#driver .auto-driver-edit-profile{margin-top:0!important}
+#driver .auto-driver-edit-profile h3{display:flex!important;align-items:center!important;gap:10px!important}
+#driver .auto-profile-heading-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#1688d5,#075b91);color:#fff;font-size:20px}
+#driver .auto-profile-field label{display:flex!important;align-items:center!important;gap:9px!important}
+#driver .auto-field-icon{display:inline-grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:linear-gradient(145deg,#e8f5ff,#d9ebf8);font-size:15px}
+#driver #driverEditPhone{direction:ltr!important;text-align:right!important;unicode-bidi:plaintext!important}
+#driver .driver-password-toggle{font-size:0!important}
+#driver .driver-password-toggle::before{content:"";width:18px;height:18px;display:block;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230866a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10' width='16' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
+#driver .driver-password-toggle svg{display:none!important}
+</style>
+<script id="auto-branded-notices-v1">
+(function(){
+  const originalAlert=window.alert.bind(window);
+  function friendlyMessage(value){
+    let message=String(value==null?"":value).trim();
+    if(!message) return "يرجى المحاولة مرة أخرى.";
+    if(/render|onrender|<!doctype|<html|failed to fetch|networkerror|\b(?:500|502|503|504)\b|internal server error|\bstack\b|uncaught|\bsyntaxerror\b/i.test(message))
+      return "تعذر إتمام العملية حالياً بسبب مشكلة مؤقتة في الاتصال. تحقق من الإنترنت ثم أعد المحاولة.";
+    if(message.length>420) return "تعذر إتمام العملية حالياً. يرجى المحاولة بعد لحظات.";
+    return message;
+  }
+  window.alert=function(message){
+    const text=friendlyMessage(message);
+    let overlay=document.getElementById("autoNoticeModal");
+    if(!overlay){
+      overlay=document.createElement("div");
+      overlay.id="autoNoticeModal";
+      overlay.className="auto-confirm-overlay";
+      overlay.innerHTML='<div class="auto-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="autoNoticeTitle"><div class="auto-confirm-icon">✓</div><h3 id="autoNoticeTitle">تنبيه من أوطو</h3><p id="autoNoticeMessage"></p><div class="auto-confirm-actions"><button type="button" class="auto-confirm-accept" id="autoNoticeClose">حسناً</button></div></div>';
+      document.body.appendChild(overlay);
+      overlay.querySelector("#autoNoticeClose").addEventListener("click",function(){overlay.classList.remove("is-open");overlay.setAttribute("aria-hidden","true");});
+      overlay.addEventListener("click",function(event){if(event.target===overlay){overlay.classList.remove("is-open");overlay.setAttribute("aria-hidden","true");}});
+    }
+    overlay.querySelector("#autoNoticeMessage").textContent=text;
+    overlay.classList.add("is-open");
+    overlay.setAttribute("aria-hidden","false");
+  };
+  window.addEventListener("error",function(event){
+    if(event && event.message && /render|onrender|failed to fetch|networkerror/i.test(event.message))
+      console.warn("AUTO application handled a temporary service error.");
+  });
+})();
+</script>
+<style id="auto-branded-notices-style-v1">
+#autoNoticeModal{z-index:2147483646!important}
+#autoNoticeModal .auto-confirm-card{border:1px solid rgba(22,136,213,.25)!important}
+#autoNoticeModal .auto-confirm-icon{background:linear-gradient(145deg,#1688d5,#075b91)!important;color:#fff!important}
+#autoNoticeModal #autoNoticeTitle{color:#123b5a!important}
+#autoNoticeModal #autoNoticeMessage{line-height:1.9!important;white-space:pre-line!important}
+#autoNoticeModal #autoNoticeClose{background:linear-gradient(120deg,#1688d5,#075b91)!important;color:#fff!important}
 </style>
 
 </body>
