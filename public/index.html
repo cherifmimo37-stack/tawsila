@@ -7566,6 +7566,9 @@ function startDriverLocationTracking(){
                     "Driver GPS update error:",
                     error
                 );
+                driverMapLocationReady = false;
+                driverMapLocationError = true;
+                updateDriverOnlineButton();
 
             }
 
