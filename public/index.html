@@ -5685,125 +5685,56 @@ async function deleteSelectedAdminRides(){
 
 
 function loadAdminDrivers(){
-
     const container = document.getElementById("adminDrivers");
     if(!container) return;
     const query = (document.getElementById("adminDriversSearch")?.value || "").trim().toLowerCase();
-    const drivers = adminDriverRecords.filter(driver => {
-        const expiry = driver.subscriptionExpiresAt ? new Date(driver.subscriptionExpiresAt) : null;
-        const active = driver.subscriptionStatus === "active" && (!expiry || expiry > new Date());
-        return !active && [driver.name,driver.phone,driver.car,driver.plate].join(" ").toLowerCase().includes(query);
-    });
-
+    const drivers = adminDriverRecords.filter(driver =>
+        [driver.name,driver.phone,driver.car,driver.plate,driver.municipality].join(" ").toLowerCase().includes(query)
+    );
     if(!drivers.length){
         container.innerHTML = `<div class="empty">${adminDriverRecords.length ? "لا توجد نتائج مطابقة للبحث" : "لا يوجد سائقون"}</div>`;
         return;
     }
-
-    container.innerHTML = drivers.map(driver => {
-
-        const status = driver.subscriptionStatus || "pending";
-        const expiresAt = driver.subscriptionExpiresAt
-            ? new Date(driver.subscriptionExpiresAt)
-            : null;
-
-        const isExpired = expiresAt && expiresAt <= new Date();
-
-        let subscriptionLabel = "⏳ في انتظار التفعيل";
-
-        if(status === "active" && !expiresAt){
-            subscriptionLabel = "🟢 نشط مؤقتاً";
-        } else if(status === "active" && isExpired){
-            subscriptionLabel = "🔴 منتهي";
-        } else if(status === "active"){
-            subscriptionLabel = "🟢 نشط";
-        }
-
-        const formatDate = value => {
-
-            if(!value) return "غير محدد";
-
-            const date = new Date(value);
-
-            if(Number.isNaN(date.getTime())) return "غير محدد";
-
-            return date.toLocaleDateString("ar-DZ");
-        };
-
-        const action = status === "active" && expiresAt
-            ? "renew"
-            : "activate";
-
-        const buttonLabel = action === "renew"
-    ? "🔄 تجديد شهر"
-    : (status === "active" && !expiresAt)
-        ? "📅 بدء الاشتراك الشهري"
-        : "✅ تفعيل الاشتراك";
-
-        return `
-
-            <div class="ride">
-
-                <strong>🚗 ${escapeHTML(driver.name)}</strong>
-
-                <div class="ride-row">📱 ${escapeHTML(driver.phone)}</div>
-
-                <div class="ride-row">🚘 ${escapeHTML(driver.car)}</div>
-
-                <div class="ride-row">🔢 ${escapeHTML(driver.plate)}</div>
-
-                <div class="ride-row">
-                    ${driver.online ? "🟢 متصل" : "⚪ غير متصل"}
+    const formatDate = value => {
+        if(!value) return "غير محدد";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "غير محدد" : date.toLocaleDateString("ar-DZ");
+    };
+    container.innerHTML = `
+      <div class="admin-driver-table-wrap">
+        <table class="admin-driver-table">
+          <thead><tr>
+            <th>السائق ومعلوماته</th><th>الهاتف</th><th>السيارة</th><th>تاريخ الانضمام</th>
+            <th>إجمالي التوصيلات</th><th>مكتملة</th><th>مرفوضة</th><th>ملغاة</th><th>الحالة والإجراءات</th>
+          </tr></thead>
+          <tbody>${drivers.map(driver => {
+            const stats = driver.rideStats || {};
+            const status = driver.subscriptionStatus || "pending";
+            const expiry = driver.subscriptionExpiresAt ? new Date(driver.subscriptionExpiresAt) : null;
+            const active = status === "active" && (!expiry || expiry > new Date());
+            const action = status === "active" && expiry ? "renew" : "activate";
+            const subLabel = active ? "اشتراك نشط" : (status === "active" ? "اشتراك منتهٍ" : "بانتظار التفعيل");
+            return `<tr>
+              <td><div class="admin-driver-person"><span class="admin-driver-avatar">🚕</span><span><b>${escapeHTML(driver.name || "سائق")}</b><small>رقم الحساب: ${Number(driver.id)} · ${escapeHTML(driver.municipality || "ورقلة")}</small></span></div></td>
+              <td><div class="admin-driver-phone" dir="ltr"><a href="tel:${escapeHTML(driver.phone || "")}" aria-label="اتصال بالسائق">☎</a><span>${escapeHTML(driver.phone || "—")}</span></div></td>
+              <td><b>${escapeHTML(driver.car || "غير محددة")}</b><small class="admin-driver-subline">لوحة: ${escapeHTML(driver.plate || "—")}</small></td>
+              <td>${formatDate(driver.createdAt)}</td>
+              <td><span class="admin-driver-number total">${Number(stats.total)||0}</span></td>
+              <td><span class="admin-driver-number done">${Number(stats.completed)||0}</span></td>
+              <td><span class="admin-driver-number rejected">${Number(stats.rejected)||0}</span></td>
+              <td><span class="admin-driver-number cancelled">${Number(stats.cancelled)||0}</span></td>
+              <td><span class="admin-driver-subscription ${active?"is-active":"is-inactive"}">${subLabel}</span>
+                <div class="admin-driver-actions-cell">
+                  <button type="button" onclick="adminUpdateSubscription(${Number(driver.id)}, '${action}')">${action==="renew"?"تجديد":"تفعيل"}</button>
+                  <button type="button" onclick="adminShowSubscriptionHistory(${Number(driver.id)}, '${escapeHTML(driver.name)}')">السجل</button>
+                  <button type="button" class="danger" onclick="adminDeleteDriver(${Number(driver.id)}, '${escapeHTML(driver.name)}')">حذف</button>
                 </div>
-
-                <hr style="border:0;border-top:1px solid #e4eaf1;margin:14px 0;">
-
-                <div class="ride-row">
-                    <strong>📋 الاشتراك: ${subscriptionLabel}</strong>
-                </div>
-
-                <div class="ride-row">
-                    📅 بداية الاشتراك:
-                    ${formatDate(driver.subscriptionStartedAt)}
-                </div>
-
-                <div class="ride-row">
-                    ⏳ نهاية الاشتراك:
-                    ${formatDate(driver.subscriptionExpiresAt)}
-                </div>
-
-                <button
-                    type="button"
-                    class="btn btn-primary"
-                    style="margin-top:12px;padding:12px;font-size:14px;"
-                    onclick="adminUpdateSubscription(${Number(driver.id)}, '${action}')"
-                >
-                    ${buttonLabel}
-                
-                </button>
-
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    style="margin-top:8px;padding:12px;font-size:14px;width:100%;"
-                    onclick="adminShowSubscriptionHistory(${Number(driver.id)}, '${escapeHTML(driver.name)}')"
-                >
-                    📜 سجل الاشتراكات
-                </button>
-                <button type="button" class="admin-delete-btn" style="width:100%;margin-top:8px" onclick="adminDeleteDriver(${Number(driver.id)}, '${escapeHTML(driver.name)}')">🗑️ حذف حساب السائق</button>
-
-                <div
-                    id="subscriptionHistory-${Number(driver.id)}"
-                    style="display:none;margin-top:12px;padding:12px;background:#f8f6fb;border-radius:10px;"
-                ></div>
-
-            </div>
-
-        `;
-
-
-    }).join("");
-
+                <div id="subscriptionHistory-${Number(driver.id)}" style="display:none;margin-top:8px"></div>
+              </td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table>
+      </div>`;
 }
 
 function loadAdminSubscribedDrivers(){
@@ -8888,6 +8819,31 @@ body{overflow-y:auto!important}
  #customer .customer-section-title{margin-bottom:14px!important}
  #customer .form-group{margin-bottom:12px!important}
 }
+</style>
+
+
+<style id="auto-admin-driver-statistics-table">
+#adminDrivers{display:block!important}
+.admin-driver-table-wrap{width:100%;overflow-x:auto;border:1px solid #dce8f3;border-radius:20px;background:#fff;box-shadow:0 12px 30px rgba(16,54,88,.08);-webkit-overflow-scrolling:touch}
+.admin-driver-table{width:100%;min-width:1080px;border-collapse:separate;border-spacing:0;text-align:right;font-size:13px}
+.admin-driver-table thead th{position:sticky;top:0;padding:16px 12px;color:#fff;background:linear-gradient(120deg,#12558a,#1679b7);font-weight:900;white-space:nowrap;border-left:1px solid rgba(255,255,255,.12)}
+.admin-driver-table tbody td{padding:15px 12px;border-bottom:1px solid #edf2f7;vertical-align:middle;color:#344b60;white-space:nowrap}
+.admin-driver-table tbody tr:nth-child(even){background:#f7fbff}
+.admin-driver-table tbody tr:hover{background:#edf7ff}
+.admin-driver-person{display:flex;align-items:center;gap:10px;min-width:175px}
+.admin-driver-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#e5f3ff,#fff0d9);font-size:21px}
+.admin-driver-person b{display:block;color:#123b61;font-size:14px}
+.admin-driver-person small,.admin-driver-subline{display:block;margin-top:5px;color:#8091a2;font-size:11px}
+.admin-driver-phone{display:flex;align-items:center;gap:8px}
+.admin-driver-phone a{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#e8f8ef;color:#16834b;text-decoration:none;font-size:18px;font-weight:900;box-shadow:0 3px 9px #16834b18}
+.admin-driver-number{display:inline-grid;place-items:center;min-width:38px;height:34px;padding:0 9px;border-radius:11px;font-size:14px;font-weight:900}
+.admin-driver-number.total{background:#eaf3ff;color:#1762a0}.admin-driver-number.done{background:#e7f8ee;color:#16804a}.admin-driver-number.rejected{background:#fff0e6;color:#bd6424}.admin-driver-number.cancelled{background:#f0edff;color:#6d55ae}
+.admin-driver-subscription{display:inline-block;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:900}
+.admin-driver-subscription.is-active{background:#e8f8ef;color:#16804b}.admin-driver-subscription.is-inactive{background:#fff5df;color:#9a6a12}
+.admin-driver-actions-cell{display:flex;gap:5px;margin-top:9px}
+.admin-driver-actions-cell button{padding:7px 9px;border:0;border-radius:8px;background:#eaf3fb;color:#15527f;font:700 11px inherit;cursor:pointer}
+.admin-driver-actions-cell button.danger{background:#fff0ec;color:#b64d35}
+@media(max-width:700px){.admin-driver-table{min-width:1020px}.admin-driver-table thead th,.admin-driver-table tbody td{padding:12px 9px}}
 </style>
 
 </body>
