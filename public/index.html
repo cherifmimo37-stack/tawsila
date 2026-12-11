@@ -5834,6 +5834,17 @@ function closeAdminLogoutModal(){
 
 function confirmAdminLogout(){
     closeAdminLogoutModal();
+    const adminPushKey = sessionStorage.getItem("tawsilaAdminKey");
+    if(adminPushKey){
+        const savedPushToken = localStorage.getItem("tawsila_fcm_token");
+        if(savedPushToken){
+            fetch("/api/admin/push-token",{
+                method:"DELETE",
+                headers:{"Content-Type":"application/json","x-admin-key":adminPushKey},
+                body:JSON.stringify({token:savedPushToken})
+            }).catch(error=>console.warn("Admin push token cleanup:",error));
+        }
+    }
     sessionStorage.removeItem("tawsilaAdminKey");
     adminRideRecords = [];
     adminDriverRecords = [];
@@ -9389,6 +9400,85 @@ tr:nth-child(even) td{background:#102F4B!important}
 #welcome .tawsila-upcoming-card strong{color:#F4F8FC!important;}
 #welcome .tawsila-coming-soon{display:inline-block;padding:3px 9px;margin-inline-end:4px;border-radius:20px;background:rgba(240,120,18,.18);border:1px solid rgba(240,120,18,.42);color:#FFB16A!important;font-size:11px;font-weight:900;}
 @media(max-width:380px){#welcome .tawsila-entry-cards{gap:8px!important}#welcome .tawsila-entry-card{padding-inline:6px!important}}
+</style>
+
+
+<style id="auto-universal-page-scrolling-v1">
+/* تمرير موحد للصفحات كاملة بدل حبس المحتوى داخل حاويات قصيرة */
+html,body{
+  width:100%!important;max-width:100%!important;height:auto!important;min-height:100%!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;
+  position:static!important;
+}
+body:has(.page.active){
+  height:auto!important;min-height:100dvh!important;overflow-x:hidden!important;overflow-y:auto!important;
+  position:static!important;inset:auto!important;
+}
+body:has(.page.active)>.container{
+  width:100%!important;max-width:none!important;height:auto!important;min-height:100dvh!important;
+  max-height:none!important;overflow:visible!important;margin:0 auto!important;
+}
+.page.active,#welcome.page.active,#customer.page.active,#driver.page.active,#admin.page.active{
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  width:100%!important;height:auto!important;min-height:100dvh!important;max-height:none!important;
+  overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;
+  margin:0!important;box-sizing:border-box!important;
+}
+#welcome .tawsila-home{
+  height:auto!important;min-height:100svh!important;max-height:none!important;
+  overflow:visible!important;padding-bottom:calc(28px + env(safe-area-inset-bottom))!important;
+}
+#customer.page.active{padding-bottom:calc(30px + env(safe-area-inset-bottom))!important}
+#driver .driver-shell{
+  display:block!important;width:100%!important;max-width:none!important;height:auto!important;
+  min-height:100dvh!important;max-height:none!important;overflow:visible!important;
+  padding:0 12px calc(92px + env(safe-area-inset-bottom))!important;
+}
+#driver #driverAuth{
+  display:block;flex:none!important;height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;margin-bottom:16px!important;
+}
+#driver #driverWorkspace{
+  position:relative!important;display:block;height:auto!important;min-height:0!important;max-height:none!important;
+  flex:none!important;overflow:visible!important;padding:8px 0 calc(88px + env(safe-area-inset-bottom))!important;
+}
+#driver #driverWorkspace>.driver-tab-page{
+  position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
+  min-height:0!important;max-height:none!important;overflow:visible!important;
+  overflow-x:visible!important;overflow-y:visible!important;margin:0 0 16px!important;
+  padding:0 0 18px!important;overscroll-behavior: auto!important;
+}
+#driver #driverWorkspace>.driver-tab-page[style*="display: block"]{display:block!important}
+#driverBottomNav,#adminBottomNav{
+  position:fixed!important;z-index:10020!important;left:0!important;right:0!important;bottom:0!important;
+  transform:none!important;width:100%!important;max-width:none!important;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom))!important;
+}
+#admin.page.active{padding:8px 10px calc(92px + env(safe-area-inset-bottom))!important}
+#admin .admin-shell{
+  display:block!important;width:100%!important;max-width:none!important;height:auto!important;
+  min-height:100dvh!important;max-height:none!important;overflow:visible!important;
+  padding:0 0 12px!important;margin:0!important;
+}
+#admin .admin-panel:not(.admin-tab-hidden){
+  display:block!important;flex:none!important;width:100%!important;height:auto!important;
+  min-height:0!important;max-height:none!important;overflow:visible!important;
+  overflow-x:visible!important;overflow-y:visible!important;overscroll-behavior:auto!important;
+  padding:13px!important;margin:0 0 14px!important;
+}
+#admin .admin-panel.admin-tab-hidden{display:none!important}
+#admin .admin-driver-table-wrap{
+  max-width:100%!important;overflow-x:auto!important;overflow-y:visible!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+}
+#admin #adminDrivers,#admin #adminCustomers,#admin #adminRides{min-height:1px!important;overflow:visible!important}
+#admin .admin-subscribed-panel{height:auto!important;max-height:none!important;overflow:visible!important}
+@media(max-width:700px){
+  #driver .driver-shell{padding-left:10px!important;padding-right:10px!important}
+  #admin.page.active{padding:8px 8px calc(90px + env(safe-area-inset-bottom))!important}
+  #admin .admin-panel:not(.admin-tab-hidden){padding:12px 10px 20px!important}
+  #welcome .tawsila-home{padding-top:calc(env(safe-area-inset-top) + 20px)!important}
+}
 </style>
 
 </body>
