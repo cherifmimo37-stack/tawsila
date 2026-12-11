@@ -3100,12 +3100,12 @@ input,select,textarea{border-radius:13px}
 
   <div class="auto-page-brand" dir="rtl">
     <img src="/auto-ouargla-logo.svg" alt="شعار أوطو" loading="eager">
-    <div><strong>أوطو</strong><span class="auto-page-brand-location">ورقلة</span><small>تنقّل براحة وأمان</small></div>
+    <div><span class="auto-page-brand-location">ورقلة</span><small>تنقّل براحة وأمان</small></div>
   </div>
 
   <div class="customer-welcome">
     <div>
-      <span class="customer-tag">أوطو • ورقلة</span>
+      <span class="customer-tag">ورقلة</span>
       <h1>رحلتك تبدأ من هنا 🚕</h1>
       <p>حدد موقعك ووجهتك، واترك علينا تسهيل تنقلك.</p>
     </div>
@@ -10126,6 +10126,84 @@ body>#adminBottomNav button.active span.admin-color-icon{transform:translateY(-1
 @media(max-width:600px){
   #admin #adminRidesPanel{padding:14px 11px!important}
   #admin #adminRidesPanel .admin-ride-card{padding:14px!important}
+}
+</style>
+
+<style id="auto-customer-brand-taxi-refinement">
+/* هوية الزبون: الشعار في المنتصف ثم ورقلة والشعار النصي */
+#customer > .auto-page-brand{
+  width:min(100%,520px)!important;max-width:520px!important;
+  margin:4px auto 18px!important;padding:0!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;
+  gap:3px!important;text-align:center!important;direction:rtl!important;
+  transform:none!important;
+}
+#customer > .auto-page-brand img{
+  display:block!important;width:clamp(190px,48vw,250px)!important;
+  height:clamp(118px,29vw,158px)!important;max-width:78vw!important;
+  margin:0 auto 2px!important;padding:0!important;object-fit:contain!important;
+  filter:drop-shadow(0 9px 17px rgba(0,0,0,.36))!important;
+}
+#customer > .auto-page-brand div{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:1px!important;width:100%!important;
+}
+#customer > .auto-page-brand .auto-page-brand-location{
+  order:0!important;color:#F4C45A!important;font-size:clamp(18px,4.8vw,23px)!important;
+  font-weight:1000!important;letter-spacing:0!important;line-height:1.35!important;
+  text-shadow:0 2px 10px rgba(0,0,0,.55)!important;
+}
+#customer > .auto-page-brand small{
+  order:1!important;display:block!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important;color:#EAF3FA!important;
+  font-size:clamp(12px,3.2vw,15px)!important;font-weight:800!important;
+  letter-spacing:0!important;line-height:1.7!important;
+}
+/* بطاقة بداية الرحلة: أزرق التطبيق مع لمسات صفراء ومربعات TAXI */
+#customer > .customer-welcome{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  min-height:170px!important;padding:24px 22px 30px!important;
+  border:1px solid rgba(244,196,90,.72)!important;
+  border-bottom:5px solid #F4C45A!important;border-radius:25px!important;
+  background:
+    linear-gradient(112deg,rgba(8,31,52,.97) 0%,rgba(13,57,91,.96) 68%,rgba(19,76,112,.96) 100%)!important;
+  box-shadow:0 15px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+#customer > .customer-welcome:before{
+  content:""!important;position:absolute!important;z-index:-1!important;
+  left:0!important;right:0!important;bottom:0!important;height:13px!important;
+  background:repeating-linear-gradient(90deg,
+    #F4C45A 0 18px,#F4C45A 18px 36px,
+    #123B5C 36px 54px,#123B5C 54px 72px)!important;
+  opacity:.95!important;
+}
+#customer > .customer-welcome:after{
+  content:""!important;position:absolute!important;z-index:-1!important;
+  top:0!important;left:0!important;width:82px!important;height:82px!important;
+  background:
+    conic-gradient(from 90deg at 50% 50%,rgba(244,196,90,.20) 25%,transparent 0 50%,rgba(244,196,90,.20) 0 75%,transparent 0)!important;
+  background-size:24px 24px!important;opacity:.55!important;
+  mask-image:linear-gradient(135deg,#000,transparent 78%)!important;
+}
+#customer > .customer-welcome > div{position:relative!important;z-index:1!important;width:100%!important}
+#customer > .customer-welcome .customer-tag{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:34px!important;padding:5px 15px!important;margin:0 0 9px!important;
+  border:1px solid rgba(244,196,90,.7)!important;border-radius:9px!important;
+  background:linear-gradient(135deg,rgba(244,196,90,.20),rgba(244,196,90,.07))!important;
+  color:#F4C45A!important;font-size:12px!important;font-weight:900!important;
+  letter-spacing:0!important;
+}
+#customer > .customer-welcome h1{
+  color:#FFF!important;font-weight:1000!important;
+  text-shadow:0 3px 12px rgba(0,0,0,.42)!important;
+}
+#customer > .customer-welcome p{color:#E7F0F7!important}
+@media(max-width:600px){
+  #customer > .auto-page-brand{margin:2px auto 14px!important}
+  #customer > .auto-page-brand img{width:clamp(180px,54vw,225px)!important;height:clamp(112px,32vw,145px)!important}
+  #customer > .customer-welcome{min-height:155px!important;padding:18px 16px 25px!important;border-radius:21px!important}
 }
 </style>
 </body>
