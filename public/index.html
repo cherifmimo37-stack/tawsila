@@ -5736,10 +5736,10 @@ function loadAdminDrivers(){
             const expiry = driver.subscriptionExpiresAt ? new Date(driver.subscriptionExpiresAt) : null;
             const active = status === "active" && (!expiry || expiry > new Date());
             const action = status === "active" && expiry ? "renew" : "activate";
-            const subLabel = active ? "اشتراك نشط" : (status === "active" ? "اشتراك منتهٍ" : "بانتظار التفعيل");
+            const subLabel = active ? "متصل" : (status === "active" ? "اشتراك منتهٍ" : "بانتظار التفعيل");
             return `<tr>
-              <td><div class="admin-driver-person"><span class="admin-driver-avatar">🚕</span><span><b>${escapeHTML(driver.name || "سائق")}</b><small>رقم الحساب: ${Number(driver.id)} · ${escapeHTML(driver.municipality || "ورقلة")}</small></span></div></td>
-              <td><div class="admin-driver-phone" dir="ltr"><a href="tel:${escapeHTML(driver.phone || "")}" aria-label="اتصال بالسائق">☎</a><span>${escapeHTML(driver.phone || "—")}</span></div></td>
+              <td><div class="admin-driver-person"><span class="admin-driver-avatar">🚕</span><span><b>${escapeHTML(driver.name || "سائق")}</b><small>${escapeHTML(driver.municipality || "ورقلة")}</small></span></div></td>
+              <td><div class="admin-driver-phone" dir="ltr"><a href="tel:${escapeHTML(driver.phone || "")}" aria-label="اتصال بالسائق">📲</a><span>${escapeHTML(driver.phone || "—")}</span></div></td>
               <td><b>${escapeHTML(driver.car || "غير محددة")}</b><small class="admin-driver-subline">لوحة: ${escapeHTML(driver.plate || "—")}</small></td>
               <td>${formatDate(driver.createdAt)}</td>
               <td><span class="admin-driver-number total">${Number(stats.total)||0}</span></td>
@@ -5772,7 +5772,7 @@ function loadAdminSubscribedDrivers(){
  <div class="ride-row">📱 ${escapeHTML(d.phone||"—")}</div>
  <div class="ride-row">🚘 ${escapeHTML(d.car||"—")} · ${escapeHTML(d.plate||"—")}</div>
  <div class="ride-row">${d.online?"🟢 متصل الآن":"⚪ غير متصل"}</div>
- <div class="ride-row"><span class="member-status">● اشتراك نشط</span></div>
+ <div class="ride-row"><span class="member-status">● متصل</span></div>
  <div class="ride-row">📅 بداية الاشتراك: ${fmt(d.subscriptionStartedAt)}</div>
  <div class="ride-row">⏳ نهاية الاشتراك: ${fmt(d.subscriptionExpiresAt)}</div>
  <div class="admin-driver-actions">
@@ -7855,7 +7855,7 @@ function showDriverPanel(){
 
     const driverService = (currentDriver.car || "غير محددة").split(" — ")[0];
     const driverVehicle = (currentDriver.car || "غير محددة").split(" — ").slice(1).join(" — ") || "غير محددة";
-    const subscriptionLabel = isActive ? "اشتراك نشط" : (subscriptionStatus === "pending" ? "في انتظار التفعيل" : "يحتاج إلى التجديد");
+    const subscriptionLabel = isActive ? "متصل" : (subscriptionStatus === "pending" ? "في انتظار التفعيل" : "يحتاج إلى التجديد");
 
     panel.innerHTML = `
         <div class="driver-profile-hero">
@@ -9484,6 +9484,93 @@ body:has(#welcome.active)>.container,body:has(#driver.page.active)>.container,bo
   #admin.page.active{padding:8px 8px calc(90px + env(safe-area-inset-bottom))!important}
   #admin .admin-panel:not(.admin-tab-hidden){padding:12px 10px 20px!important}
   #welcome .tawsila-home{padding-top:calc(env(safe-area-inset-top) + 20px)!important}
+}
+</style>
+
+
+<style id="auto-scroll-admin-customer-fix-v2">
+/* إصلاح التمرير: الصفحة الرئيسية هي مساحة التمرير الوحيدة */
+html,body{
+  height:auto!important;min-height:100%!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  position:relative!important;inset:auto!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+body:has(#customer.page.active),body:has(#admin.page.active){
+  height:auto!important;min-height:100dvh!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  position:relative!important;inset:auto!important;
+}
+#customer.page.active,#admin.page.active{
+  height:auto!important;min-height:100dvh!important;max-height:none!important;
+  overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;
+  overscroll-behavior: auto!important;touch-action:pan-y!important;
+}
+body:has(#customer.page.active)>.container,
+body:has(#admin.page.active)>.container,
+#customer .container,#admin .container{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overflow-y:visible!important;
+}
+#customer.page.active{
+  align-content:start!important;
+  padding-bottom:calc(42px + env(safe-area-inset-bottom))!important;
+}
+#admin .admin-shell{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overflow-y:visible!important;
+}
+#admin .admin-panel:not(.admin-tab-hidden){
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overflow-y:visible!important;
+}
+#admin #adminDrivers{
+  height:auto!important;max-height:none!important;min-height:1px!important;
+  overflow:visible!important;overflow-y:visible!important;
+}
+#admin .admin-driver-table-wrap{
+  height:auto!important;max-height:none!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  touch-action:pan-x!important;-webkit-overflow-scrolling:touch!important;
+}
+#admin .admin-driver-table thead th{position:static!important}
+#admin .admin-driver-person b{
+  color:#F3A34B!important;font-weight:900!important;
+  text-shadow:0 1px 8px rgba(240,120,18,.12)!important;
+}
+#admin .admin-driver-person small{color:#B8CADD!important}
+#admin .admin-driver-phone a{
+  display:inline-grid!important;place-items:center!important;
+  width:34px!important;height:34px!important;min-width:34px!important;
+  border-radius:10px!important;
+  color:#fff!important;background:linear-gradient(135deg,#1596D7,#075A98)!important;
+  text-decoration:none!important;font-size:18px!important;
+  box-shadow:0 4px 10px rgba(0,0,0,.16)!important;
+}
+#admin .admin-driver-actions-cell,
+#admin .admin-driver-actions{
+  display:flex!important;flex-wrap:wrap!important;
+  align-items:center!important;gap:6px!important;
+}
+#admin .admin-driver-actions-cell button,
+#admin .admin-driver-actions button{
+  flex:0 1 auto!important;min-width:0!important;width:auto!important;
+  min-height:34px!important;padding:7px 10px!important;
+  border-radius:9px!important;font-size:11px!important;
+  line-height:1.35!important;white-space:nowrap!important;
+  box-shadow:0 3px 9px rgba(0,0,0,.13)!important;
+}
+#admin .admin-driver-actions-cell .btn,
+#admin .admin-driver-actions .btn{min-height:34px!important;padding:7px 10px!important}
+@media(max-width:700px){
+  #customer.page.active,#admin.page.active{
+    width:100%!important;max-width:none!important;
+    overflow:visible!important;padding-bottom:calc(105px + env(safe-area-inset-bottom))!important;
+  }
+  #admin .admin-panel:not(.admin-tab-hidden){overflow:visible!important}
+  #admin .admin-driver-table-wrap{max-width:100%!important}
 }
 </style>
 
