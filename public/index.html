@@ -9957,17 +9957,48 @@ body>#adminBottomNav button.admin-nav-logout{color:#ffb4a9!important}
 /* تحسين جدول السائقين: هوية ذهبية وتقسيم واضح لكل عمود */
 body>#adminBottomNav button span.admin-color-icon{font-size:22px!important;line-height:1!important;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))!important}
 body>#adminBottomNav button.active span.admin-color-icon{transform:translateY(-1px) scale(1.08)!important}
-#admin .admin-driver-table-wrap{background:#064B89!important;border:1px solid #B8860B!important}
-#admin .admin-driver-table{min-width:1280px!important;table-layout:auto!important;background:#064B89!important}
-#admin .admin-driver-table thead th{border-left:1px solid rgba(255,255,255,.2)!important;border-bottom:2px solid #B8860B!important;text-align:center!important;white-space:nowrap!important}
-#admin .admin-driver-table tbody tr{background:#064B89!important}
-#admin .admin-driver-table tbody td{border-left:1px solid #B8860B!important;border-bottom:1px solid #B8860B!important;text-align:center!important;background:#064B89!important;color:#fff!important}
+/* جدول السائقين بنفس الأزرق الداكن المعتمد في واجهات أوطو */
+#admin .admin-driver-table-wrap{background:#0D2B46!important;border:1px solid #F4C45A!important}
+#admin .admin-driver-table{min-width:1280px!important;table-layout:auto!important;background:#0D2B46!important}
+#admin .admin-driver-table thead th{border-left:1px solid rgba(255,255,255,.2)!important;border-bottom:2px solid #F4C45A!important;text-align:center!important;white-space:nowrap!important}
+#admin .admin-driver-table tbody tr{background:#0D2B46!important}
+#admin .admin-driver-table tbody td{border-left:1px solid #F4C45A!important;border-bottom:1px solid #F4C45A!important;text-align:center!important;background:#0D2B46!important;color:#fff!important}
 #admin .admin-driver-table tbody tr:last-child td{border-bottom:0!important}
 #admin .admin-driver-table thead th:first-child,#admin .admin-driver-table tbody td:first-child{text-align:right!important}
-#admin .admin-driver-table tbody tr:hover,#admin .admin-driver-table tbody tr:hover td{background:#0A5E9F!important}
-#admin .admin-driver-identity>b{color:#D99A12!important;font-size:14px!important;font-weight:1000!important;text-shadow:none!important}
-#admin .admin-driver-identity>small{color:#9A741D!important;font-weight:800!important}
-#admin .admin-driver-phone>span{color:#D99A12!important;font-weight:1000!important;font-size:13px!important}
+#admin .admin-driver-table tbody tr:hover,#admin .admin-driver-table tbody tr:hover td{background:#16466B!important}
+#admin .admin-driver-identity>b{color:#F4C45A!important;font-size:14px!important;font-weight:1000!important;text-shadow:none!important}
+#admin .admin-driver-identity>small{color:#F4C45A!important;font-weight:800!important}
+#admin .admin-driver-phone>span{color:#F4C45A!important;font-weight:1000!important;font-size:13px!important}
+
+/* قسم الرحلات: بطاقات وخانات بنفس هوية الواجهات */
+#admin #adminRidesPanel .admin-ride-card{
+  color:#F4F8FC!important;background:linear-gradient(150deg,#123653,#0D2B46)!important;
+  border:1px solid #F4C45A!important;border-radius:16px!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.24)!important;
+}
+#admin #adminRidesPanel .admin-ride-card-head{border-bottom:1px solid rgba(244,196,90,.55)!important}
+#admin #adminRidesPanel .admin-ride-card-head>strong,
+#admin #adminRidesPanel .admin-ride-details,
+#admin #adminRidesPanel .admin-ride-details b{color:#F4C45A!important}
+#admin #adminRidesPanel .admin-ride-details .ride-row{
+  color:#F4C45A!important;border-bottom:1px solid rgba(244,196,90,.22)!important;
+}
+#admin #adminRidesPanel .admin-search input,
+#admin #adminRidesPanel .admin-filter-select{
+  color:#F4C45A!important;background:#0A2238!important;
+  border:1.5px solid #F4C45A!important;border-radius:12px!important;
+  caret-color:#F4C45A!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)!important;
+}
+#admin #adminRidesPanel .admin-search input::placeholder{color:rgba(244,196,90,.72)!important;opacity:1!important}
+#admin #adminRidesPanel .admin-search input:focus,
+#admin #adminRidesPanel .admin-filter-select:focus{
+  outline:0!important;border-color:#FFD978!important;
+  box-shadow:0 0 0 3px rgba(244,196,90,.16)!important;
+}
+#admin #adminRidesPanel .admin-ride-select,
+#admin #adminRidesPanel .admin-select-all{color:#F4C45A!important}
+#admin #adminRidesPanel .admin-ride-select input,
+#admin #adminRidesPanel .admin-select-all input{accent-color:#F4C45A!important}
 #admin .admin-subscription-status-cell{min-width:145px!important;text-align:center!important;background:inherit!important}
 #admin .admin-subscription-status-cell .admin-driver-subscription{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:112px!important;min-height:34px!important;padding:7px 12px!important;border:1px solid #b8e5cb!important;border-radius:10px!important;background:linear-gradient(135deg,#e8fff1,#d4f5e0)!important;color:#087544!important;font-size:11px!important;font-weight:1000!important;white-space:nowrap!important}
 #admin .admin-subscription-status-cell .admin-driver-subscription.is-inactive{border-color:#f0d6a1!important;background:linear-gradient(135deg,#fff8e6,#ffedc2)!important;color:#96600b!important}
