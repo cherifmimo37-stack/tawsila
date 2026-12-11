@@ -4585,6 +4585,15 @@ function escapeHTML(value){
 }
 
 
+function inlineJSString(value){
+    const json=JSON.stringify(String(value ?? ""));
+    return escapeHTML(json
+        .replace(/</g,"\\u003c")
+        .replace(/\u2028/g,"\\u2028")
+        .replace(/\u2029/g,"\\u2029"));
+}
+
+
 // ================= DRIVER ROUTE MAP =================
 
 let driverRouteMap = null;
@@ -5740,8 +5749,8 @@ function loadAdminDrivers(){
               <td><span class="admin-driver-subscription ${active?"is-active":"is-inactive"}">${subLabel}</span>
                 <div class="admin-driver-actions-cell">
                   <button type="button" onclick="adminUpdateSubscription(${Number(driver.id)}, '${action}')">${action==="renew"?"تجديد":"تفعيل"}</button>
-                  <button type="button" onclick="adminShowSubscriptionHistory(${Number(driver.id)}, '${escapeHTML(driver.name)}')">السجل</button>
-                  <button type="button" class="danger" onclick="adminDeleteDriver(${Number(driver.id)}, '${escapeHTML(driver.name)}')">حذف</button>
+                  <button type="button" onclick="adminShowSubscriptionHistory(${Number(driver.id)}, ${inlineJSString(driver.name || "سائق")})">السجل</button>
+                  <button type="button" class="danger" onclick="adminDeleteDriver(${Number(driver.id)}, ${inlineJSString(driver.name || "سائق")})">حذف</button>
                 </div>
                 <div id="subscriptionHistory-${Number(driver.id)}" style="display:none;margin-top:8px"></div>
               </td>
@@ -5768,8 +5777,8 @@ function loadAdminSubscribedDrivers(){
  <div class="ride-row">⏳ نهاية الاشتراك: ${fmt(d.subscriptionExpiresAt)}</div>
  <div class="admin-driver-actions">
  <button type="button" class="btn btn-primary" onclick="adminUpdateSubscription(${Number(d.id)},'renew')">🔄 تجديد شهر</button>
- <button type="button" class="btn btn-secondary" onclick="adminShowSubscriptionHistory(${Number(d.id)},'${escapeHTML(d.name)}')">📜 سجل الاشتراكات</button>
- <button type="button" class="admin-delete-btn" onclick="adminDeleteDriver(${Number(d.id)},'${escapeHTML(d.name)}')">🗑️ حذف الحساب</button>
+ <button type="button" class="btn btn-secondary" onclick="adminShowSubscriptionHistory(${Number(d.id)},${inlineJSString(d.name || "سائق")})">📜 سجل الاشتراكات</button>
+ <button type="button" class="admin-delete-btn" onclick="adminDeleteDriver(${Number(d.id)},${inlineJSString(d.name || "سائق")})">🗑️ حذف الحساب</button>
  </div><div id="subscriptionHistory-${Number(d.id)}" class="admin-history-box" style="display:none"></div>
  </article>`).join("");
 }
@@ -5788,7 +5797,7 @@ function loadAdminCustomers(){
             <div class="admin-customer-avatar">👤</div>
             <div class="admin-customer-details"><strong>${escapeHTML(customer.name || "زبون")}</strong><span dir="ltr">${escapeHTML(customer.phone || "—")}</span><small>رقم الحساب: ${Number(customer.id) || "—"}</small></div>
             <a class="admin-call-link" href="tel:${encodeURIComponent(String(customer.phone || "").replace(/[^+0-9]/g,""))}">اتصال</a>
-            <button type="button" class="admin-delete-btn" onclick="adminDeleteCustomer(${Number(customer.id)}, '${escapeHTML(customer.name || "الزبون")}')">🗑️ حذف السجل</button>
+            <button type="button" class="admin-delete-btn" onclick="adminDeleteCustomer(${Number(customer.id)}, ${inlineJSString(customer.name || "الزبون")})">🗑️ حذف السجل</button>
         </article>
     `).join("");
 }
