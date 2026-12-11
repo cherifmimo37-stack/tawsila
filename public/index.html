@@ -3602,11 +3602,6 @@ input,select,textarea{border-radius:13px}
       <div class="admin-panel-heading"><div><h2>🚗 حسابات السائقين</h2><p>السائقون غير المشتركين أو الذين انتهت مدة اشتراكهم</p></div><span class="admin-panel-icon">🧾</span></div>
       <label class="admin-search"><span>⌕</span><input id="adminDriversSearch" type="search" placeholder="ابحث باسم السائق أو الهاتف أو المركبة..." oninput="loadAdminDrivers()"></label>
       <div id="adminDrivers"><div class="empty">لا يوجد سائقون</div></div>
-      <div id="adminSubscribedDriversPanel" class="admin-panel admin-subscribed-panel admin-subscribed-inline">
-      <div class="admin-panel-heading"><div><h2>⭐ السائقون المشتركون</h2><p>إدارة الاشتراكات النشطة والتجديد وسجل العمليات</p></div><span class="admin-panel-icon">🛡️</span></div>
-      <label class="admin-search"><span>⌕</span><input id="adminSubscribedDriversSearch" type="search" placeholder="ابحث في السائقين المشتركين..." oninput="loadAdminSubscribedDrivers()"></label>
-      <div id="adminSubscribedDrivers"><div class="empty">جاري تحميل السائقين المشتركين...</div></div>
-      </div>
     </section>
     <section id="adminStatsPanel" class="admin-panel admin-stats-panel">
       <div class="admin-panel-heading"><div><h2>📊 إحصائيات أوطو</h2><p>نظرة شاملة على نشاط التطبيق وأعداد الحسابات والرحلات</p></div><span class="admin-panel-icon">📈</span></div>
@@ -5653,7 +5648,6 @@ async function loadAdmin(){
         adminCustomerRecords = Array.isArray(data.customers) ? data.customers : [];
         loadAdminRides();
         loadAdminDrivers();
-        loadAdminSubscribedDrivers();
         loadAdminCustomers();
         showAdminSection("adminRidesPanel");
         return true;
@@ -5689,16 +5683,13 @@ function loadAdminRides(){
         <article class="ride admin-ride-card">
             <div class="admin-ride-card-head">
                 <label class="admin-ride-select"><input type="checkbox" class="admin-ride-checkbox" value="${Number(ride.id)}" onchange="updateAdminRideSelection()"><span>تحديد</span></label>
-                <strong>🚕 رحلة رقم ${Number(ride.id)}</strong>
-                <span class="status">${escapeHTML(getStatus(ride.status))}</span>
+                <strong>🚕 تفاصيل الرحلة</strong>
             </div>
             <div class="admin-ride-details">
-                <div class="ride-row">👤 <b>الزبون:</b> ${escapeHTML(ride.customerName)}</div>
-                <div class="ride-row">📞 <b>الهاتف:</b> ${escapeHTML(ride.customerPhone || "—")}</div>
-                <div class="ride-row">🕒 <b>التاريخ:</b> ${ride.createdAt ? new Date(ride.createdAt).toLocaleString("ar-DZ") : "تاريخ غير محدد"}</div>
-                <div class="ride-row">📍 <b>نقطة الانطلاق:</b> ${escapeHTML(ride.pickup)}</div>
-                <div class="ride-row">🏁 <b>الوجهة:</b> ${escapeHTML(ride.destination)}</div>
-                <div class="ride-row">💰 <b>السعر:</b> ${Number(ride.price) > 0 ? Number(ride.price).toLocaleString("ar-DZ") + " دج" : "لم يحدده السائق بعد"}</div>
+                <div class="ride-row">🚗 <b>السائق:</b> ${escapeHTML(adminDriverRecords.find(driver => Number(driver.id) === Number(ride.driverId))?.name || "لم يحدد بعد")}</div>
+                <div class="ride-row">👤 <b>الزبون:</b> ${escapeHTML(ride.customerName || "—")}</div>
+                <div class="ride-row">🛣️ <b>الرحلة:</b> ${escapeHTML(ride.pickup || "—")}</div>
+                <div class="ride-row">🏁 <b>الوجهة:</b> ${escapeHTML(ride.destination || "—")}</div>
             </div>
             <div class="admin-ride-actions"><button type="button" class="admin-ride-delete" onclick="deleteAdminRide(${Number(ride.id)})">🗑️ حذف هذه الرحلة</button></div>
         </article>
@@ -5797,27 +5788,6 @@ function loadAdminDrivers(){
           }).join("")}</tbody>
         </table>
       </div>`;
-}
-
-function loadAdminSubscribedDrivers(){
- const box=document.getElementById("adminSubscribedDrivers"); if(!box)return;
- const q=(document.getElementById("adminSubscribedDriversSearch")?.value||"").trim().toLowerCase();
- const rows=adminDriverRecords.filter(d=>{const ex=d.subscriptionExpiresAt?new Date(d.subscriptionExpiresAt):null;return d.subscriptionStatus==="active"&&(!ex||ex>new Date())&&[d.name,d.phone,d.car,d.plate].join(" ").toLowerCase().includes(q);});
- if(!rows.length){box.innerHTML='<div class="empty">لا يوجد سائقون باشتراك نشط حالياً</div>';return;}
- const fmt=v=>{if(!v)return"غير محدد";const x=new Date(v);return Number.isNaN(x.getTime())?"غير محدد":x.toLocaleDateString("ar-DZ");};
- box.innerHTML=rows.map(d=>`
- <article class="ride admin-member-card">
- <strong>⭐ ${escapeHTML(d.name||"سائق")} <i class="admin-presence-dot ${d.online?"is-online":"is-offline"}" aria-hidden="true"></i></strong>
- <div class="ride-row">📱 ${escapeHTML(d.phone||"—")}</div>
- <div class="ride-row">🚘 ${escapeHTML(d.car||"—")} · ${escapeHTML(d.plate||"—")}</div>
- <div class="ride-row">📅 بداية الاشتراك: ${fmt(d.subscriptionStartedAt)}</div>
- <div class="ride-row">⏳ نهاية الاشتراك: ${fmt(d.subscriptionExpiresAt)}</div>
- <div class="admin-driver-actions">
- <button type="button" class="btn btn-primary" onclick="adminUpdateSubscription(${Number(d.id)},'renew')">🔄 تجديد شهر</button>
- <button type="button" class="btn btn-secondary" onclick="adminShowSubscriptionHistory(${Number(d.id)},${inlineJSString(d.name || "سائق")})">📜 سجل الاشتراكات</button>
- <button type="button" class="admin-delete-btn" onclick="adminDeleteDriver(${Number(d.id)},${inlineJSString(d.name || "سائق")})">🗑️ حذف الحساب</button>
- </div><div id="subscriptionHistory-${Number(d.id)}" class="admin-history-box" style="display:none"></div>
- </article>`).join("");
 }
 
 function normalizeAdminPhone(value){
@@ -9977,7 +9947,7 @@ body>#adminBottomNav button.admin-nav-logout{color:#ffb4a9!important}
 #admin .admin-driver-rating small{margin:0!important;color:#8493a1!important;font-size:9px!important}
 #admin .admin-driver-rating .no-ratings{direction:rtl!important}
 #admin .admin-driver-phone{gap:9px!important}
-#admin .admin-driver-phone a{display:grid!important;place-items:center!important;width:35px!important;height:35px!important;min-width:35px!important;border:1px solid rgba(21,126,184,.2)!important;border-radius:11px!important;background:linear-gradient(145deg,#168dc6,#07527f)!important;color:#fff!important;box-shadow:0 4px 11px rgba(8,91,137,.2)!important}
+#admin .admin-driver-phone a{display:inline-grid!important;place-items:center!important;width:auto!important;height:auto!important;min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#18a85b!important;box-shadow:none!important}
 #admin .admin-driver-phone a svg{width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
 #admin .admin-driver-phone>span{font-size:12px!important;font-weight:800!important;color:#29445b!important}
 #admin .admin-driver-number{display:inline-grid!important;place-items:center!important;min-width:35px!important;height:31px!important;padding:0 8px!important;border:1px solid #e2ebf2!important;border-radius:10px!important;background:#fff!important;font-weight:900!important}
@@ -9989,18 +9959,18 @@ body>#adminBottomNav button span.admin-color-icon{font-size:22px!important;line-
 body>#adminBottomNav button.active span.admin-color-icon{transform:translateY(-1px) scale(1.08)!important}
 #admin .admin-driver-table{min-width:1280px!important;table-layout:auto!important}
 #admin .admin-driver-table thead th{border-left:1px solid rgba(255,255,255,.13)!important;text-align:center!important;white-space:nowrap!important}
-#admin .admin-driver-table tbody td{border-left:1px solid #e4ebf1!important;text-align:center!important}
+#admin .admin-driver-table tbody td{border-left:1px solid #e4ebf1!important;text-align:center!important;background:inherit!important}
 #admin .admin-driver-table thead th:first-child,#admin .admin-driver-table tbody td:first-child{text-align:right!important}
 #admin .admin-driver-table tbody tr:nth-child(odd){background:#fff!important}
 #admin .admin-driver-table tbody tr:nth-child(even){background:#f4f8fb!important}
 #admin .admin-driver-table tbody tr:hover{background:#fff9e9!important}
-#admin .admin-driver-identity>b{color:#D99A12!important;font-size:14px!important;font-weight:1000!important;text-shadow:0 1px 0 rgba(255,255,255,.65)!important}
+#admin .admin-driver-identity>b{color:#D99A12!important;font-size:14px!important;font-weight:1000!important;text-shadow:none!important}
 #admin .admin-driver-identity>small{color:#9A741D!important;font-weight:800!important}
 #admin .admin-driver-phone>span{color:#D99A12!important;font-weight:1000!important;font-size:13px!important}
-#admin .admin-subscription-status-cell{min-width:145px!important;text-align:center!important;background:rgba(255,247,222,.52)!important}
+#admin .admin-subscription-status-cell{min-width:145px!important;text-align:center!important;background:inherit!important}
 #admin .admin-subscription-status-cell .admin-driver-subscription{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:112px!important;min-height:34px!important;padding:7px 12px!important;border:1px solid #b8e5cb!important;border-radius:10px!important;background:linear-gradient(135deg,#e8fff1,#d4f5e0)!important;color:#087544!important;font-size:11px!important;font-weight:1000!important;white-space:nowrap!important}
 #admin .admin-subscription-status-cell .admin-driver-subscription.is-inactive{border-color:#f0d6a1!important;background:linear-gradient(135deg,#fff8e6,#ffedc2)!important;color:#96600b!important}
-#admin .admin-driver-actions-column{min-width:205px!important;background:rgba(235,244,250,.45)!important}
+#admin .admin-driver-actions-column{min-width:205px!important;background:inherit!important}
 #admin .admin-driver-actions-cell{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:190px!important;flex-wrap:wrap!important}
 #admin .admin-driver-actions-cell button{min-width:54px!important}
 @media(max-width:700px){#admin .admin-driver-table{min-width:1280px!important}#admin .admin-driver-table tbody td{padding:12px 9px!important}}
