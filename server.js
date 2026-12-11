@@ -2733,6 +2733,18 @@ app.delete("/api/admin/drivers/:id",async(req,res)=>{
   client=await pool.connect();await client.query("BEGIN");
   const found=await client.query("SELECT id FROM drivers WHERE id=$1 FOR UPDATE",[id]);
   if(!found.rowCount){await client.query("ROLLBACK");return res.status(404).json({success:false,message:"حساب السائق غير موجود"});}
+  // حماية الرحلات الحية: لا نحذف حساب سائق مرتبط برحلة مقبولة أو قيد التنفيذ.
+  const activeRides=await client.query(
+   "SELECT id FROM rides WHERE driver_id=$1 AND status IN ('accepted','started') FOR UPDATE",
+   [id]
+  );
+  if(activeRides.rowCount){
+   await client.query("ROLLBACK");
+   return res.status(409).json({
+    success:false,
+    message:"لا يمكن حذف حساب السائق حالياً؛ لديه رحلة مقبولة أو قيد التنفيذ. أنهِ الرحلة أولاً ثم أعد المحاولة."
+   });
+  }
   await client.query("DELETE FROM driver_sessions WHERE driver_id=$1",[id]);
   await client.query("UPDATE rides SET driver_id=NULL WHERE driver_id=$1",[id]);
   await client.query("DELETE FROM driver_subscription_history WHERE driver_id=$1",[id]);
