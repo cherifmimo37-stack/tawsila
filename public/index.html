@@ -3393,6 +3393,21 @@ input,select,textarea{border-radius:13px}
           </select>
         </div>
         <div class="form-group">
+          <label for="driverMunicipality">بلدية النشاط</label>
+          <select id="driverMunicipality" required>
+            <option value="">اختر بلديتك</option>
+            <option value="ورقلة">ورقلة</option>
+            <option value="الرويسات">الرويسات</option>
+            <option value="عين البيضاء">عين البيضاء</option>
+            <option value="نقوسة">نقوسة</option>
+            <option value="حاسي مسعود">حاسي مسعود</option>
+            <option value="سيدي خويلد">سيدي خويلد</option>
+            <option value="حاسي بن عبد الله">حاسي بن عبد الله</option>
+            <option value="البرمة">البرمة</option>
+          </select>
+          <small class="driver-form-note">اختر البلدية التي تنشط فيها داخل ولاية ورقلة.</small>
+        </div>
+        <div class="form-group">
           <label for="driverPassword">كلمة المرور</label>
           <div class="driver-password-wrap">
             <input type="password" id="driverPassword" placeholder="8 أحرف على الأقل" minlength="8" autocomplete="new-password">
@@ -4277,6 +4292,9 @@ async function registerDriver(){
     const gender =
         document.getElementById("driverGender")?.value || "";
 
+    const municipality =
+        document.getElementById("driverMunicipality")?.value || "";
+
     const password =
         document.getElementById("driverPassword").value;
 
@@ -4300,7 +4318,7 @@ async function registerDriver(){
     const plate =
         document.getElementById("driverPlate").value.trim();
 
-    if(!name || !phone || !password || !carModel || !plate || !["male","female"].includes(gender)){
+    if(!name || !phone || !password || !carModel || !plate || !["male","female"].includes(gender) || !["ورقلة","الرويسات","عين البيضاء","نقوسة","حاسي مسعود","سيدي خويلد","حاسي بن عبد الله","البرمة"].includes(municipality)){
 
         alert("⚠️ أكمل جميع معلومات السائق");
 
@@ -4330,7 +4348,8 @@ async function registerDriver(){
                 password,
                 car,
                 plate,
-                gender
+                gender,
+                municipality
             })
 
         });
@@ -10006,6 +10025,53 @@ body>#adminBottomNav button.active span.admin-color-icon{transform:translateY(-1
 #admin .admin-driver-actions-cell{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:190px!important;flex-wrap:wrap!important}
 #admin .admin-driver-actions-cell button{min-width:54px!important}
 @media(max-width:700px){#admin .admin-driver-table{min-width:1280px!important}#admin .admin-driver-table tbody td{padding:12px 9px!important}}
+
+
+/* أوطو: توحيد إدارة الرحلات مع هوية جدول السائقين */
+#admin #adminRidesPanel{
+  background:rgba(13,43,70,.97)!important;
+  border:1px solid #F4C45A!important;
+  border-radius:18px!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.25)!important;
+}
+#admin #adminRidesPanel .admin-panel-heading{border-bottom:1px solid rgba(244,196,90,.55)!important}
+#admin #adminRidesPanel .admin-panel-heading h2{color:#F4C45A!important;font-weight:1000!important}
+#admin #adminRidesPanel .admin-panel-heading p{color:#E5EDF5!important}
+#admin #adminRidesPanel .admin-panel-icon{color:#F4C45A!important}
+#admin #adminRidesPanel .admin-ride-card{
+  color:#F4C45A!important;background:#0D2B46!important;
+  border:1px solid #F4C45A!important;border-right:4px solid #F4C45A!important;
+  border-radius:16px!important;box-shadow:0 7px 20px rgba(0,0,0,.22)!important;
+}
+#admin #adminRidesPanel .admin-ride-card-head{border-bottom:1px solid rgba(244,196,90,.55)!important}
+#admin #adminRidesPanel .admin-ride-card-head>strong,
+#admin #adminRidesPanel .admin-ride-details,
+#admin #adminRidesPanel .admin-ride-details b,
+#admin #adminRidesPanel .admin-ride-details .ride-row{color:#F4C45A!important}
+#admin #adminRidesPanel .admin-ride-details .ride-row{border-bottom:1px solid rgba(244,196,90,.22)!important}
+#admin #adminRidesPanel .admin-rides-tools{border-color:rgba(244,196,90,.4)!important}
+#admin #adminRidesPanel .empty{background:#0A2238!important;border:1px dashed #F4C45A!important;color:#F4C45A!important}
+
+/* تسجيل السائق الجديد: البلدية والحقول بنفس الأزرق الداكن والذهبي */
+#driver #driverRegisterCard .form-group>label{color:#F4C45A!important;font-weight:900!important}
+#driver #driverRegisterCard input,
+#driver #driverRegisterCard select{
+  color:#F4C45A!important;background:#0D2B46!important;
+  border:1.5px solid #F4C45A!important;border-radius:12px!important;
+  caret-color:#F4C45A!important;
+}
+#driver #driverRegisterCard input::placeholder{color:rgba(244,196,90,.68)!important;opacity:1!important}
+#driver #driverRegisterCard input:focus,
+#driver #driverRegisterCard select:focus{
+  border-color:#FFD978!important;box-shadow:0 0 0 3px rgba(244,196,90,.16)!important;
+}
+#driver #driverRegisterCard select option{color:#F4C45A!important;background:#0D2B46!important}
+#driver #driverRegisterCard .driver-form-note{color:#D9E6F1!important}
+@media(max-width:600px){
+  #admin #adminRidesPanel{padding:12px 10px!important}
+  #admin #adminRidesPanel .admin-ride-card{padding:14px!important}
+  #driver #driverRegisterCard .form-group{margin-bottom:14px!important}
+}
 </style>
 </body>
 </html>
