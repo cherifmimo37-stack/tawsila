@@ -30,23 +30,21 @@ try {
 }
 
 async function sendPushToTokens(tokens, title, body, data = {}) {
-    if (!firebaseMessaging || !Array.isArray(tokens) || tokens.length === 0) return;
+    if (!firebaseMessaging || !Array.isArray(tokens) || tokens.length === 0) return 0;
     const uniqueTokens = [...new Set(tokens.filter(token => typeof token === "string" && token.length >= 80))].slice(0, 500);
-    if (!uniqueTokens.length) return;
+    if (!uniqueTokens.length) return 0;
     try {
+        // Data-only, high-priority messages are rendered by our Android service.
+        // This guarantees the branded small icon, large logo and sound in foreground/background.
+        const messageData = Object.fromEntries(
+            Object.entries({ title, body, ...data }).map(([key, value]) => [key, String(value)])
+        );
         const result = await firebaseMessaging.sendEachForMulticast({
             tokens: uniqueTokens,
-            notification: { title, body },
-            data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value)])),
+            data: messageData,
             android: {
                 priority: "high",
-                ttl: 15 * 60 * 1000,
-                notification: {
-                    channelId: "tawsila_notifications_v6",
-                    tag: "tawsila-" + String(data.rideId || "ride"),
-                    defaultVibrateTimings: false,
-                    vibrateTimingsMillis: [0, 120, 80, 120]
-                }
+                ttl: 15 * 60 * 1000
             }
         });
         const invalidTokens = [];
@@ -60,24 +58,38 @@ async function sendPushToTokens(tokens, title, body, data = {}) {
         if (invalidTokens.length) {
             await Promise.all([
                 pool.query("DELETE FROM driver_push_tokens WHERE token = ANY($1::text[])", [invalidTokens]),
-                pool.query("DELETE FROM customer_push_tokens WHERE token = ANY($1::text[])", [invalidTokens])
+                pool.query("DELETE FROM customer_push_tokens WHERE token = ANY($1::text[])", [invalidTokens]),
+                pool.query("DELETE FROM admin_push_tokens WHERE token = ANY($1::text[])", [invalidTokens])
             ]);
         }
+        return Number(result.successCount) || 0;
     } catch (pushError) {
         console.error("Push delivery failed:", pushError.message);
+        return 0;
     }
 }
 
 async function sendDriverPush(driverId, title, body, data = {}) {
-    if (driverId == null) return;
+    if (driverId == null) return 0;
     try {
         const result = await pool.query(
             "SELECT token FROM driver_push_tokens WHERE driver_id = $1",
             [String(driverId)]
         );
-        await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+        return await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
     } catch (pushError) {
         console.error("Driver push lookup failed:", pushError.message);
+        return 0;
+    }
+}
+
+async function sendAdminPush(title, body, data = {}) {
+    try {
+        const result = await pool.query("SELECT token FROM admin_push_tokens");
+        return await sendPushToTokens(result.rows.map(row => row.token), title, body, data);
+    } catch (pushError) {
+        console.error("Admin push lookup failed:", pushError.message);
+        return 0;
     }
 }
 
@@ -757,6 +769,25 @@ async function initializeDatabase() {
         ON driver_push_tokens(driver_id)
     `);
 
+    // رمز إشعارات جهاز الإدارة بعد التحقق من مفتاح المشرف.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS admin_push_tokens (
+            token TEXT PRIMARY KEY,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+
+    // يمنع تكرار تنبيه قرب نهاية الاشتراك لنفس تاريخ الانتهاء.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_subscription_notifications (
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            subscription_expires_at TIMESTAMPTZ NOT NULL,
+            notification_type TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (driver_id, subscription_expires_at, notification_type)
+        )
+    `);
+
     await pool.query(`
         CREATE TABLE IF NOT EXISTS customer_push_tokens (
             token TEXT PRIMARY KEY,
@@ -1347,6 +1378,13 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
         );
 
         const session = await createDriverSession(result.rows[0].id);
+
+        // أبلغ الإدارة فور تسجيل حساب جديد؛ لا نؤخر رد التسجيل إذا تعذر الإرسال.
+        void sendAdminPush(
+            "🚕 تسجيل سائق جديد في أوطو",
+            "السائق " + name + " (" + phone + ") سجّل حساباً جديداً وينتظر موافقتك.",
+            { event: "driver_registration", driverId: String(result.rows[0].id), target: "admin" }
+        );
 
 return res.json({
     success:true,
@@ -2446,6 +2484,40 @@ app.post("/api/admin/login", adminLoginLimiter, (req, res) => {
     res.json({ success: true });
 });
 
+// تسجيل جهاز الإدارة لاستقبال تنبيهات تسجيل السائقين الجدد.
+app.post("/api/admin/push-token", async (req, res) => {
+    try {
+        if (!requireAdminKey(req, res)) return;
+        const token = req.body && req.body.token;
+        if (typeof token !== "string" || token.length < 80 || token.length > 4096) {
+            return res.status(400).json({ success: false, message: "رمز الإشعارات غير صالح" });
+        }
+        await pool.query(
+            `INSERT INTO admin_push_tokens (token)
+             VALUES ($1)
+             ON CONFLICT (token) DO UPDATE SET updated_at = NOW()`,
+            [token]
+        );
+        return res.json({ success: true });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
+app.delete("/api/admin/push-token", async (req, res) => {
+    try {
+        if (!requireAdminKey(req, res)) return;
+        const token = req.body && req.body.token;
+        if (typeof token !== "string" || token.length < 80 || token.length > 4096) {
+            return res.status(400).json({ success: false, message: "رمز الإشعارات غير صالح" });
+        }
+        await pool.query("DELETE FROM admin_push_tokens WHERE token = $1", [token]);
+        return res.json({ success: true });
+    } catch (error) {
+        return sendError(res, error);
+    }
+});
+
 
 // ================= ADMIN SUBSCRIPTION HISTORY =================
 
@@ -2804,6 +2876,67 @@ async function expireExpiredDriverSubscriptions() {
     }
 }
 
+async function sendUpcomingSubscriptionReminders() {
+    try {
+        if (!firebaseMessaging) return;
+        const candidates = await pool.query(`
+            SELECT d.id, d.name, d.subscription_expires_at
+            FROM drivers d
+            WHERE d.subscription_status = 'active'
+              AND d.subscription_expires_at > NOW()
+              AND d.subscription_expires_at <= NOW() + INTERVAL '48 hours'
+              AND EXISTS (
+                  SELECT 1 FROM driver_push_tokens p WHERE p.driver_id = d.id
+              )
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM driver_subscription_notifications n
+                  WHERE n.driver_id = d.id
+                    AND n.subscription_expires_at = d.subscription_expires_at
+                    AND n.notification_type = 'two_days_before'
+              )
+            ORDER BY d.subscription_expires_at ASC
+            LIMIT 200
+        `);
+
+        for (const driver of candidates.rows) {
+            const reserved = await pool.query(`
+                INSERT INTO driver_subscription_notifications
+                    (driver_id, subscription_expires_at, notification_type)
+                VALUES ($1, $2, 'two_days_before')
+                ON CONFLICT DO NOTHING
+                RETURNING driver_id
+            `, [String(driver.id), driver.subscription_expires_at]);
+            if (!reserved.rowCount) continue;
+
+            const expiryDate = new Date(driver.subscription_expires_at);
+            const dateText = expiryDate.toLocaleDateString("ar-DZ", { timeZone: "Africa/Algiers" });
+            const sentCount = await sendDriverPush(
+                driver.id,
+                "⏳ اشتراك أوطو يقترب من الانتهاء",
+                "باقي يومان على نهاية اشتراكك (" + dateText + "). جدّد اشتراكك لتواصل استقبال الرحلات.",
+                {
+                    event: "subscription_expiry_reminder",
+                    driverId: String(driver.id),
+                    expiresAt: expiryDate.toISOString()
+                }
+            );
+
+            // إذا لم يصل الإرسال لأي جهاز، ارفع الحجز حتى يعاد المحاولة في الفحص القادم.
+            if (!sentCount) {
+                await pool.query(`
+                    DELETE FROM driver_subscription_notifications
+                    WHERE driver_id = $1
+                      AND subscription_expires_at = $2
+                      AND notification_type = 'two_days_before'
+                `, [String(driver.id), driver.subscription_expires_at]);
+            }
+        }
+    } catch (error) {
+        console.error("Upcoming subscription reminder check failed:", error);
+    }
+}
+
 // ================= END AUTO EXPIRE DRIVER SUBSCRIPTIONS =================
 
 
@@ -2814,10 +2947,15 @@ async function startServer() {
         await initializeDatabase();
 
 await expireExpiredDriverSubscriptions();
+await sendUpcomingSubscriptionReminders();
 
 setInterval(() => {
     expireExpiredDriverSubscriptions();
 }, 60 * 1000);
+
+setInterval(() => {
+    sendUpcomingSubscriptionReminders();
+}, 15 * 60 * 1000);
 
 app.listen(PORT, () => {
             console.log(`Tawsila running on port ${PORT}`);
