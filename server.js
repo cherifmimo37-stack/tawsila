@@ -2725,6 +2725,18 @@ function requireAdminKey(req,res){
  if(!safeStringEqual(req.get("x-admin-key") || "",key)){res.status(401).json({success:false,message:"يجب تسجيل الدخول إلى الإدارة"});return false;}
  return true;
 }
+app.delete("/api/admin/customers",async(req,res)=>{
+ try{
+  if(!requireAdminKey(req,res))return;
+  const rawIds=req.body&&req.body.ids;
+  if(!Array.isArray(rawIds)||rawIds.length===0||rawIds.length>500||rawIds.some(id=>!validId(String(id)))){
+   return res.status(400).json({success:false,message:"قائمة الزبائن المحددين غير صحيحة"});
+  }
+  const ids=[...new Set(rawIds.map(id=>String(id)))];
+  const result=await pool.query("DELETE FROM customers WHERE id=ANY($1::bigint[]) RETURNING id",[ids]);
+  return res.json({success:true,message:"تم حذف بيانات الزبائن المحددين مع الاحتفاظ بالرحلات",deletedCount:result.rowCount});
+ }catch(error){return sendError(res,error);}
+});
 app.delete("/api/admin/customers/:id",async(req,res)=>{
  try{if(!requireAdminKey(req,res))return;const id=req.params.id;if(!validId(id))return res.status(400).json({success:false,message:"رقم الزبون غير صحيح"});const r=await pool.query("DELETE FROM customers WHERE id=$1 RETURNING id",[id]);if(!r.rowCount)return res.status(404).json({success:false,message:"سجل الزبون غير موجود"});return res.json({success:true,message:"تم حذف السجل مع الاحتفاظ بالرحلات"});}catch(e){return sendError(res,e);}
 });
