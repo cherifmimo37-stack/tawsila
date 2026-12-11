@@ -1719,21 +1719,33 @@ app.post("/api/driver/status", async (req, res) => {
         const result = await pool.query(
     `UPDATE drivers
      SET online = $1,
-         latitude = CASE WHEN $1 = FALSE AND NOT EXISTS (
-             SELECT 1 FROM rides
-             WHERE rides.driver_id = drivers.id
-               AND rides.status IN ('accepted', 'started')
-         ) THEN NULL ELSE latitude END,
-         longitude = CASE WHEN $1 = FALSE AND NOT EXISTS (
-             SELECT 1 FROM rides
-             WHERE rides.driver_id = drivers.id
-               AND rides.status IN ('accepted', 'started')
-         ) THEN NULL ELSE longitude END,
-         location_updated_at = CASE WHEN $1 = FALSE AND NOT EXISTS (
-             SELECT 1 FROM rides
-             WHERE rides.driver_id = drivers.id
-               AND rides.status IN ('accepted', 'started')
-         ) THEN NULL ELSE location_updated_at END
+         latitude = CASE
+             WHEN $1 = TRUE THEN NULL
+             WHEN NOT EXISTS (
+                 SELECT 1 FROM rides
+                 WHERE rides.driver_id = drivers.id
+                   AND rides.status IN ('accepted', 'started')
+             ) THEN NULL
+             ELSE latitude
+         END,
+         longitude = CASE
+             WHEN $1 = TRUE THEN NULL
+             WHEN NOT EXISTS (
+                 SELECT 1 FROM rides
+                 WHERE rides.driver_id = drivers.id
+                   AND rides.status IN ('accepted', 'started')
+             ) THEN NULL
+             ELSE longitude
+         END,
+         location_updated_at = CASE
+             WHEN $1 = TRUE THEN NULL
+             WHEN NOT EXISTS (
+                 SELECT 1 FROM rides
+                 WHERE rides.driver_id = drivers.id
+                   AND rides.status IN ('accepted', 'started')
+             ) THEN NULL
+             ELSE location_updated_at
+         END
      WHERE id = $2
      RETURNING *`,
     [online, String(driver.id)]
