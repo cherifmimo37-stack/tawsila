@@ -2508,6 +2508,11 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 #driver .driver-profile-welcome{flex:1;min-width:160px}
 #driver .driver-profile-welcome h2{color:#fff;font-size:20px;font-weight:900}
 #driver .driver-profile-welcome p{color:rgba(255,255,255,.72)}
+#driver .driver-map-visibility{display:block;margin-top:7px;color:#d8e8f3;font-size:11px;font-weight:700;line-height:1.65}
+#driver .driver-map-visibility.is-visible{color:#8df0bd}
+#driver .driver-map-visibility.is-pending{color:#ffdc8a}
+#driver .driver-map-visibility.is-error{color:#ffb0a8}
+#driver .driver-status-toggle:disabled{opacity:.65;cursor:wait;transform:none}
 #driver .driver-status-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-width:104px;min-height:38px;padding:7px 13px;border:1px solid transparent;border-radius:999px;font:inherit;font-size:12px;font-weight:900;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
 #driver .driver-status-toggle:active{transform:scale(.96)}
 #driver .driver-status-toggle.is-online{border-color:rgba(111,239,177,.42);background:rgba(25,166,101,.2);color:#baf5d5;box-shadow:inset 0 0 0 1px rgba(111,239,177,.08)}
@@ -7474,6 +7479,9 @@ function finishCustomerRideTracking(showMessage=true){
 let driverLocationWatchId = null;
 let lastDriverLocationSentAt = 0;
 let driverHasActiveRide = false;
+let driverMapLocationReady = false;
+let driverMapLocationError = false;
+let driverOnlineChanging = false;
 
 function stopDriverLocationTracking(){
 
@@ -7504,6 +7512,7 @@ function startDriverLocationTracking(){
         return;
     }
 
+    lastDriverLocationSentAt = 0;
     driverLocationWatchId =
         navigator.geolocation.watchPosition(
 
@@ -7525,7 +7534,7 @@ function startDriverLocationTracking(){
 
             try{
 
-                await fetch("/api/driver/location",{
+                const locationResponse = await fetch("/api/driver/location",{
 
                     method:"POST",
 
@@ -7540,6 +7549,16 @@ function startDriverLocationTracking(){
                     })
 
                 });
+                const locationData = await locationResponse.json().catch(() => ({}));
+                if(locationResponse.ok && locationData.success){
+                    driverMapLocationReady = true;
+                    driverMapLocationError = false;
+                    updateDriverOnlineButton();
+                }else{
+                    driverMapLocationReady = false;
+                    driverMapLocationError = true;
+                    updateDriverOnlineButton();
+                }
 
             }catch(error){
 
@@ -7556,13 +7575,9 @@ function startDriverLocationTracking(){
 
             console.error("Driver GPS error:",error);
 
-            if(error.code === 1){
-
-                alert(
-                    "يرجى السماح للتطبيق باستخدام الموقع حتى تظهر سيارتك على خريطة الزبائن"
-                );
-
-            }
+            driverMapLocationReady = false;
+            driverMapLocationError = true;
+            updateDriverOnlineButton();
 
         },
 
@@ -7597,6 +7612,9 @@ async function setDriverOnline(online){
         return;
     }
 
+    driverOnlineChanging = true;
+    updateDriverOnlineButton();
+
     try{
 
         const response =
@@ -7620,10 +7638,14 @@ async function setDriverOnline(online){
         if(!response.ok || !data.success){
 
             alert("❌ " + (data.message || "تعذر تغيير حالة السائق"));
+            driverOnlineChanging = false;
+            updateDriverOnlineButton();
             return;
         }
 
         currentDriver = data.driver;
+        driverMapLocationReady = false;
+        driverMapLocationError = false;
 
         if(currentDriver.online || driverHasActiveRide){
 
@@ -7635,11 +7657,14 @@ async function setDriverOnline(online){
 
         }
 
+        driverOnlineChanging = false;
         updateDriverOnlineButton();
 
     }catch(error){
 
         console.error("Driver status error:",error);
+        driverOnlineChanging = false;
+        updateDriverOnlineButton();
 
         alert("❌ تعذر الاتصال بالخادم");
 
@@ -7672,8 +7697,27 @@ function updateDriverOnlineButton(){
 
     }
 
+    button.disabled = driverOnlineChanging;
     button.innerHTML = '<span class="driver-status-dot"></span><span>' +
-        (currentDriver.online ? "متصل" : "غير متصل") + '</span>';
+        (driverOnlineChanging ? "جارٍ التحديث" : (currentDriver.online ? "متصل" : "غير متصل")) + '</span>';
+
+    const mapVisibility = document.getElementById("driverMapVisibility");
+    if(mapVisibility){
+        let message = "أنت غير ظاهر على خريطة الزبائن ولا تستقبل طلبات جديدة.";
+        let stateClass = "";
+        if(currentDriver.online && driverMapLocationReady){
+            message = "أنت ظاهر الآن على خريطة الزبائن وتستقبل الطلبات.";
+            stateClass = "is-visible";
+        }else if(currentDriver.online && driverMapLocationError){
+            message = "الاتصال مفعّل، لكن موقعك غير متاح. فعّل GPS واسمح للتطبيق بالوصول للموقع.";
+            stateClass = "is-error";
+        }else if(currentDriver.online){
+            message = "جارٍ تحديد موقعك… ستظهر سيارتك بعد إرسال الموقع بنجاح.";
+            stateClass = "is-pending";
+        }
+        mapVisibility.textContent = message;
+        mapVisibility.className = "driver-map-visibility " + stateClass;
+    }
 
     button.className = "driver-status-toggle " +
         (currentDriver.online ? "is-online" : "is-offline");
@@ -7875,6 +7919,7 @@ function showDriverPanel(){
                 <span>مساحة السائق</span>
                 <h2>مرحباً، ${escapeHTML(currentDriver.name || "سائق أوطو")}</h2>
                 <p>إدارة حسابك ومتابعة نشاطك في أوطو.</p>
+                <small id="driverMapVisibility" class="driver-map-visibility"></small>
             </div>
             <button type="button" id="driverOnlineButton" class="driver-status-toggle ${currentDriver.online ? "is-online" : "is-offline"}" onclick="setDriverOnline(${!currentDriver.online})" aria-label="${currentDriver.online ? "إيقاف استقبال الطلبات" : "تفعيل استقبال الطلبات"}">
                 <span class="driver-status-dot"></span>
