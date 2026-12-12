@@ -262,6 +262,30 @@ function validCoordinatePair(value) {
 }
 
 
+// ================= NEARBY DESTINATION PLACES =================
+app.get("/api/places/nearby", async (req, res) => {
+    try {
+        const lat=Number(req.query.lat), lng=Number(req.query.lng);
+        if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)
+            return res.status(400).json({success:false,places:[]});
+        const query='[out:json][timeout:12];(node(around:5000,'+lat+','+lng+')["amenity"~"place_of_worship|hospital|clinic|school|pharmacy|restaurant|fuel|bank"];way(around:5000,'+lat+','+lng+')["amenity"~"place_of_worship|hospital|clinic|school|pharmacy|restaurant|fuel|bank"];node(around:5000,'+lat+','+lng+')["shop"];way(around:5000,'+lat+','+lng+')["shop"];);out center tags 35;';
+        const response=await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(query),{signal:AbortSignal.timeout(16000),headers:{"Accept":"application/json"}});
+        if(!response.ok) throw new Error("Nearby places service unavailable");
+        const data=await response.json();
+        const labels={hospital:"مستشفى",clinic:"عيادة",pharmacy:"صيدلية",school:"مدرسة",place_of_worship:"مسجد أو مكان عبادة",restaurant:"مطعم",fuel:"محطة وقود",bank:"بنك"};
+        const places=(data.elements||[]).map(el=>{
+            const t=el.tags||{}, point=el.center||el;
+            const kind=t.amenity||"shop";
+            const name=t["name:ar"]||t.name||labels[kind]||"محل";
+            return {name,address:name+(labels[kind]?" — "+labels[kind]:" — "+(t.shop||"محل")),lat:point.lat,lng:point.lon,type:labels[kind]||"محل"};
+        }).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)).slice(0,35);
+        res.json({success:true,places});
+    } catch(error) {
+        console.error("Nearby places error:",error);
+        res.status(502).json({success:false,places:[]});
+    }
+});
+
 // ================= TAWSILA PLACE SEARCH =================
 
 // تخزين مؤقت لنتائج البحث لمدة 5 دقائق
