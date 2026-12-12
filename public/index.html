@@ -6704,7 +6704,30 @@ async function selectDestinationMunicipality(){
     }
 }
 
- // ================= DESTINATION PLACE SEARCH =================
+ // عرض الأماكن القريبة من موقع الزبون عند فتح البحث
+async function showNearbyDestinationPlaces(){
+    const suggestions=document.getElementById("destinationSuggestions");
+    const input=document.getElementById("destination");
+    if(!suggestions||!input||input.value.trim().length) return;
+    if(!userLocation){
+        suggestions.innerHTML='<div style="padding:12px;color:#b87916">📍 حدد موقع انطلاقك أولاً لعرض الأماكن القريبة.</div>';
+        return;
+    }
+    suggestions.innerHTML='<div style="padding:12px">⏳ جارٍ جلب الأماكن القريبة منك...</div>';
+    try{
+        const response=await fetch("/api/places/nearby?lat="+encodeURIComponent(userLocation.lat)+"&lng="+encodeURIComponent(userLocation.lng));
+        const data=await response.json();
+        if(!data.success||!Array.isArray(data.places)||!data.places.length){
+            suggestions.innerHTML='<div style="padding:12px">لم نعثر على أماكن مسجلة في محيطك حالياً.</div>';return;
+        }
+        renderDestinationSuggestions(data.places);
+    }catch(error){
+        console.error("Nearby destination places:",error);
+        suggestions.innerHTML='<div style="padding:12px">تعذر تحميل الأماكن القريبة. اكتب اسم المكان للبحث.</div>';
+    }
+}
+
+// ================= DESTINATION PLACE SEARCH =================
 
 async function searchDestinationPlaces(){
 
@@ -6864,6 +6887,10 @@ function initDestinationSearch(){
         municipalitySelect.addEventListener("change", selectDestinationMunicipality);
     }
 
+
+    input.addEventListener("focus", function(){
+        if(!input.value.trim()) showNearbyDestinationPlaces();
+    });
 
     input.addEventListener("input", function(){
 
