@@ -8,7 +8,7 @@ on:
       - '.github/workflows/build-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -82,3 +82,14 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 90
+
+      - name: Prepare direct APK download
+        run: cp android/app/build/outputs/apk/release/app-release.apk AUTO-OUARGLA-v1.0.0.apk
+
+      - name: Attach direct APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          files: AUTO-OUARGLA-v1.0.0.apk
+          fail_on_unmatched_files: true
+          overwrite_files: true
