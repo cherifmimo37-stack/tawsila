@@ -1,5 +1,4 @@
-
-name: Build Tawsila APK
+name: Build AUTO OUARGLA signed APK
 
 on:
   workflow_dispatch:
@@ -7,6 +6,9 @@ on:
     paths:
       - 'android/**'
       - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -27,12 +29,41 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        working-directory: android
-        run: gradle --no-daemon assembleDebug
+      - name: Prepare signing keystore
+        env:
+          AUTO_KEYSTORE_BASE64: ${{ secrets.AUTO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$AUTO_KEYSTORE_BASE64" ]; then
+            echo "::error::Missing GitHub Actions secret AUTO_KEYSTORE_BASE64"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/signing"
+          echo "$AUTO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/auto-ouargla-upload.jks"
+          test -s "$RUNNER_TEMP/signing/auto-ouargla-upload.jks"
 
-      - name: Upload APK
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          AUTO_KEYSTORE_PATH: ${{ runner.temp }}/signing/auto-ouargla-upload.jks
+          AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
+          AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
+          AUTO_KEY_PASSWORD: ${{ secrets.AUTO_KEY_PASSWORD }}
+        run: |
+          if [ -z "$AUTO_KEYSTORE_PASSWORD" ] || [ -z "$AUTO_KEY_ALIAS" ] || [ -z "$AUTO_KEY_PASSWORD" ]; then
+            echo "::error::One or more signing secrets are missing"
+            exit 1
+          fi
+          gradle --no-daemon assembleRelease
+          jarsigner -verify app/build/outputs/apk/release/app-release-unsigned.apk >/dev/null 2>&1 && {
+            echo "::error::Unexpected unsigned APK output"
+            exit 1
+          } || true
+          test -s app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tawsila-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: AUTO-OUARGLA-Release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
