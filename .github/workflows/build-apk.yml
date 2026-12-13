@@ -41,12 +41,27 @@ jobs:
           echo "$AUTO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/auto-ouargla-upload.jks"
           test -s "$RUNNER_TEMP/signing/auto-ouargla-upload.jks"
 
+      - name: Detect signing key alias
+        env:
+          AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$AUTO_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing GitHub Actions secret AUTO_KEYSTORE_PASSWORD"
+            exit 1
+          fi
+          KEY_ALIAS="$(keytool -list -v -keystore "$RUNNER_TEMP/signing/auto-ouargla-upload.jks" -storepass "$AUTO_KEYSTORE_PASSWORD" 2>/dev/null | sed -n 's/^Alias name: //p' | head -n 1)"
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Could not detect a private key alias in the signing keystore"
+            exit 1
+          fi
+          echo "AUTO_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "Signing key alias detected successfully."
+
       - name: Build signed release APK
         working-directory: android
         env:
           AUTO_KEYSTORE_PATH: ${{ runner.temp }}/signing/auto-ouargla-upload.jks
           AUTO_KEYSTORE_PASSWORD: ${{ secrets.AUTO_KEYSTORE_PASSWORD }}
-          AUTO_KEY_ALIAS: ${{ secrets.AUTO_KEY_ALIAS }}
           AUTO_KEY_PASSWORD: ${{ secrets.AUTO_KEY_PASSWORD }}
         run: |
           if [ -z "$AUTO_KEYSTORE_PASSWORD" ] || [ -z "$AUTO_KEY_ALIAS" ] || [ -z "$AUTO_KEY_PASSWORD" ]; then
