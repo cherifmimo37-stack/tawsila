@@ -3420,8 +3420,13 @@ input,select,textarea{border-radius:13px}
             <input id="driverCar" placeholder="مثال: فيات باندا أو بيجو بارتنر">
           </div>
           <div class="form-group">
-            <label for="driverPlate">رقم السيارة</label>
-            <input id="driverPlate" placeholder="مثال: 123456-111-48">
+            <label for="driverColor">لون المركبة</label>
+            <input id="driverColor" placeholder="مثال: أبيض، أسود، رمادي" maxlength="40">
+          </div>
+          <div class="form-group">
+            <label for="driverPlate">رقم المركبة</label>
+            <input id="driverPlate" placeholder="مثال: 123456-111-48" maxlength="40">
+            <small class="driver-form-note" style="color:#c18a00;font-weight:800;">ترقيم المركبة لا يظهر للزبون.</small>
           </div>
         </div>
         <button type="button" class="btn driver-main-action"
@@ -4318,7 +4323,10 @@ async function registerDriver(){
     const plate =
         document.getElementById("driverPlate").value.trim();
 
-    if(!name || !phone || !password || !carModel || !plate || !["male","female"].includes(gender) || !["ورقلة","الرويسات","عين البيضاء","نقوسة","حاسي مسعود","سيدي خويلد","حاسي بن عبد الله","البرمة"].includes(municipality)){
+    const color =
+        document.getElementById("driverColor").value.trim();
+
+    if(!name || !phone || !password || !carModel || !color || !plate || !["male","female"].includes(gender) || !["ورقلة","الرويسات","عين البيضاء","نقوسة","حاسي مسعود","سيدي خويلد","حاسي بن عبد الله","البرمة"].includes(municipality)){
 
         alert("⚠️ أكمل جميع معلومات السائق");
 
@@ -4348,6 +4356,7 @@ async function registerDriver(){
                 password,
                 car,
                 plate,
+                color,
                 gender,
                 municipality
             })
@@ -7410,10 +7419,10 @@ async function updateCustomerRideStatus(){
         }
         const driverName = ride.driver && ride.driver.name ? escapeHTML(ride.driver.name) : "سائق أوطو";
         const driverCar = ride.driver && ride.driver.car ? escapeHTML(ride.driver.car) : "سيارة أجرة";
-        const driverPlate = ride.driver && ride.driver.plate ? escapeHTML(ride.driver.plate) : "";
+        const driverColor = ride.driver && ride.driver.color ? escapeHTML(ride.driver.color) : "";
         const driverDetails = "<div class='customer-offer-driver'>السائق: <strong>" + driverName +
-            "</strong><br>السيارة: " + driverCar +
-            (driverPlate ? "<br>رقم السيارة: " + driverPlate : "") + "</div>";
+            "</strong><br>المركبة: " + driverCar +
+            (driverColor ? "<br>اللون: " + driverColor : "") + "</div>";
 
         if(status === "pending"){
             statusBox.innerHTML = "🔎 طلبك قيد البحث عن سائق..." + customerCancelButtonMarkup();
