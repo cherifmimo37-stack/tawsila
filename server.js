@@ -1067,7 +1067,8 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
                AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
                /* Do not suppress push alerts just because the driver app is in the background. */
                AND d.latitude IS NOT NULL AND d.longitude IS NOT NULL
-               AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+               /* A locked Android screen may pause WebView GPS updates. Keep using the last
+                  trusted location for push targeting while the driver remains online. */
                AND ($1::text IS NULL OR d.id::text = $1)
                AND (
                    6371 * ACOS(LEAST(1, GREATEST(-1,
