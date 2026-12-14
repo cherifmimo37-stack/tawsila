@@ -6252,7 +6252,7 @@ async function loadNearbyDrivers(){
             }
             const name = escapeNearbyDriverText(driver.name || "سائق أوطو");
             const car = escapeNearbyDriverText(driver.car || "سيارة أجرة");
-            const plate = escapeNearbyDriverText(driver.plate || "غير متوفر");
+            const vehicleColor = escapeNearbyDriverText(driver.color || "");
             const distance = Number(driver.distanceKm);
             const distanceLabel = Number.isFinite(distance) ? distance.toFixed(1)+" كم منك" : "سيارة قريبة منك";
             const ratingCount = Number(driver.ratingCount) || 0;
@@ -6261,7 +6261,7 @@ async function loadNearbyDrivers(){
                 : "⭐ لا توجد تقييمات بعد";
             const popup = '<div dir="rtl" style="min-width:210px;padding:4px 2px;font-family:Arial,sans-serif;color:#17334a;">' +
                 '<div style="font-size:15px;font-weight:900;margin-bottom:9px;">'+serviceIcon+' '+(isFemaleDriver?'سائقة أوطو':'معلومات السائق')+'</div>' +
-                '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div><div><b>رقم التسجيل:</b> ' + plate + '</div><div style="color:#a06d10;font-weight:800;">' + ratingLabel + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
+                '<div style="font-size:13px;line-height:1.9;"><div><b>السائق:</b> ' + name + '</div><div><b>المركبة:</b> ' + car + '</div>' + (vehicleColor ? '<div><b>اللون:</b> ' + vehicleColor + '</div>' : '') + '<div style="color:#a06d10;font-weight:800;">' + ratingLabel + '</div><div style="color:#8a671d;font-weight:800;">📍 ' + distanceLabel + '</div></div>' +
                 '<button type="button" class="nearby-driver-request" style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:11px;background:linear-gradient(135deg,#f2d477,#d4a333);color:#17334a;font-weight:900;font-size:14px;cursor:pointer;">اطلب هذه السيارة</button></div>';
             marker._tawsilaDriverData = driver;
             marker.bindPopup(popup,{closeButton:true,autoPan:true,keepInView:true,maxWidth:280});
