@@ -908,6 +908,14 @@ async function applyPendingDriverReferralRewards(client, driverId) {
          WHERE id = ANY($1::bigint[])`,
         [pending.rows.map(row => row.id)]
     );
+    await client.query(
+        `UPDATE driver_referrals
+         SET status = 'rewarded', rewarded_at = NOW()
+         WHERE id = ANY(
+             SELECT referral_id FROM driver_referral_rewards WHERE id = ANY($1::bigint[])
+         )`,
+        [pending.rows.map(row => row.id)]
+    );
     return days;
 }
 
