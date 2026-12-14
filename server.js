@@ -629,7 +629,7 @@ async function initializeDatabase() {
     await pool.query("ALTER TABLE drivers ADD COLUMN IF NOT EXISTS referral_code TEXT");
     await pool.query(`
         UPDATE drivers
-        SET referral_code = 'AUTO' || UPPER(SUBSTRING(MD5(id::text || RANDOM()::text || CLOCK_TIMESTAMP()::text), 1, 8))
+        SET referral_code = 'AUTO' || UPPER(SUBSTRING(MD5(id::text || RANDOM()::text || CLOCK_TIMESTAMP()::text), 1, 12))
         WHERE referral_code IS NULL OR referral_code = ''
     `);
     await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS drivers_referral_code_unique ON drivers(referral_code)");
@@ -877,7 +877,7 @@ async function initializeDatabase() {
 // ================= DATA FORMAT =================
 
 function generateDriverReferralCode() {
-    return "AUTO" + crypto.randomBytes(4).toString("hex").toUpperCase();
+    return "AUTO" + crypto.randomBytes(6).toString("hex").toUpperCase();
 }
 
 async function applyPendingDriverReferralRewards(client, driverId) {
