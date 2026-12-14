@@ -592,6 +592,12 @@ async function initializeDatabase() {
         ADD COLUMN IF NOT EXISTS municipality TEXT
     `);
 
+    // لون المركبة المسجل من السائق.
+    await pool.query(`
+        ALTER TABLE drivers
+        ADD COLUMN IF NOT EXISTS color TEXT NOT NULL DEFAULT ''
+    `);
+
     // جنس السائق لتمييز سائقات أوطو على خريطة الزبون
     await pool.query(`
         ALTER TABLE drivers
@@ -838,6 +844,7 @@ function formatDriver(row) {
         phone: row.phone,
         car: row.car,
         plate: row.plate,
+        color: row.color || "",
         municipality: row.municipality || "",
         gender: row.gender || "male",
         online: row.online,
@@ -1349,10 +1356,11 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
         const password = req.body.password;
         const car = String(req.body.car || "").trim();
         const plate = String(req.body.plate || "").trim();
+        const color = String(req.body.color || "").trim();
         const municipality = String(req.body.municipality || "").trim() || null;
         const gender = String(req.body.gender || "").trim();
 
-        if (!name || !phone || !car || !plate || !["male","female"].includes(gender)) {
+        if (!name || !phone || !car || !plate || !color || color.length > 40 || !["male","female"].includes(gender)) {
             return res.status(400).json({
                 success: false,
                 message: "أكمل معلومات السائق"
@@ -1387,8 +1395,8 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
         const result = await pool.query(
             
 `INSERT INTO drivers
- (id, name, phone, car, plate, municipality, gender, password_hash, subscription_status, online)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,FALSE)
+ (id, name, phone, car, plate, color, municipality, gender, password_hash, subscription_status, online)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE)
  RETURNING *`,
 
             [
@@ -1397,6 +1405,7 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
                 phone,
                 car,
                 plate,
+                color,
                 municipality,
                 gender,
                 passwordHash,
@@ -1910,7 +1919,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                 id,
                 name,
                 car,
-                plate,
+                color,
                 gender,
                 latitude,
                 longitude,
@@ -1961,7 +1970,7 @@ app.get("/api/drivers/nearby", async (req, res) => {
                 id: Number(row.id),
                 name: row.name,
                 car: row.car,
-                plate: row.plate,
+                color: row.color || "",
                 municipality: row.municipality || "",
                 gender: row.gender || "male",
                 latitude: Number(row.latitude),
@@ -2418,7 +2427,7 @@ app.get("/api/rides/:id", async (req, res) => {
                 d.name AS driver_name,
                 d.phone AS driver_phone,
                 d.car AS driver_car,
-                d.plate AS driver_plate,
+                d.color AS driver_color,
                 d.latitude,
                 d.longitude,
                 d.location_updated_at
@@ -2486,7 +2495,7 @@ app.get("/api/rides/:id", async (req, res) => {
                     name: ride.driver_name,
                     phone: ride.driver_phone || "",
                     car: ride.driver_car || "",
-                    plate: ride.driver_plate || ""
+                    color: ride.driver_color || ""
                 } : null,
                 driverLocation
             }
