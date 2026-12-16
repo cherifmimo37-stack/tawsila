@@ -84,12 +84,22 @@ jobs:
           retention-days: 90
 
       - name: Prepare direct APK download
-        run: cp android/app/build/outputs/apk/release/app-release.apk AUTO-OUARGLA-v1.0.0.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk AUTO-OUARGLA-v1.0.1.apk
 
-      - name: Attach direct APK to GitHub Release
+      - name: Attach APK to GitHub Release (main only)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          files: AUTO-OUARGLA-v1.0.0.apk
+          tag_name: v1.0.1
+          name: AUTO OUARGLA v1.0.1
+          body: |
+            🚕 **AUTO OUARGLA – أوطو**
+
+            تنقل براحة وأمان.
+
+            تحديث يتضمن نغمة إشعارات أوطو الجديدة وتحسينات توافق Android.
+            
+            **الإصدار:** 1.0.1
+          files: AUTO-OUARGLA-v1.0.1.apk
           fail_on_unmatched_files: true
           overwrite_files: true
