@@ -625,6 +625,45 @@ async function initializeDatabase() {
 
 
     
+    // كود دعوة فريد لكل سائق، مع توليد أكواد للحسابات القديمة دون تغيير بياناتها.
+    await pool.query("ALTER TABLE drivers ADD COLUMN IF NOT EXISTS referral_code TEXT");
+    await pool.query(`
+        UPDATE drivers
+        SET referral_code = 'AUTO' || UPPER(SUBSTRING(MD5(id::text || RANDOM()::text || CLOCK_TIMESTAMP()::text), 1, 12))
+        WHERE referral_code IS NULL OR referral_code = ''
+    `);
+    await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS drivers_referral_code_unique ON drivers(referral_code)");
+
+    // سجل الدعوات مستقل عن حسابات السائقين حتى لا تُحذف المكافآت التاريخية عند حذف حساب.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_referrals (
+            id BIGSERIAL PRIMARY KEY,
+            referrer_driver_id BIGINT NOT NULL,
+            referred_driver_id BIGINT NOT NULL UNIQUE,
+            referral_code TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending','qualified','rewarded','rejected')),
+            reward_days INTEGER NOT NULL DEFAULT 7 CHECK (reward_days = 7),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            qualified_at TIMESTAMPTZ,
+            rewarded_at TIMESTAMPTZ
+        )
+    `);
+    await pool.query("CREATE INDEX IF NOT EXISTS driver_referrals_referrer_idx ON driver_referrals(referrer_driver_id, created_at DESC)");
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_referral_rewards (
+            id BIGSERIAL PRIMARY KEY,
+            referral_id BIGINT NOT NULL UNIQUE,
+            referrer_driver_id BIGINT NOT NULL,
+            referred_driver_id BIGINT NOT NULL,
+            reward_days INTEGER NOT NULL DEFAULT 7 CHECK (reward_days = 7),
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','applied')),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            applied_at TIMESTAMPTZ
+        )
+    `);
+    await pool.query("CREATE INDEX IF NOT EXISTS driver_referral_rewards_driver_idx ON driver_referral_rewards(referrer_driver_id, status)");
+
     // سجل تاريخ اشتراكات السائقين
     await pool.query(`
         CREATE TABLE IF NOT EXISTS driver_subscription_history (
@@ -837,6 +876,49 @@ async function initializeDatabase() {
 
 // ================= DATA FORMAT =================
 
+function generateDriverReferralCode() {
+    return "AUTO" + crypto.randomBytes(6).toString("hex").toUpperCase();
+}
+
+async function applyPendingDriverReferralRewards(client, driverId) {
+    const pending = await client.query(
+        `SELECT id, reward_days
+         FROM driver_referral_rewards
+         WHERE referrer_driver_id = $1 AND status = 'pending'
+         ORDER BY created_at ASC, id ASC
+         FOR UPDATE`,
+        [String(driverId)]
+    );
+    if (!pending.rowCount) return 0;
+    const days = pending.rows.reduce((sum, row) => sum + Number(row.reward_days || 0), 0);
+    if (!days) return 0;
+    const updated = await client.query(
+        `UPDATE drivers
+         SET subscription_expires_at = GREATEST(COALESCE(subscription_expires_at, NOW()), NOW()) + ($2::text || ' days')::interval,
+             subscription_status = 'active',
+             subscription_started_at = COALESCE(subscription_started_at, NOW())
+         WHERE id = $1
+         RETURNING id`,
+        [String(driverId), String(days)]
+    );
+    if (!updated.rowCount) return 0;
+    await client.query(
+        `UPDATE driver_referral_rewards
+         SET status = 'applied', applied_at = NOW()
+         WHERE id = ANY($1::bigint[])`,
+        [pending.rows.map(row => row.id)]
+    );
+    await client.query(
+        `UPDATE driver_referrals
+         SET status = 'rewarded', rewarded_at = NOW()
+         WHERE id = ANY(
+             SELECT referral_id FROM driver_referral_rewards WHERE id = ANY($1::bigint[])
+         )`,
+        [pending.rows.map(row => row.id)]
+    );
+    return days;
+}
+
 function formatDriver(row) {
     return {
         id: Number(row.id),
@@ -851,6 +933,7 @@ function formatDriver(row) {
         rating: row.rating == null ? null : Number(row.rating),
         ratingCount: Number(row.rating_count) || 0,
         createdAt: row.created_at,
+        referralCode: row.referral_code || "",
 
         subscriptionStatus: row.subscription_status,
         subscriptionStartedAt: row.subscription_started_at,
@@ -1359,6 +1442,7 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
         const color = String(req.body.color || "").trim();
         const municipality = String(req.body.municipality || "").trim() || null;
         const gender = String(req.body.gender || "").trim();
+        const referralCode = String(req.body.referralCode || "").trim().toUpperCase();
 
         if (!name || !phone || !car || !plate || !color || color.length > 40 || !["male","female"].includes(gender)) {
             return res.status(400).json({
@@ -1390,28 +1474,46 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
             });
         }
 
+        let referrerId = null;
+        if (referralCode) {
+            const referrer = await pool.query(
+                "SELECT id FROM drivers WHERE referral_code = $1",
+                [referralCode]
+            );
+            if (!referrer.rowCount) {
+                return res.status(400).json({ success: false, message: "كود الدعوة غير صحيح. راجع السائق الذي أرسله إليك." });
+            }
+            referrerId = String(referrer.rows[0].id);
+        }
+
         const passwordHash = await hashPassword(password);
-
-        const result = await pool.query(
-            
-`INSERT INTO drivers
- (id, name, phone, car, plate, color, municipality, gender, password_hash, subscription_status, online)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE)
- RETURNING *`,
-
-            [
-                generateRecordId(),
-                name,
-                phone,
-                car,
-                plate,
-                color,
-                municipality,
-                gender,
-                passwordHash,
-                "pending"
-            ]
-        );
+        const client = await pool.connect();
+        let result;
+        try {
+            await client.query("BEGIN");
+            const driverId = generateRecordId();
+            result = await client.query(
+                `INSERT INTO drivers
+                 (id, name, phone, car, plate, color, municipality, gender, password_hash, subscription_status, online, referral_code)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE,$11)
+                 RETURNING *`,
+                [driverId, name, phone, car, plate, color, municipality, gender, passwordHash, "pending", generateDriverReferralCode()]
+            );
+            if (referrerId) {
+                if (referrerId === String(driverId)) throw new Error("SELF_REFERRAL");
+                await client.query(
+                    `INSERT INTO driver_referrals (referrer_driver_id, referred_driver_id, referral_code)
+                     VALUES ($1,$2,$3)`,
+                    [referrerId, String(driverId), referralCode]
+                );
+            }
+            await client.query("COMMIT");
+        } catch (transactionError) {
+            try { await client.query("ROLLBACK"); } catch (_) {}
+            throw transactionError;
+        } finally {
+            client.release();
+        }
 
         const session = await createDriverSession(result.rows[0].id);
 
@@ -1430,6 +1532,10 @@ return res.json({
 });
 
     } catch (error) {
+
+        if (error.message === "SELF_REFERRAL") {
+            return res.status(400).json({ success: false, message: "لا يمكنك استعمال كود دعوتك الخاص." });
+        }
 
         if (error.code === "23505") {
             return res.status(409).json({
@@ -2717,14 +2823,80 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
             ]
         );
 
+        let referralRewardDays = 0;
+        // لا تُؤهَّل الدعوة إلا عند أول تفعيل إداري، وليس عند التجديد.
+        if (action === "activate") {
+            const referral = await client.query(
+                `SELECT id, referrer_driver_id
+                 FROM driver_referrals
+                 WHERE referred_driver_id = $1 AND status = 'pending'
+                 FOR UPDATE`,
+                [String(driver.id)]
+            );
+            if (referral.rowCount) {
+                const row = referral.rows[0];
+                const reward = await client.query(
+                    `INSERT INTO driver_referral_rewards
+                     (referral_id, referrer_driver_id, referred_driver_id, reward_days)
+                     VALUES ($1,$2,$3,7)
+                     ON CONFLICT (referral_id) DO NOTHING
+                     RETURNING id`,
+                    [row.id, row.referrer_driver_id, String(driver.id)]
+                );
+                if (reward.rowCount) {
+                    await client.query(
+                        `UPDATE driver_referrals
+                         SET status = 'qualified', qualified_at = NOW()
+                         WHERE id = $1 AND status = 'pending'`,
+                        [row.id]
+                    );
+                    const inviter = await client.query(
+                        `SELECT id, subscription_status, subscription_expires_at
+                         FROM drivers WHERE id = $1 FOR UPDATE`,
+                        [row.referrer_driver_id]
+                    );
+                    if (inviter.rowCount &&
+                        inviter.rows[0].subscription_status === "active" &&
+                        inviter.rows[0].subscription_expires_at &&
+                        new Date(inviter.rows[0].subscription_expires_at) > new Date()) {
+                        await client.query(
+                            `UPDATE drivers
+                             SET subscription_expires_at = subscription_expires_at + INTERVAL '7 days'
+                             WHERE id = $1`,
+                            [row.referrer_driver_id]
+                        );
+                        await client.query(
+                            `UPDATE driver_referral_rewards
+                             SET status = 'applied', applied_at = NOW()
+                             WHERE id = $1 AND status = 'pending'`,
+                            [reward.rows[0].id]
+                        );
+                        await client.query(
+                            `UPDATE driver_referrals
+                             SET status = 'rewarded', rewarded_at = NOW()
+                             WHERE id = $1`,
+                            [row.id]
+                        );
+                        referralRewardDays = 7;
+                    }
+                }
+            }
+        }
+
+        // عند تفعيل/تجديد صاحب الدعوة لاحقاً، تُطبّق الأيام المستحقة دون تفعيل تلقائي سابق.
+        const appliedPendingDays = await applyPendingDriverReferralRewards(client, driver.id);
+        if (appliedPendingDays) referralRewardDays += appliedPendingDays;
+
         await client.query("COMMIT");
 
+        const refreshedDriver = await pool.query("SELECT * FROM drivers WHERE id = $1", [String(driver.id)]);
         return res.json({
             success: true,
             message: action === "activate"
                 ? "تم تفعيل اشتراك السائق بنجاح"
                 : "تم تجديد اشتراك السائق بنجاح",
-            driver: formatDriver(driver)
+            driver: formatDriver(refreshedDriver.rows[0] || driver),
+            referralRewardDays
         });
 
     } catch (error) {
@@ -2750,6 +2922,57 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
 
 
 // ================= END ADMIN DRIVER SUBSCRIPTION =================
+
+
+// ================= DRIVER REFERRAL APIs =================
+
+// بيانات الدعوات الخاصة بالسائق المسجل، دون كشف بيانات الاتصال للمدعوين.
+app.get("/api/driver/referrals", async (req, res) => {
+    try {
+        const authHeader = req.get("authorization") || "";
+        if (!authHeader.startsWith("Bearer ")) return res.status(401).json({ success: false, message: "يرجى تسجيل الدخول كسائق" });
+        const driver = await getDriverFromSession(authHeader.slice(7));
+        if (!driver) return res.status(401).json({ success: false, message: "جلسة الدخول غير صالحة" });
+        const result = await pool.query(
+            `SELECT r.status, r.reward_days, r.created_at, r.qualified_at, r.rewarded_at,
+                    rw.status AS reward_status
+             FROM driver_referrals r
+             LEFT JOIN driver_referral_rewards rw ON rw.referral_id = r.id
+             WHERE r.referrer_driver_id = $1
+             ORDER BY r.created_at DESC LIMIT 100`,
+            [String(driver.id)]
+        );
+        return res.json({
+            success: true,
+            referralCode: driver.referralCode,
+            total: result.rowCount,
+            rewarded: result.rows.filter(row => row.reward_status === "applied").length,
+            pending: result.rows.filter(row => row.status === "pending" || row.reward_status === "pending").length,
+            referrals: result.rows
+        });
+    } catch (error) { return sendError(res, error); }
+});
+
+// لوحة إدارية محمية لمراجعة سجل الدعوات والمكافآت.
+app.get("/api/admin/referrals", async (req, res) => {
+    try {
+        if (!requireAdminKey(req, res)) return;
+        const result = await pool.query(
+            `SELECT r.id, r.referrer_driver_id, inviter.name AS referrer_name,
+                    r.referred_driver_id, invited.name AS referred_name,
+                    r.referral_code, r.status, r.reward_days, r.created_at,
+                    r.qualified_at, r.rewarded_at, rw.status AS reward_status, rw.applied_at
+             FROM driver_referrals r
+             LEFT JOIN drivers inviter ON inviter.id = r.referrer_driver_id
+             LEFT JOIN drivers invited ON invited.id = r.referred_driver_id
+             LEFT JOIN driver_referral_rewards rw ON rw.referral_id = r.id
+             ORDER BY r.created_at DESC LIMIT 500`
+        );
+        return res.json({ success: true, referrals: result.rows });
+    } catch (error) { return sendError(res, error); }
+});
+
+// ================= END DRIVER REFERRAL APIs =================
 
 
 // ADMIN CUSTOMER AND DRIVER DELETE

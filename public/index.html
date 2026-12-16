@@ -3385,6 +3385,11 @@ input,select,textarea{border-radius:13px}
           <input id="driverPhone" type="tel" placeholder="05xxxxxxxx" autocomplete="tel">
         </div>
         <div class="form-group">
+          <label for="driverReferralCode">كود دعوة السائق (اختياري)</label>
+          <input id="driverReferralCode" type="text" placeholder="مثال: AUTO7A3F2C91B4D" maxlength="16" autocapitalize="characters" dir="ltr">
+          <small class="driver-form-note">إذا دعاك سائق من أوطو، أدخل الكود الذي أرسله لك.</small>
+        </div>
+        <div class="form-group">
           <label for="driverGender">الجنس</label>
           <select id="driverGender" required>
             <option value="">اختر الجنس</option>
@@ -4358,7 +4363,8 @@ async function registerDriver(){
                 plate,
                 color,
                 gender,
-                municipality
+                municipality,
+                referralCode: document.getElementById("driverReferralCode")?.value.trim().toUpperCase() || ""
             })
 
         });
@@ -4377,6 +4383,8 @@ async function registerDriver(){
       localStorage.setItem("driverSessionToken", data.token);
 
         document.getElementById("driverPassword").value = "";
+        const referralInput = document.getElementById("driverReferralCode");
+        if (referralInput) referralInput.value = "";
 
         showDriverPanel();
 
@@ -7981,6 +7989,19 @@ function showDriverPanel(){
 
     // ================= DRIVER PANEL =================
 
+    const driverReferralCard = currentDriver.referralCode ? `
+        <div class="driver-profile-card auto-referral-card" style="margin-top:16px;padding:18px;border:1px solid #ead9a8;border-radius:16px;background:linear-gradient(135deg,#fffdf6,#f8f1df);">
+            <h3 style="margin:0 0 8px;color:#17334a;">🎁 ادعُ سائقاً واكسب 7 أيام مجانية</h3>
+            <p style="margin:0 0 12px;line-height:1.8;color:#596579;">شارك كودك مع سائق جديد. بعد موافقة الإدارة وتفعيل أول اشتراك له، تحصل على 7 أيام اشتراك مجانية.</p>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <strong id="driverReferralCodeValue" dir="ltr" style="font-size:20px;letter-spacing:1px;color:#8a6416;background:#fff;padding:10px 14px;border-radius:10px;border:1px dashed #c49b3c;">${escapeHTML(currentDriver.referralCode)}</strong>
+                <button type="button" class="btn btn-primary" onclick="copyDriverReferralCode()">نسخ الكود</button>
+                <button type="button" class="btn" onclick="shareDriverReferralCode()">مشاركة</button>
+            </div>
+            <div id="driverReferralStats" style="margin-top:12px;color:#526174;font-size:13px;">جارٍ تحميل إحصائيات الدعوات...</div>
+            <div id="driverReferralList" style="margin-top:8px;"></div>
+        </div>` : "";
+
     const driverService = (currentDriver.car || "غير محددة").split(" — ")[0];
     const driverVehicle = (currentDriver.car || "غير محددة").split(" — ").slice(1).join(" — ") || "غير محددة";
     const subscriptionLabel = isActive ? "متصل" : (subscriptionStatus === "pending" ? "في انتظار التفعيل" : "يحتاج إلى التجديد");
@@ -8015,6 +8036,7 @@ function showDriverPanel(){
             </div>
             ${subscriptionCard}
         </div>
+        ${driverReferralCard}
 
         <div class="driver-profile-tip">
             <span>💡</span>
@@ -8022,6 +8044,7 @@ function showDriverPanel(){
         </div>
     `;;
 
+    if (currentDriver.referralCode) loadDriverReferrals();
     const onlineBox = document.getElementById("driverOnlineBox");
     if(onlineBox) onlineBox.style.display = "flex";
 
@@ -8035,6 +8058,47 @@ function showDriverPanel(){
     startDriverRidesAutoRefresh();
     loadDriverCompletedRides();
   startDriverSubscriptionAutoRefresh();
+}
+
+async function loadDriverReferrals(){
+    const token = localStorage.getItem("driverSessionToken");
+    if (!token) return;
+    try {
+        const response = await fetch("/api/driver/referrals", { headers: { "Authorization": "Bearer " + token } });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || "تعذر تحميل الدعوات");
+        const stats = document.getElementById("driverReferralStats");
+        const list = document.getElementById("driverReferralList");
+        if (stats) stats.textContent = "إجمالي الدعوات: " + data.total + " — مكافآت مطبقة: " + data.rewarded + " — قيد المتابعة: " + data.pending;
+        if (list) {
+            const labels = { pending: "بانتظار تفعيل السائق الجديد", qualified: "تأهلت للمكافأة", rewarded: "تم منح المكافأة", rejected: "مرفوضة" };
+            list.innerHTML = (data.referrals || []).slice(0, 10).map(item =>
+                '<div style="padding:8px 0;border-top:1px solid #e9e1cf;font-size:13px;color:#596579;">' +
+                escapeHTML(labels[item.status] || "قيد المعالجة") +
+                (item.reward_status === "pending" ? " — 7 أيام مستحقة عند تجديد اشتراكك" : "") +
+                (item.reward_status === "applied" ? " — مكافأة 7 أيام مطبقة" : "") +
+                '</div>'
+            ).join("") || '<small>لم تسجل دعوات بعد. شارك كودك مع سائق جديد!</small>';
+        }
+    } catch (error) {
+        const stats = document.getElementById("driverReferralStats");
+        if (stats) stats.textContent = "تعذر تحميل إحصائيات الدعوات حالياً.";
+    }
+}
+function copyDriverReferralCode(){
+    const code = currentDriver && currentDriver.referralCode;
+    if (!code) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => alert("تم نسخ كود الدعوة: " + code)).catch(() => prompt("انسخ كود الدعوة:", code));
+    } else prompt("انسخ كود الدعوة:", code);
+}
+function shareDriverReferralCode(){
+    const code = currentDriver && currentDriver.referralCode;
+    if (!code) return;
+    const message = "انضم إلى أوطو AUTO OUARGLA للتنقل والخدمات. استعمل كود دعوتي عند التسجيل: " + code;
+    if (navigator.share) navigator.share({ title: "دعوة إلى أوطو", text: message }).catch(() => {});
+    else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(message).then(() => alert("تم نسخ رسالة الدعوة.")).catch(() => prompt("انسخ رسالة الدعوة:", message));
+    else prompt("انسخ رسالة الدعوة:", message);
 }
 
 async function saveDriverProfile(){
