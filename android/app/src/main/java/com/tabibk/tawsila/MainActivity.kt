@@ -402,9 +402,9 @@ if (host != "tawsila-rdxk.onrender.com") {
             // Remove the previous loud channel; Android locks sound settings after creation.
             manager.deleteNotificationChannel("tawsila_notifications_v5")
 
-            val channelId = "tawsila_notifications_v6"
+            val channelId = "tawsila_notifications_v7"
             if (manager.getNotificationChannel(channelId) == null) {
-                val hornSound = Uri.parse("android.resource://" + packageName + "/" + R.raw.auto_taxi_horn)
+                val hornSound = Uri.parse("android.resource://" + packageName + "/" + R.raw.auto_notification)
                 val audioAttributes = AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
