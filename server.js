@@ -2773,7 +2773,7 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
         );
 
         let referralRewardGranted = false;
-        if (action === "activate") {
+        if (["activate", "renew"].includes(action)) {
             const referral = await client.query(
                 `SELECT id,inviter_driver_id,reward_days FROM driver_referrals
                  WHERE referred_driver_id=$1 AND status='pending' FOR UPDATE`,[driverId]
