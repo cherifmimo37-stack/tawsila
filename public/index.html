@@ -3384,6 +3384,11 @@ input,select,textarea{border-radius:13px}
           <label for="driverPhone">رقم الهاتف</label>
           <input id="driverPhone" type="tel" placeholder="05xxxxxxxx" autocomplete="tel">
         </div>
+        <div class="form-group driver-referral-signup-field">
+          <label for="driverReferralCode">🎁 كود دعوة (اختياري)</label>
+          <input id="driverReferralCode" type="text" placeholder="AUTO12AB34CD" maxlength="12" autocomplete="off" dir="ltr">
+          <small class="driver-form-note">أدخل كود السائق الذي دعاك لتحصل على 7 أيام تجربة مجانية.</small>
+        </div>
         <div class="form-group">
           <label for="driverGender">الجنس</label>
           <select id="driverGender" required>
@@ -3440,6 +3445,15 @@ input,select,textarea{border-radius:13px}
   <section id="driverAccountSection" class="driver-tab-page">
   <div id="driverPanel"></div>
 </section>
+
+  <section id="driverReferralsSection" class="driver-tab-page driver-content-section">
+    <div class="driver-section-heading"><div><span class="driver-section-kicker">برنامج سفراء أوطو</span><h2>🎁 ادعُ سائقاً واربح</h2><p>شارك كودك واربح 7 أيام إضافية بعد أول اشتراك مدفوع للسائق الجديد.</p></div><span class="driver-section-symbol">🎁</span></div>
+    <div class="driver-referral-hero"><div class="driver-referral-hero-icon">🚕</div><div><strong>مكافأة لك ولصديقك</strong><p>صديقك يحصل على 7 أيام تجربة مجانية عند التسجيل بكودك، وأنت تحصل على 7 أيام إضافية بعد تفعيل أول اشتراك مدفوع له.</p></div></div>
+    <div class="driver-referral-code-card"><small>كود الدعوة الخاص بك</small><strong id="driverReferralCodeValue" dir="ltr">جاري التحميل...</strong><button type="button" class="btn btn-primary" onclick="copyDriverReferralCode()">📋 مشاركة كود الدعوة</button><p id="driverReferralShareStatus" aria-live="polite"></p></div>
+    <div class="driver-referral-stats"><div><strong id="driverReferralTotal">0</strong><small>إجمالي الدعوات</small></div><div><strong id="driverReferralPending">0</strong><small>في الانتظار</small></div><div><strong id="driverReferralRewarded">0</strong><small>مكافآت مكتسبة</small></div><div><strong id="driverReferralDays">0</strong><small>أيام ربحتها</small></div></div>
+    <div class="driver-referral-list-card"><h3>📋 سجل الدعوات</h3><div id="driverReferralList"><div class="empty">جاري تحميل سجل الدعوات...</div></div></div>
+    <p class="driver-referral-terms">تُمنح مكافأة واحدة فقط لكل سائق جديد بعد أول تفعيل مدفوع. لا تُحتسب الدعوات الذاتية أو الحسابات المكررة أو التجديدات.</p>
+  </section>
 
   <section id="driverSettingsSection" class="driver-tab-page driver-content-section">
     <div class="driver-section-heading">
@@ -3557,6 +3571,8 @@ input,select,textarea{border-radius:13px}
     <span>👤</span>
     <small>حسابي</small>
   </button>
+
+  <button type="button" onclick="scrollDriverSection('driverReferralsSection')"><span>🎁</span><small>دعواتي</small></button>
 
   <button type="button" onclick="scrollDriverSection('driverRequestsSection')">
     <span>📋</span>
@@ -4358,7 +4374,8 @@ async function registerDriver(){
                 plate,
                 color,
                 gender,
-                municipality
+                municipality,
+                referralCode: document.getElementById("driverReferralCode")?.value.trim().toUpperCase() || ""
             })
 
         });
@@ -4377,6 +4394,8 @@ async function registerDriver(){
       localStorage.setItem("driverSessionToken", data.token);
 
         document.getElementById("driverPassword").value = "";
+        const referralInput=document.getElementById("driverReferralCode");
+        if(referralInput) referralInput.value="";
 
         showDriverPanel();
 
@@ -4445,6 +4464,7 @@ function scrollDriverSection(sectionId){
 
     const pages = [
         "driverAccountSection",
+        "driverReferralsSection",
         "driverRequestsSection",
         "driverSettingsSection",
         "driverHistorySection"
@@ -4483,6 +4503,7 @@ function scrollDriverSection(sectionId){
     if(sectionId === "driverHistorySection"){
         loadDriverCompletedRides();
     }
+    if(sectionId === "driverReferralsSection") loadDriverReferrals();
 
     window.scrollTo({
         top: 0,
@@ -7863,6 +7884,39 @@ async function completeRide(id){
 // ================= DRIVER PANEL & LOGOUT =================
 
 
+async function loadDriverReferrals(){
+    const list=document.getElementById("driverReferralList");
+    if(!currentDriver||!list)return;
+    list.innerHTML='<div class="empty">جاري تحميل سجل الدعوات...</div>';
+    try{
+        const response=await fetch("/api/driver/referrals",{cache:"no-store",headers:{"Authorization":"Bearer "+localStorage.getItem("driverSessionToken")}});
+        const data=await response.json();
+        if(!response.ok||!data.success)throw new Error(data.message||"تعذر تحميل الدعوات");
+        const codeNode=document.getElementById("driverReferralCodeValue");
+        if(codeNode)codeNode.textContent=data.referralCode||currentDriver.referralCode||"غير متاح";
+        const x=data.summary||{};
+        [["driverReferralTotal","total"],["driverReferralPending","pending"],["driverReferralRewarded","rewarded"],["driverReferralDays","reward_days"]].forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.textContent=String(Number(x[key]||0));});
+        const rows=Array.isArray(data.referrals)?data.referrals:[];
+        if(!rows.length){list.innerHTML='<div class="empty">لم ترسل أي دعوة بعد. شارك كودك مع زملائك السائقين.</div>';return;}
+        list.innerHTML=rows.map(item=>{
+            const status=item.status==="rewarded"?'<span class="driver-referral-status is-rewarded">🏆 تمت المكافأة</span>':'<span class="driver-referral-status is-pending">⏳ في انتظار أول اشتراك مدفوع</span>';
+            const date=item.created_at?new Date(item.created_at).toLocaleDateString("ar-DZ"):"";
+            return '<article class="driver-referral-row"><div><strong>'+escapeHTML(item.name||"سائق جديد")+'</strong><small>تاريخ التسجيل: '+escapeHTML(date)+'</small></div>'+status+'</article>';
+        }).join("");
+    }catch(error){list.innerHTML='<div class="empty">'+escapeHTML(error.message||"تعذر تحميل سجل الدعوات")+'</div>';}
+}
+async function copyDriverReferralCode(){
+    const code=document.getElementById("driverReferralCodeValue")?.textContent?.trim()||"";
+    const status=document.getElementById("driverReferralShareStatus");
+    if(!/^AUTO[A-Z0-9]{8}$/.test(code)){if(status)status.textContent="كود الدعوة غير جاهز بعد.";return;}
+    const message="انضم إلى أوطو ورقلة بكود الدعوة "+code+" واحصل على 7 أيام تجربة مجانية. 🚕";
+    try{
+        if(navigator.share){await navigator.share({title:"دعوة إلى أوطو ورقلة",text:message});if(status)status.textContent="تم فتح خيارات المشاركة.";}
+        else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message);if(status)status.textContent="تم نسخ رسالة الدعوة.";}
+        else{const el=document.createElement("textarea");el.value=message;el.style.position="fixed";el.style.opacity="0";document.body.appendChild(el);el.select();const ok=document.execCommand("copy");el.remove();if(!ok)throw Error("copy failed");if(status)status.textContent="تم نسخ رسالة الدعوة.";}
+    }catch(e){if(status)status.textContent="لم تتم المشاركة. يمكنك نسخ الكود يدوياً: "+code;}
+}
+
 function showDriverPanel(){
 
     if(!currentDriver) return;
@@ -10287,5 +10341,26 @@ body>#adminBottomNav button.active span.admin-color-icon{transform:translateY(-1
   caret-color:#0D2B46!important;
 }
 </style>
+<style id="auto-driver-referral-rewards">
+.driver-referral-signup-field{padding:12px;border:1px dashed #e9a15e;border-radius:14px;background:linear-gradient(135deg,#fff8f0,#f1f8fd)}
+.driver-referral-signup-field label{color:#07599E;font-weight:900}.driver-referral-signup-field input{text-align:center;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.driver-referral-hero{display:flex;align-items:center;gap:14px;padding:17px;margin-bottom:14px;border:1px solid #d6e7f2;border-bottom:3px solid #F07812;border-radius:17px;background:linear-gradient(120deg,#eaf5fc,#fff4e9)}
+.driver-referral-hero-icon{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#1683D2,#064B89);color:#fff;font-size:27px}
+.driver-referral-hero strong{display:block;color:#07599E;font-size:15px;font-weight:1000}.driver-referral-hero p{margin:5px 0 0;color:#526b80;font-size:12px;line-height:1.8}
+.driver-referral-code-card{display:grid;justify-items:center;gap:9px;padding:19px;border:1px solid #d7e5f0;border-radius:17px;background:#fff;text-align:center}
+.driver-referral-code-card small{color:#6d8091;font-weight:800}.driver-referral-code-card strong{color:#07599E;font-size:27px;font-weight:1000;letter-spacing:2px}
+.driver-referral-code-card .btn{width:min(100%,240px)}#driverReferralShareStatus{min-height:18px;margin:0;color:#16856b;font-size:12px;font-weight:800}
+.driver-referral-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.driver-referral-stats>div{display:grid;justify-items:center;gap:4px;padding:13px 6px;border:1px solid #dce8f1;border-radius:14px;background:linear-gradient(145deg,#fff,#f3f8fc)}
+.driver-referral-stats strong{color:#0866B5;font-size:23px;font-weight:1000}.driver-referral-stats small{color:#718597;font-size:10px;text-align:center;font-weight:800}
+.driver-referral-list-card{padding:16px;border:1px solid #dce7f1;border-radius:16px;background:#fff}.driver-referral-list-card h3{margin:0 0 12px;color:#17496F;font-size:16px}
+.driver-referral-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #edf2f6}.driver-referral-row:last-child{border-bottom:0}
+.driver-referral-row strong{display:block;color:#29465e;font-size:13px}.driver-referral-row small{display:block;margin-top:4px;color:#8293a2;font-size:10px}
+.driver-referral-status{display:inline-block;padding:6px 9px;border-radius:30px;font-size:10px;font-weight:900;white-space:nowrap}
+.driver-referral-status.is-pending{background:#fff4df;color:#a56816}.driver-referral-status.is-rewarded{background:#e6f6ef;color:#18764f}
+.driver-referral-terms{margin:12px 2px 0;color:#7b8d9d;font-size:11px;line-height:1.8}
+@media(max-width:430px){.driver-referral-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.driver-referral-hero{align-items:flex-start;padding:13px}.driver-referral-row{align-items:flex-start;flex-direction:column}}
+</style>
+
 </body>
 </html>
