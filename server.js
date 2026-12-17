@@ -614,6 +614,25 @@ async function initializeDatabase() {
         ADD COLUMN IF NOT EXISTS subscription_expires_at TIMESTAMPTZ
     `);
 
+    // Referral system: additive migration; preserve all existing driver/subscription records.
+    await pool.query(`ALTER TABLE drivers ADD COLUMN IF NOT EXISTS referral_code TEXT`);
+    await pool.query(`UPDATE drivers SET referral_code = 'AUTO' || upper(substr(md5(id::text),1,8)) WHERE referral_code IS NULL OR referral_code = ''`);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS drivers_referral_code_uidx ON drivers(referral_code)`);
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_referrals (
+            id BIGSERIAL PRIMARY KEY,
+            inviter_driver_id BIGINT REFERENCES drivers(id) ON DELETE SET NULL,
+            referred_driver_id BIGINT NOT NULL UNIQUE REFERENCES drivers(id) ON DELETE CASCADE,
+            referral_code TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','rewarded')),
+            reward_days INTEGER NOT NULL DEFAULT 7 CHECK (reward_days = 7),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            rewarded_at TIMESTAMPTZ,
+            CHECK (inviter_driver_id IS NULL OR inviter_driver_id <> referred_driver_id)
+        )
+    `);
+    await pool.query(`CREATE INDEX IF NOT EXISTS driver_referrals_inviter_idx ON driver_referrals(inviter_driver_id, created_at DESC)`);
+
     
     // تحويل حسابات السائقين القديمة إلى انتظار تفعيل الاشتراك
     await pool.query(`
@@ -855,6 +874,7 @@ function formatDriver(row) {
         subscriptionStatus: row.subscription_status,
         subscriptionStartedAt: row.subscription_started_at,
         subscriptionExpiresAt: row.subscription_expires_at,
+        referralCode: row.referral_code || "",
         rideStats: {
             total: Number(row.rides_total) || 0,
             completed: Number(row.rides_completed) || 0,
@@ -1359,6 +1379,10 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
         const color = String(req.body.color || "").trim();
         const municipality = String(req.body.municipality || "").trim() || null;
         const gender = String(req.body.gender || "").trim();
+        const referralCode = String(req.body.referralCode || "").trim().toUpperCase();
+        if (referralCode && !/^AUTO[A-Z0-9]{8}$/.test(referralCode)) {
+            return res.status(400).json({ success:false, message:"كود الدعوة غير صحيح." });
+        }
 
         if (!name || !phone || !car || !plate || !color || color.length > 40 || !["male","female"].includes(gender)) {
             return res.status(400).json({
@@ -1390,29 +1414,41 @@ app.post("/api/driver", driverRegistrationLimiter, async (req, res) => {
             });
         }
 
+        let inviter = null;
+        if (referralCode) {
+            const foundInviter = await pool.query(
+                `SELECT id FROM drivers
+                 WHERE referral_code=$1 AND subscription_status='active'
+                   AND (subscription_expires_at IS NULL OR subscription_expires_at>NOW())
+                 LIMIT 1`, [referralCode]
+            );
+            if (!foundInviter.rowCount) return res.status(400).json({
+                success:false, message:"كود الدعوة غير موجود أو صاحبه لا يملك اشتراكاً نشطاً."
+            });
+            inviter = foundInviter.rows[0];
+        }
+        const newReferralCode = "AUTO" + crypto.randomBytes(4).toString("hex").toUpperCase();
         const passwordHash = await hashPassword(password);
-
+        const initialStatus = inviter ? "active" : "pending";
         const result = await pool.query(
-            
-`INSERT INTO drivers
- (id, name, phone, car, plate, color, municipality, gender, password_hash, subscription_status, online)
- VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE)
- RETURNING *`,
-
-            [
-                generateRecordId(),
-                name,
-                phone,
-                car,
-                plate,
-                color,
-                municipality,
-                gender,
-                passwordHash,
-                "pending"
-            ]
+            `INSERT INTO drivers
+             (id,name,phone,car,plate,color,municipality,gender,password_hash,
+              subscription_status,subscription_started_at,subscription_expires_at,referral_code,online)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
+                     CASE WHEN $11 THEN NOW() ELSE NULL END,
+                     CASE WHEN $11 THEN NOW()+INTERVAL '7 days' ELSE NULL END,
+                     $12,FALSE)
+             RETURNING *`,
+            [generateRecordId(),name,phone,car,plate,color,municipality,gender,passwordHash,
+             initialStatus,Boolean(inviter),newReferralCode]
         );
-
+        if (inviter) {
+            await pool.query(
+                `INSERT INTO driver_referrals(inviter_driver_id,referred_driver_id,referral_code)
+                 VALUES($1,$2,$3)`,
+                [String(inviter.id),String(result.rows[0].id),referralCode]
+            );
+        }
         const session = await createDriverSession(result.rows[0].id);
 
         // أبلغ الإدارة فور تسجيل حساب جديد؛ لا نؤخر رد التسجيل إذا تعذر الإرسال.
@@ -1559,6 +1595,25 @@ app.get("/api/driver/me", async (req, res) => {
     } catch (error) {
         return sendError(res, error);
     }
+});
+
+app.get("/api/driver/referrals", async (req,res) => {
+    try {
+        const auth=req.get("authorization")||"";
+        if(!auth.startsWith("Bearer ")) return res.status(401).json({success:false,message:"يرجى تسجيل الدخول كسائق"});
+        const driver=await getDriverFromSession(auth.slice(7));
+        if(!driver) return res.status(401).json({success:false,message:"جلسة الدخول غير صالحة"});
+        const [summary,items]=await Promise.all([
+            pool.query(`SELECT COUNT(*)::int total, COUNT(*) FILTER(WHERE status='pending')::int pending,
+                COUNT(*) FILTER(WHERE status='rewarded')::int rewarded,
+                COALESCE(SUM(reward_days) FILTER(WHERE status='rewarded'),0)::int reward_days
+                FROM driver_referrals WHERE inviter_driver_id=$1`,[String(driver.id)]),
+            pool.query(`SELECT d.name,r.status,r.reward_days,r.created_at
+                FROM driver_referrals r JOIN drivers d ON d.id=r.referred_driver_id
+                WHERE r.inviter_driver_id=$1 ORDER BY r.created_at DESC LIMIT 100`,[String(driver.id)])
+        ]);
+        return res.json({success:true,referralCode:driver.referralCode||"",summary:summary.rows[0],referrals:items.rows});
+    } catch(error) { return sendError(res,error); }
 });
 
 app.put("/api/driver/profile", async (req, res) => {
@@ -2717,10 +2772,35 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
             ]
         );
 
+        let referralRewardGranted = false;
+        if (action === "activate") {
+            const referral = await client.query(
+                `SELECT id,inviter_driver_id,reward_days FROM driver_referrals
+                 WHERE referred_driver_id=$1 AND status='pending' FOR UPDATE`,[driverId]
+            );
+            if (referral.rowCount && referral.rows[0].inviter_driver_id) {
+                const ref=referral.rows[0];
+                const reward=await client.query(
+                    `UPDATE drivers SET subscription_status='active',
+                     subscription_started_at=COALESCE(subscription_started_at,NOW()),
+                     subscription_expires_at=GREATEST(COALESCE(subscription_expires_at,NOW()),NOW())
+                        + ($2::int * INTERVAL '1 day')
+                     WHERE id=$1 RETURNING id`,
+                    [String(ref.inviter_driver_id),Number(ref.reward_days)]
+                );
+                if(reward.rowCount){
+                    await client.query(`UPDATE driver_referrals SET status='rewarded',rewarded_at=NOW()
+                        WHERE id=$1 AND status='pending'`,[ref.id]);
+                    referralRewardGranted=true;
+                }
+            }
+        }
+
         await client.query("COMMIT");
 
         return res.json({
             success: true,
+            referralRewardGranted,
             message: action === "activate"
                 ? "تم تفعيل اشتراك السائق بنجاح"
                 : "تم تجديد اشتراك السائق بنجاح",
