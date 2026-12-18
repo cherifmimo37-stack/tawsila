@@ -1122,7 +1122,8 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             carType,
             pickupLocation,
             destinationCoords,
-            targetDriverId
+            targetDriverId,
+            radarMode
         } = req.body;
 
         if (
@@ -1156,6 +1157,10 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
         const requestedDriverId = targetDriverId == null || targetDriverId === ""
             ? null
             : String(targetDriverId);
+
+        if (radarMode === true && requestedDriverId !== null) {
+            return res.status(400).json({ success: false, message: "لا يمكن الجمع بين الرادار واختيار سائق محدد." });
+        }
 
         if (requestedDriverId !== null && !validId(requestedDriverId)) {
             return res.status(400).json({
@@ -1242,6 +1247,15 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             ]
         );
 
+        if (radarMode === true) {
+            await pool.query(
+                `INSERT INTO ride_dispatch(ride_id,enabled,radius_km,max_radius_km,attempt_timeout_seconds)
+                 VALUES($1,TRUE,2,15,20)`,
+                [String(id)]
+            );
+        }
+
+        if (radarMode !== true) {
         const driverTokens = await pool.query(
             `SELECT p.token
              FROM driver_push_tokens p
@@ -1269,6 +1283,7 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             String(pickup).trim() + " ← " + String(destination).trim(),
             { event: "new_ride", rideId: String(id) }
         );
+        }
 
         res.json({
             success: true,
@@ -2251,6 +2266,16 @@ app.post("/api/rides/:id/offer", async (req, res) => {
         if (!result.rowCount) return res.status(409).json({
             success: false, message: "الطلب غير متاح لك، أو أنك بعيد عن موقع الانطلاق، أو يجب تحديث موقعك والاتصال بالإنترنت."
         });
+        await pool.query(
+            `UPDATE ride_dispatch_attempts SET status='offered',responded_at=NOW()
+             WHERE ride_id=$1 AND driver_id=$2 AND status='sent'`,
+            [rideId,driverId]
+        );
+        await pool.query(
+            `UPDATE ride_dispatch SET attempt_expires_at=NULL,updated_at=NOW()
+             WHERE ride_id=$1 AND current_driver_id=$2 AND finished=FALSE`,
+            [rideId,driverId]
+        );
         await sendCustomerPush(
             rideId,
             "عرض سعر جديد من السائق",
@@ -2321,6 +2346,17 @@ app.post("/api/rides/:id/customer-accept", async (req, res) => {
             [req.params.id]
         );
         if (!result.rowCount) return res.status(409).json({ success: false, message: "العرض لم يعد متاحاً أو تم الرد عليه" });
+        await pool.query(
+            `UPDATE ride_dispatch SET finished=TRUE,current_driver_id=NULL,
+             attempt_expires_at=NULL,updated_at=NOW()
+             WHERE ride_id=$1 AND enabled=TRUE`,
+            [req.params.id]
+        );
+        await pool.query(
+            `UPDATE ride_dispatch_attempts SET status='accepted',responded_at=NOW()
+             WHERE ride_id=$1 AND status='offered'`,
+            [req.params.id]
+        );
         await sendDriverPush(
             result.rows[0].driver_id,
             "الزبون وافق على عرضك",
