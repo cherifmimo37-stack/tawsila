@@ -2480,6 +2480,10 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
             [req.params.id]
         );
         const cancellationData = { event: "ride_cancelled", rideId: req.params.id };
+        const radarCancelCheck = await pool.query(
+            "SELECT enabled FROM ride_dispatch WHERE ride_id = $1",
+            [req.params.id]
+        );
         if (cancelledRide.driver_id != null) {
             await sendDriverPush(
                 cancelledRide.driver_id,
@@ -2487,7 +2491,7 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
                 "ألغى الزبون طلب هذه الرحلة.",
                 cancellationData
             );
-        } else {
+        } else if (!(radarCancelCheck.rowCount && radarCancelCheck.rows[0].enabled)) {
             await sendNearbyDriversPushForRide(
                 cancelledRide,
                 "تم إلغاء طلب الرحلة",
