@@ -2437,6 +2437,16 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
         }
 
         const cancelledRide = result.rows[0];
+        await pool.query(
+            `UPDATE ride_dispatch SET finished=TRUE,current_driver_id=NULL,
+             attempt_expires_at=NULL,updated_at=NOW() WHERE ride_id=$1 AND enabled=TRUE`,
+            [req.params.id]
+        );
+        await pool.query(
+            `UPDATE ride_dispatch_attempts SET status='cancelled',responded_at=NOW()
+             WHERE ride_id=$1 AND status IN ('sent','offered')`,
+            [req.params.id]
+        );
         const cancellationData = { event: "ride_cancelled", rideId: req.params.id };
         if (cancelledRide.driver_id != null) {
             await sendDriverPush(
