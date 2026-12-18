@@ -996,7 +996,7 @@ async function advanceRideRadar(rideId) {
     try {
         await client.query("BEGIN");
         const locked = await client.query(
-            `SELECT r.id,r.status,r.pickup,r.destination,r.pickup_location,
+            `SELECT r.id,r.status,r.pickup,r.destination,r.pickup_location,r.created_at,
                     rd.radius_km,rd.max_radius_km,rd.attempt_timeout_seconds,
                     rd.current_driver_id,rd.attempt_expires_at,rd.attempt_no,
                     rd.next_search_at,rd.finished
@@ -1067,7 +1067,8 @@ async function advanceRideRadar(rideId) {
         );
 
         if (!candidate.rowCount) {
-            if (Number(ride.radius_km) >= Number(ride.max_radius_km) && Number(ride.attempt_no) > 0) {
+            if (Number(ride.radius_km) >= Number(ride.max_radius_km) &&
+                (Number(ride.attempt_no) > 0 || Date.now() - new Date(ride.created_at).getTime() >= 90000)) {
                 await client.query(
                     `UPDATE ride_dispatch SET finished=TRUE,current_driver_id=NULL,
                      attempt_expires_at=NULL,updated_at=NOW() WHERE ride_id=$1`,
