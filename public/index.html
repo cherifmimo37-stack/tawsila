@@ -2968,6 +2968,19 @@ input,select,textarea{border-radius:13px}
 #customer #map{position:relative!important;z-index:1!important;max-width:100%!important}
 #customer #customerLiveTrackingPanel[hidden]{display:none!important}
 </style>
+<style id="auto-customer-radar-ui">
+#customer .customer-welcome-heading-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-width:0}
+#customer .customer-welcome-heading-row>div{min-width:0;flex:1}
+#customer .customer-welcome-heading-row h1{margin:0 0 7px}
+#customer .customer-welcome-heading-row p{margin:0}
+#customer .customer-radar-button{width:68px;height:68px;min-width:68px;flex:0 0 68px;border:2px solid rgba(255,255,255,.78);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:linear-gradient(145deg,#ffb33b,#f07819);color:#082b49;box-shadow:0 7px 18px rgba(0,0,0,.22),inset 0 2px 5px rgba(255,255,255,.4);font-family:inherit;cursor:pointer;transition:transform .2s,filter .2s}
+#customer .customer-radar-button:active{transform:scale(.94)}
+#customer .customer-radar-button small{font-size:11px;font-weight:1000;line-height:1.1}
+#customer .customer-radar-icon{font-size:31px;line-height:1;font-weight:1000;transform:rotate(90deg)}
+#customer .customer-radar-button.is-searching{animation:autoRadarPulse 1.5s ease-in-out infinite}
+@keyframes autoRadarPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,165,48,.38),0 7px 18px rgba(0,0,0,.2)}50%{box-shadow:0 0 0 9px rgba(255,165,48,0),0 7px 18px rgba(0,0,0,.2)}}
+@media(max-width:420px){#customer .customer-radar-button{width:60px;height:60px;min-width:60px;flex-basis:60px}}
+</style>
 </head>
 
 <body>
@@ -3106,8 +3119,16 @@ input,select,textarea{border-radius:13px}
   <div class="customer-welcome">
     <div>
       <span class="customer-tag">ورقلة</span>
-      <h1>رحلتك تبدأ من هنا 🚕</h1>
-      <p>حدد موقعك ووجهتك، واترك علينا تسهيل تنقلك.</p>
+      <div class="customer-welcome-heading-row">
+        <div>
+          <h1>رحلتك تبدأ من هنا 🚕</h1>
+          <p>حدد موقعك ووجهتك، واترك علينا تسهيل تنقلك.</p>
+        </div>
+        <button type="button" id="customerRadarButton" class="customer-radar-button" onclick="startCustomerRadar()" aria-label="تشغيل رادار البحث عن سائقين">
+          <span class="customer-radar-icon" aria-hidden="true">⌁</span>
+          <small>رادار</small>
+        </button>
+      </div>
     </div>
     <img src="/auto-ouargla-logo.svg" alt="أوطو">
   </div>
@@ -4098,7 +4119,7 @@ document.getElementById("carType")
 // ================= CREATE RIDE =================
 
 
-async function createRide(targetDriverId = null){
+async function createRide(targetDriverId = null, radarMode = false){
 
     if(customerRideSubmitting) return;
     const orderButton = document.getElementById("customerOrderButton");
@@ -4159,7 +4180,10 @@ customerRideSubmitting = true;
         ? "\nالسائق: " + (selectedNearbyDriver.name || "سائق أوطو") + " — " + (selectedNearbyDriver.car || "سيارة أجرة")
         : "";
 
-    if(!await showAutoConfirm("تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر يحدده السائق، ولن تبدأ الرحلة إلا بعد موافقتك عليه." + targetDriverLabel,"تأكيد طلب الرحلة","إرسال الطلب")){
+    const confirmationMessage = radarMode
+        ? "تشغيل رادار أوطو والبحث عن السائقين بالتتابع؟\nمن: " + pickup + "\nإلى: " + destination + "\nسنرسل الطلب لأقرب سائق أولاً، والسائق يحدد السعر وأنت تقرر قبوله."
+        : "تأكيد طلب الرحلة؟\nمن: " + pickup + "\nإلى: " + destination + "\nالسعر يحدده السائق، ولن تبدأ الرحلة إلا بعد موافقتك عليه." + targetDriverLabel;
+    if(!await showAutoConfirm(confirmationMessage,"تأكيد طلب الرحلة",radarMode ? "تشغيل الرادار" : "إرسال الطلب")){
         customerRideSubmitting = false;
         if(orderButton){ orderButton.disabled = false; orderButton.textContent = orderButton.dataset.originalText || "🚕 تأكيد وطلب السيارة"; }
         return;
@@ -4214,7 +4238,8 @@ customerRideSubmitting = true;
                 distance,
                 pickupLocation,
                 destinationCoords,
-                targetDriverId: targetDriverId ? String(targetDriverId) : null
+                targetDriverId: targetDriverId ? String(targetDriverId) : null,
+                radarMode: radarMode === true
 
             })
 
@@ -4244,9 +4269,11 @@ customerRideSubmitting = true;
         }
 
         const customerStatusBox = document.getElementById("customerRideStatus");
-        if(customerStatusBox) customerStatusBox.textContent = targetDriverId
-            ? "✅ تم إرسال طلبك إلى السائق " + (selectedNearbyDriver?.name || "") + ". رقم الرحلة: " + data.ride.id
-            : "✅ تم إرسال طلبك بنجاح. رقم الرحلة: " + data.ride.id + " — نبحث لك عن سائق الآن.";
+        if(customerStatusBox) customerStatusBox.textContent = radarMode
+            ? "📡 تم تشغيل رادار أوطو. نبحث عن أقرب سائق ونرسل إليه طلبك بالتتابع. رقم الرحلة: " + data.ride.id
+            : targetDriverId
+                ? "✅ تم إرسال طلبك إلى السائق " + (selectedNearbyDriver?.name || "") + ". رقم الرحلة: " + data.ride.id
+                : "✅ تم إرسال طلبك بنجاح. رقم الرحلة: " + data.ride.id + " — نبحث لك عن سائق الآن.";
         selectedNearbyDriverId = null;
         selectedNearbyDriver = null;
         alert("✅ تم إرسال طلب الرحلة بنجاح!");
@@ -7019,6 +7046,8 @@ function openPickupLocation(lat, lng){
 }  
 
  
+function startCustomerRadar(){ createRide(null, true); }
+
 let customerRideStatusTimer = null;
 let customerRideStatusBusy = false;
 
@@ -7446,8 +7475,15 @@ async function updateCustomerRideStatus(){
             (driverColor ? "<br>اللون: " + driverColor : "") + "</div>";
 
         if(status === "pending"){
-            statusBox.innerHTML = "🔎 طلبك قيد البحث عن سائق..." + customerCancelButtonMarkup();
+            const radarText = ride.radar && ride.radar.enabled
+                ? "📡 رادار أوطو يبحث في نطاق " + Number(ride.radar.radiusKm || 2).toLocaleString("ar-DZ") + " كم" +
+                    (ride.radar.attemptNumber ? " — المحاولة رقم " + Number(ride.radar.attemptNumber + 1).toLocaleString("ar-DZ") : "") +
+                    ". نرسل الطلب إلى سائق واحد كل مرة."
+                : "🔎 طلبك قيد البحث عن سائق...";
+            statusBox.innerHTML = radarText + customerCancelButtonMarkup();
             statusBox.dataset.rideStatus = "pending";
+            const radarButton = document.getElementById("customerRadarButton");
+            if (radarButton) radarButton.classList.toggle("is-searching", !!(ride.radar && ride.radar.enabled));
         }else if(status === "offered"){
             // لا نعيد بناء البطاقة في كل تحديث حتى لا تختفي لمسة الزبون أو تركيزه على الأزرار.
             if(statusBox.dataset.rideStatus !== "offered" || !statusBox.querySelector(".customer-fare-offer")){
