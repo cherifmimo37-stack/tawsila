@@ -2796,6 +2796,13 @@ app.get("/api/rides/:id", async (req, res) => {
                 destination: ride.destination || "",
                 pickupLocation: ride.pickup_location || null,
                 destinationCoords: ride.destination_coords || null,
+                radar: ride.radar_enabled ? {
+                    enabled:true,
+                    radiusKm:Number(ride.radar_radius_km)||2,
+                    attemptNumber:Number(ride.radar_attempt_no)||0,
+                    waitingForDriver:ride.radar_current_driver_id!=null && !!ride.radar_attempt_expires_at,
+                    finished:!!ride.radar_finished
+                } : null,
                 driver: ride.driver_name ? {
                     name: ride.driver_name,
                     phone: ride.driver_phone || "",
