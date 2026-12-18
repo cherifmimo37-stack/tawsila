@@ -7441,7 +7441,7 @@ async function updateCustomerRideStatus(){
         const ride = data.ride;
         const status = ride.status;
         const radarButton = document.getElementById("customerRadarButton");
-        if (radarButton) radarButton.classList.toggle("is-searching", status === "pending" && !!(ride.radar && ride.radar.enabled));
+        if (radarButton) radarButton.classList.toggle("is-searching", status === "pending" && !!(ride.radar && ride.radar.enabled && !ride.radar.finished));
         const oldSyncWarning=statusBox.querySelector(".customer-status-sync-warning");
         if(oldSyncWarning) oldSyncWarning.remove();
 
