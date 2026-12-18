@@ -2749,6 +2749,23 @@ app.get("/api/rides/:id", async (req, res) => {
             });
         }
 
+        if (ride.radar_enabled) {
+            await advanceRideRadar(req.params.id);
+            const refreshed = await pool.query(
+                `SELECT r.id,r.status,r.price,r.pickup,r.destination,r.pickup_location,
+                        r.destination_coords,r.tracking_token_hash,
+                        rd.enabled AS radar_enabled,rd.radius_km AS radar_radius_km,
+                        rd.attempt_no AS radar_attempt_no,rd.current_driver_id AS radar_current_driver_id,
+                        rd.attempt_expires_at AS radar_attempt_expires_at,rd.finished AS radar_finished,
+                        d.name AS driver_name,d.phone AS driver_phone,d.car AS driver_car,
+                        d.color AS driver_color,d.latitude,d.longitude,d.location_updated_at
+                 FROM rides r LEFT JOIN drivers d ON d.id=r.driver_id
+                 LEFT JOIN ride_dispatch rd ON rd.ride_id=r.id WHERE r.id=$1`,
+                [req.params.id]
+            );
+            if(refreshed.rowCount) Object.assign(ride,refreshed.rows[0]);
+        }
+
         let driverLocation = null;
 
         // نعرض الموقع فقط أثناء توجه السائق للزبون
