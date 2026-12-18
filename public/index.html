@@ -7478,9 +7478,11 @@ async function updateCustomerRideStatus(){
 
         if(status === "pending"){
             const radarText = ride.radar && ride.radar.enabled
-                ? "📡 رادار أوطو يبحث في نطاق " + Number(ride.radar.radiusKm || 2).toLocaleString("ar-DZ") + " كم" +
-                    (ride.radar.attemptNumber ? " — المحاولة رقم " + Numberride.radar.attemptNumber.toLocaleString("ar-DZ") : "") +
-                    ". نرسل الطلب إلى سائق واحد كل مرة."
+                ? (ride.radar.finished
+                    ? "⚠️ لم نعثر على سائق متاح بعد تجربة السائقين المؤهلين في نطاق البحث. يمكنك إنشاء طلب جديد."
+                    : "📡 رادار أوطو يبحث في نطاق " + Number(ride.radar.radiusKm || 2).toLocaleString("ar-DZ") + " كم" +
+                        (ride.radar.attemptNumber ? " — المحاولة رقم " + Number(ride.radar.attemptNumber).toLocaleString("ar-DZ") : "") +
+                        ". نرسل الطلب إلى سائق واحد كل مرة.")
                 : "🔎 طلبك قيد البحث عن سائق...";
             statusBox.innerHTML = radarText + customerCancelButtonMarkup();
             statusBox.dataset.rideStatus = "pending";
