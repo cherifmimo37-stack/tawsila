@@ -1121,6 +1121,32 @@ async function advanceRideRadar(rideId) {
     }
 }
 
+let radarDispatchSweepRunning = false;
+async function processPendingRideRadars() {
+    if (radarDispatchSweepRunning) return;
+    radarDispatchSweepRunning = true;
+    try {
+        const pending = await pool.query(
+            `SELECT r.id
+             FROM rides r
+             INNER JOIN ride_dispatch rd ON rd.ride_id=r.id
+             WHERE r.status='pending' AND rd.enabled=TRUE AND rd.finished=FALSE
+               AND rd.next_search_at<=NOW()
+               AND (rd.current_driver_id IS NULL OR rd.attempt_expires_at IS NULL OR rd.attempt_expires_at<=NOW())
+             ORDER BY r.created_at ASC
+             LIMIT 30`
+        );
+        for (const row of pending.rows) {
+            try { await advanceRideRadar(String(row.id)); }
+            catch (error) { console.error("Radar dispatch failed for ride", row.id, error.message); }
+        }
+    } catch (error) {
+        console.error("Radar dispatch sweep failed:", error.message);
+    } finally {
+        radarDispatchSweepRunning = false;
+    }
+}
+
 app.post("/api/rides", rideCreationLimiter, async (req, res) => {
     try {
         const {
@@ -3408,6 +3434,12 @@ async function startServer() {
 
 await expireExpiredDriverSubscriptions();
 await sendUpcomingSubscriptionReminders();
+
+// Advance radar timeouts even when the customer's app is in the background.
+await processPendingRideRadars();
+setInterval(() => {
+    processPendingRideRadars();
+}, 3000);
 
 setInterval(() => {
     expireExpiredDriverSubscriptions();
