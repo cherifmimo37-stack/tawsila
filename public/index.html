@@ -7440,6 +7440,8 @@ async function updateCustomerRideStatus(){
 
         const ride = data.ride;
         const status = ride.status;
+        const radarButton = document.getElementById("customerRadarButton");
+        if (radarButton) radarButton.classList.toggle("is-searching", status === "pending" && !!(ride.radar && ride.radar.enabled));
         const oldSyncWarning=statusBox.querySelector(".customer-status-sync-warning");
         if(oldSyncWarning) oldSyncWarning.remove();
 
@@ -7477,13 +7479,12 @@ async function updateCustomerRideStatus(){
         if(status === "pending"){
             const radarText = ride.radar && ride.radar.enabled
                 ? "📡 رادار أوطو يبحث في نطاق " + Number(ride.radar.radiusKm || 2).toLocaleString("ar-DZ") + " كم" +
-                    (ride.radar.attemptNumber ? " — المحاولة رقم " + Number(ride.radar.attemptNumber + 1).toLocaleString("ar-DZ") : "") +
+                    (ride.radar.attemptNumber ? " — المحاولة رقم " + Numberride.radar.attemptNumber.toLocaleString("ar-DZ") : "") +
                     ". نرسل الطلب إلى سائق واحد كل مرة."
                 : "🔎 طلبك قيد البحث عن سائق...";
             statusBox.innerHTML = radarText + customerCancelButtonMarkup();
             statusBox.dataset.rideStatus = "pending";
-            const radarButton = document.getElementById("customerRadarButton");
-            if (radarButton) radarButton.classList.toggle("is-searching", !!(ride.radar && ride.radar.enabled));
+
         }else if(status === "offered"){
             // لا نعيد بناء البطاقة في كل تحديث حتى لا تختفي لمسة الزبون أو تركيزه على الأزرار.
             if(statusBox.dataset.rideStatus !== "offered" || !statusBox.querySelector(".customer-fare-offer")){
