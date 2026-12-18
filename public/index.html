@@ -5149,7 +5149,7 @@ async function deleteDriverRequest(rideId){
         if(!response.ok || !data.success) throw new Error(data.message||"تعذر حذف الطلب");
         await loadDriverRides();
         await loadDriverCompletedRides();
-        showAutoNotice(data.hidden ? "تم إخفاء الطلب من قائمتك فقط، وسيبقى ظاهراً لبقية السائقين." : "تم حذف الطلب من حسابك.");
+        showAutoNotice(data.radarDeclined ? "تم إرسال اعتذارك، والرادار يبحث عن السائق التالي." : (data.hidden ? "تم إخفاء الطلب من قائمتك فقط، وسيبقى ظاهراً لبقية السائقين." : "تم حذف الطلب من حسابك."));
     }catch(error){
         console.error("Delete driver request:",error);
         alert(error.message||"تعذر الاتصال بالخادم.");
