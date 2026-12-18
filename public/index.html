@@ -5038,7 +5038,7 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
                     ["pending","offered","rejected","cancelled"].includes(ride.status)
                     ? `
                     <div class="driver-request-delete-row">
-                        <button type="button" class="driver-request-delete" onclick="deleteDriverRequest(${Number(ride.id)})"><span aria-hidden="true">🗑️</span> ${ride.driverId == null ? "إخفاء الطلب من قائمتي" : "حذف الطلب من قائمتي"}</button>
+                        <button type="button" class="driver-request-delete" onclick="deleteDriverRequest(${Number(ride.id)})"><span aria-hidden="true">${ride.radarDispatch ? "↩️" : "🗑️"}</span> ${ride.radarDispatch ? "اعتذار عن الطلب" : (ride.driverId == null ? "إخفاء الطلب من قائمتي" : "حذف الطلب من قائمتي")}</button>
                     </div>
                     `
                     : ""
@@ -5140,7 +5140,7 @@ const response = await fetch("/api/rides?ts=" + Date.now(),{
 
 async function deleteDriverRequest(rideId){
     if(!currentDriver || !rideId) return;
-    if(!await showAutoConfirm("سيتم حذف هذا الطلب من قائمة حسابك فقط. لا يمكن التراجع عن الحذف.", "حذف الطلب", "حذف الطلب")) return;
+    if(!await showAutoConfirm("إذا كان الطلب موجهاً إليك عبر رادار أوطو فسيتم إرسال اعتذارك للزبون وتحويل الطلب إلى السائق التالي. أما الطلب العادي فسيتم إخفاؤه أو حذفه من قائمتك فقط.", "تأكيد العملية", "متابعة")) return;
     const token=localStorage.getItem("driverSessionToken");
     if(!token){alert("انتهت جلسة الدخول. سجّل الدخول من جديد.");return;}
     try{
