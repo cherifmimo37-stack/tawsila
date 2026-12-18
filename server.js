@@ -1424,6 +1424,38 @@ app.delete("/api/driver/requests/:id", async (req, res) => {
         const rideResult=await pool.query("SELECT id,driver_id,status FROM rides WHERE id=$1",[id]);
         if(!rideResult.rowCount) return res.status(404).json({success:false,message:"الطلب غير موجود."});
         const ride=rideResult.rows[0];
+
+        const dispatch=await pool.query("SELECT enabled,finished FROM ride_dispatch WHERE ride_id=$1",[id]);
+        if(dispatch.rowCount && dispatch.rows[0].enabled && !dispatch.rows[0].finished &&
+           ride.status==="pending" && String(ride.driver_id)===String(driver.id)){
+            const client=await pool.connect();
+            try{
+                await client.query("BEGIN");
+                const locked=await client.query("SELECT status,driver_id FROM rides WHERE id=$1 FOR UPDATE",[id]);
+                if(!locked.rowCount || locked.rows[0].status!=="pending" ||
+                   String(locked.rows[0].driver_id)!==String(driver.id)){
+                    await client.query("ROLLBACK");
+                    return res.status(409).json({success:false,message:"لم يعد هذا الطلب مسنداً إليك."});
+                }
+                await client.query(
+                    `UPDATE ride_dispatch_attempts SET status='rejected',responded_at=NOW()
+                     WHERE ride_id=$1 AND driver_id=$2 AND status='sent'`,
+                    [id,String(driver.id)]
+                );
+                await client.query("UPDATE rides SET driver_id=NULL,price=0 WHERE id=$1 AND status='pending'",[id]);
+                await client.query(
+                    `UPDATE ride_dispatch SET current_driver_id=NULL,attempt_expires_at=NULL,
+                     next_search_at=NOW(),updated_at=NOW()
+                     WHERE ride_id=$1 AND enabled=TRUE AND finished=FALSE`,
+                    [id]
+                );
+                await client.query("COMMIT");
+            }catch(error){try{await client.query("ROLLBACK");}catch(_){}throw error;}
+            finally{client.release();}
+            await sendCustomerPush(id,"السائق اعتذر عن الطلب","رادار أوطو يبحث الآن عن السائق التالي.",{event:"radar_driver_declined",rideId:id});
+            return res.json({success:true,radarDeclined:true,message:"تم إرسال اعتذارك، وسيبحث الرادار عن سائق آخر."});
+        }
+
         if(ride.status==="pending" && ride.driver_id===null){
             await pool.query(
                 "INSERT INTO driver_hidden_rides(driver_id,ride_id) VALUES($1,$2) ON CONFLICT(driver_id,ride_id) DO NOTHING",
@@ -1434,7 +1466,7 @@ app.delete("/api/driver/requests/:id", async (req, res) => {
         const result=await pool.query("DELETE FROM rides WHERE id=$1 AND driver_id=$2 AND status IN ('pending','offered','rejected','cancelled') RETURNING id",[id,String(driver.id)]);
         if(!result.rowCount) return res.status(409).json({success:false,message:"لا يمكن حذف هذا الطلب؛ قد لا يكون تابعاً لحسابك أو أن الرحلة بدأت بالفعل."});
         return res.json({success:true,deletedCount:result.rowCount,message:"تم حذف الطلب من حسابك."});
-    } catch(error) { return sendError(res,error); }
+    }catch(error){return sendError(res,error);}
 });
 
 // ================= END GET RIDES =================
