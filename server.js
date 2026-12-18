@@ -772,6 +772,39 @@ async function initializeDatabase() {
         ON rides(driver_id)
     `);
 
+    // Sequential customer radar dispatch tables.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS ride_dispatch (
+            ride_id BIGINT PRIMARY KEY REFERENCES rides(id) ON DELETE CASCADE,
+            enabled BOOLEAN NOT NULL DEFAULT TRUE,
+            radius_km NUMERIC NOT NULL DEFAULT 2,
+            max_radius_km NUMERIC NOT NULL DEFAULT 15,
+            attempt_timeout_seconds INTEGER NOT NULL DEFAULT 20,
+            current_driver_id BIGINT REFERENCES drivers(id) ON DELETE SET NULL,
+            attempt_expires_at TIMESTAMPTZ,
+            next_search_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            attempt_no INTEGER NOT NULL DEFAULT 0,
+            finished BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS ride_dispatch_attempts (
+            id BIGSERIAL PRIMARY KEY,
+            ride_id BIGINT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            attempt_no INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'sent' CHECK (status IN ('sent','offered','expired','rejected','accepted','cancelled')),
+            sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            expires_at TIMESTAMPTZ NOT NULL,
+            responded_at TIMESTAMPTZ,
+            UNIQUE (ride_id, driver_id),
+            UNIQUE (ride_id, attempt_no)
+        )
+    `);
+    await pool.query(`CREATE INDEX IF NOT EXISTS ride_dispatch_attempts_ride_idx ON ride_dispatch_attempts(ride_id, attempt_no)`);
+
     
     // تقييمات الزبائن بعد اكتمال الرحلات.
     await pool.query(`
@@ -902,7 +935,8 @@ function formatRide(row) {
             ? null
             : Number(row.driver_id),
         createdAt: row.created_at,
-        updatedAt: row.updated_at || row.created_at
+        updatedAt: row.updated_at || row.created_at,
+        radarDispatch: row.radar_dispatch === true
     };
 }
 
@@ -953,6 +987,168 @@ app.post("/api/customer", customerRegistrationLimiter, async (req, res) => {
 
 // ================= CREATE RIDE =================
 
+// يرسل الرادار الطلب إلى سائق واحد فقط في كل محاولة، مع قفل صف الرحلة.
+async function advanceRideRadar(rideId) {
+    const client = await pool.connect();
+    let pushDriverId = null;
+    let pushRide = null;
+    let expiredDriverId = null;
+    let searchExhausted = false;
+    try {
+        await client.query("BEGIN");
+        const locked = await client.query(
+            `SELECT r.id,r.status,r.pickup,r.destination,r.pickup_location,r.created_at,
+                    rd.radius_km,rd.max_radius_km,rd.attempt_timeout_seconds,
+                    rd.current_driver_id,rd.attempt_expires_at,rd.attempt_no,
+                    rd.next_search_at,rd.finished
+             FROM rides r JOIN ride_dispatch rd ON rd.ride_id=r.id
+             WHERE r.id=$1 AND rd.enabled=TRUE FOR UPDATE OF r,rd`,
+            [String(rideId)]
+        );
+        if (!locked.rowCount) { await client.query("COMMIT"); return; }
+        const ride=locked.rows[0];
+        if (ride.finished || ride.status!=="pending") { await client.query("COMMIT"); return; }
+
+        if (ride.current_driver_id!=null && ride.attempt_expires_at &&
+            new Date(ride.attempt_expires_at).getTime()<=Date.now()) {
+            expiredDriverId=String(ride.current_driver_id);
+            await client.query(
+                `UPDATE ride_dispatch_attempts SET status='expired',responded_at=NOW()
+                 WHERE ride_id=$1 AND driver_id=$2 AND status='sent'`,
+                [String(rideId),expiredDriverId]
+            );
+            await client.query(
+                `UPDATE rides SET driver_id=NULL,price=0
+                 WHERE id=$1 AND status='pending' AND driver_id=$2`,
+                [String(rideId),expiredDriverId]
+            );
+            await client.query(
+                `UPDATE ride_dispatch SET current_driver_id=NULL,attempt_expires_at=NULL,
+                 next_search_at=NOW(),updated_at=NOW() WHERE ride_id=$1`,
+                [String(rideId)]
+            );
+            ride.current_driver_id=null;
+            ride.attempt_expires_at=null;
+        }
+        if (ride.current_driver_id!=null && ride.attempt_expires_at) {
+            await client.query("COMMIT");
+            if (expiredDriverId) await sendDriverPush(expiredDriverId,"انتهت مهلة طلب الرادار","انتقل طلب الزبون إلى سائق آخر.",{event:"radar_expired",rideId:String(rideId)});
+            return;
+        }
+        if (ride.next_search_at && new Date(ride.next_search_at).getTime()>Date.now()) {
+            await client.query("COMMIT");
+            if (expiredDriverId) await sendDriverPush(expiredDriverId,"انتهت مهلة طلب الرادار","انتقل طلب الزبون إلى سائق آخر.",{event:"radar_expired",rideId:String(rideId)});
+            return;
+        }
+
+        const candidate=await client.query(
+            `SELECT d.id
+             FROM drivers d
+             WHERE d.online=TRUE AND d.subscription_status='active'
+               AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at>NOW())
+               AND d.latitude BETWEEN -90 AND 90 AND d.longitude BETWEEN -180 AND 180
+               AND d.location_updated_at>=NOW()-INTERVAL '5 minutes'
+               AND NOT EXISTS (SELECT 1 FROM rides busy WHERE busy.driver_id=d.id AND busy.status IN ('accepted','started'))
+               AND NOT EXISTS (SELECT 1 FROM ride_dispatch_attempts tried WHERE tried.ride_id=$3 AND tried.driver_id=d.id)
+               AND NOT EXISTS (SELECT 1 FROM driver_hidden_rides hidden WHERE hidden.ride_id=$3 AND hidden.driver_id=d.id)
+               AND (6371*ACOS(LEAST(1,GREATEST(-1,
+                    COS(RADIANS($1::double precision))*COS(RADIANS(d.latitude))
+                    *COS(RADIANS(d.longitude)-RADIANS($2::double precision))
+                    +SIN(RADIANS($1::double precision))*SIN(RADIANS(d.latitude))
+               ))))<=$4
+             ORDER BY (6371*ACOS(LEAST(1,GREATEST(-1,
+                    COS(RADIANS($1::double precision))*COS(RADIANS(d.latitude))
+                    *COS(RADIANS(d.longitude)-RADIANS($2::double precision))
+                    +SIN(RADIANS($1::double precision))*SIN(RADIANS(d.latitude))
+               )))) ASC,d.id ASC
+             LIMIT 1 FOR UPDATE OF d SKIP LOCKED`,
+            [Number(ride.pickup_location && ride.pickup_location.lat),
+             Number(ride.pickup_location && ride.pickup_location.lng),
+             String(rideId),Number(ride.radius_km)]
+        );
+
+        if (!candidate.rowCount) {
+            if (Number(ride.radius_km) >= Number(ride.max_radius_km) &&
+                (Number(ride.attempt_no) > 0 || Date.now() - new Date(ride.created_at).getTime() >= 90000)) {
+                await client.query(
+                    `UPDATE ride_dispatch SET finished=TRUE,current_driver_id=NULL,
+                     attempt_expires_at=NULL,updated_at=NOW() WHERE ride_id=$1`,
+                    [String(rideId)]
+                );
+                searchExhausted = true;
+            } else {
+                await client.query(
+                    `UPDATE ride_dispatch SET radius_km=LEAST(max_radius_km,radius_km+3),
+                     next_search_at=NOW()+INTERVAL '5 seconds',updated_at=NOW() WHERE ride_id=$1`,
+                    [String(rideId)]
+                );
+            }
+            await client.query("COMMIT");
+            if (expiredDriverId) await sendDriverPush(expiredDriverId,"انتهت مهلة طلب الرادار","انتقل طلب الزبون إلى سائق آخر.",{event:"radar_expired",rideId:String(rideId)});
+            if (searchExhausted) await sendCustomerPush(String(rideId),"لم نعثر على سائق متاح","بحث رادار أوطو في النطاق القريب ولم يجد سائقاً آخر متاحاً. يمكنك إنشاء طلب جديد.",{event:"radar_no_driver",rideId:String(rideId)});
+            return;
+        }
+
+        const driverId=String(candidate.rows[0].id);
+        const attemptNo=Number(ride.attempt_no||0)+1;
+        const assigned=await client.query(
+            `UPDATE rides SET driver_id=$2 WHERE id=$1 AND status='pending' AND driver_id IS NULL RETURNING id`,
+            [String(rideId),driverId]
+        );
+        if (!assigned.rowCount) { await client.query("COMMIT"); return; }
+        await client.query(
+            `INSERT INTO ride_dispatch_attempts(ride_id,driver_id,attempt_no,status,expires_at)
+             VALUES($1,$2,$3,'sent',NOW()+make_interval(secs=>$4))`,
+            [String(rideId),driverId,attemptNo,Number(ride.attempt_timeout_seconds||20)]
+        );
+        await client.query(
+            `UPDATE ride_dispatch SET current_driver_id=$2,attempt_no=$3,
+             attempt_expires_at=NOW()+make_interval(secs=>$4),
+             next_search_at=NOW()+make_interval(secs=>$4),updated_at=NOW() WHERE ride_id=$1`,
+            [String(rideId),driverId,attemptNo,Number(ride.attempt_timeout_seconds||20)]
+        );
+        pushDriverId=driverId;
+        pushRide=ride;
+        await client.query("COMMIT");
+    } catch(error) {
+        try { await client.query("ROLLBACK"); } catch (_) {}
+        throw error;
+    } finally { client.release(); }
+
+    if (expiredDriverId) await sendDriverPush(expiredDriverId,"انتهت مهلة طلب الرادار","انتقل طلب الزبون إلى سائق آخر.",{event:"radar_expired",rideId:String(rideId)});
+    if (pushDriverId && pushRide) {
+        await sendDriverPush(pushDriverId,"طلب رحلة جديد من رادار أوطو",
+            String(pushRide.pickup||"")+" ← "+String(pushRide.destination||"")+" — لديك 20 ثانية للرد.",
+            {event:"new_ride",rideId:String(rideId),source:"radar"});
+    }
+}
+
+let radarDispatchSweepRunning = false;
+async function processPendingRideRadars() {
+    if (radarDispatchSweepRunning) return;
+    radarDispatchSweepRunning = true;
+    try {
+        const pending = await pool.query(
+            `SELECT r.id
+             FROM rides r
+             INNER JOIN ride_dispatch rd ON rd.ride_id=r.id
+             WHERE r.status='pending' AND rd.enabled=TRUE AND rd.finished=FALSE
+               AND rd.next_search_at<=NOW()
+               AND (rd.current_driver_id IS NULL OR rd.attempt_expires_at IS NULL OR rd.attempt_expires_at<=NOW())
+             ORDER BY r.created_at ASC
+             LIMIT 30`
+        );
+        for (const row of pending.rows) {
+            try { await advanceRideRadar(String(row.id)); }
+            catch (error) { console.error("Radar dispatch failed for ride", row.id, error.message); }
+        }
+    } catch (error) {
+        console.error("Radar dispatch sweep failed:", error.message);
+    } finally {
+        radarDispatchSweepRunning = false;
+    }
+}
+
 app.post("/api/rides", rideCreationLimiter, async (req, res) => {
     try {
         const {
@@ -965,7 +1161,8 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             carType,
             pickupLocation,
             destinationCoords,
-            targetDriverId
+            targetDriverId,
+            radarMode
         } = req.body;
 
         if (
@@ -999,6 +1196,10 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
         const requestedDriverId = targetDriverId == null || targetDriverId === ""
             ? null
             : String(targetDriverId);
+
+        if (radarMode === true && requestedDriverId !== null) {
+            return res.status(400).json({ success: false, message: "لا يمكن الجمع بين الرادار واختيار سائق محدد." });
+        }
 
         if (requestedDriverId !== null && !validId(requestedDriverId)) {
             return res.status(400).json({
@@ -1085,6 +1286,15 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             ]
         );
 
+        if (radarMode === true) {
+            await pool.query(
+                `INSERT INTO ride_dispatch(ride_id,enabled,radius_km,max_radius_km,attempt_timeout_seconds)
+                 VALUES($1,TRUE,2,15,20)`,
+                [String(id)]
+            );
+        }
+
+        if (radarMode !== true) {
         const driverTokens = await pool.query(
             `SELECT p.token
              FROM driver_push_tokens p
@@ -1112,6 +1322,7 @@ app.post("/api/rides", rideCreationLimiter, async (req, res) => {
             String(pickup).trim() + " ← " + String(destination).trim(),
             { event: "new_ride", rideId: String(id) }
         );
+        }
 
         res.json({
             success: true,
@@ -1180,7 +1391,12 @@ app.get("/api/rides", async (req, res) => {
 
         const result = await pool.query(
             
-`SELECT r.*
+`SELECT
+     EXISTS (
+         SELECT 1 FROM ride_dispatch rd
+         WHERE rd.ride_id = r.id AND rd.enabled = TRUE
+     ) AS radar_dispatch,
+     r.*
  FROM rides AS r
  WHERE (
      (
@@ -1189,6 +1405,10 @@ app.get("/api/rides", async (req, res) => {
              r.driver_id = $1
              OR (
                  r.driver_id IS NULL
+                 AND NOT EXISTS (
+                     SELECT 1 FROM ride_dispatch rd
+                     WHERE rd.ride_id = r.id AND rd.enabled = TRUE
+                 )
                  AND EXISTS (
                      SELECT 1
                      FROM drivers AS d
@@ -1252,6 +1472,36 @@ app.delete("/api/driver/requests/:id", async (req, res) => {
         const rideResult=await pool.query("SELECT id,driver_id,status FROM rides WHERE id=$1",[id]);
         if(!rideResult.rowCount) return res.status(404).json({success:false,message:"الطلب غير موجود."});
         const ride=rideResult.rows[0];
+        const dispatch=await pool.query("SELECT enabled,finished FROM ride_dispatch WHERE ride_id=$1",[id]);
+        if(dispatch.rowCount && dispatch.rows[0].enabled && !dispatch.rows[0].finished &&
+           ["pending","offered"].includes(ride.status) && String(ride.driver_id)===String(driver.id)){
+            const client=await pool.connect();
+            try{
+                await client.query("BEGIN");
+                const locked=await client.query("SELECT status,driver_id FROM rides WHERE id=$1 FOR UPDATE",[id]);
+                if(!locked.rowCount || !["pending","offered"].includes(locked.rows[0].status) ||
+                   String(locked.rows[0].driver_id)!==String(driver.id)){
+                    await client.query("ROLLBACK");
+                    return res.status(409).json({success:false,message:"لم يعد هذا الطلب مسنداً إليك."});
+                }
+                await client.query(
+                    `UPDATE ride_dispatch_attempts SET status='rejected',responded_at=NOW()
+                     WHERE ride_id=$1 AND driver_id=$2 AND status IN ('sent','offered')`,
+                    [id,String(driver.id)]
+                );
+                await client.query("UPDATE rides SET status='pending',driver_id=NULL,price=0 WHERE id=$1 AND status IN ('pending','offered')",[id]);
+                await client.query(
+                    `UPDATE ride_dispatch SET current_driver_id=NULL,attempt_expires_at=NULL,
+                     next_search_at=NOW(),updated_at=NOW()
+                     WHERE ride_id=$1 AND enabled=TRUE AND finished=FALSE`,
+                    [id]
+                );
+                await client.query("COMMIT");
+            }catch(error){try{await client.query("ROLLBACK");}catch(_){}throw error;}
+            finally{client.release();}
+            await sendCustomerPush(id,"السائق اعتذر عن الطلب","رادار أوطو يبحث الآن عن السائق التالي.",{event:"radar_driver_declined",rideId:id});
+            return res.json({success:true,radarDeclined:true,message:"تم إرسال اعتذارك، وسيبحث الرادار عن سائق آخر."});
+        }
         if(ride.status==="pending" && ride.driver_id===null){
             await pool.query(
                 "INSERT INTO driver_hidden_rides(driver_id,ride_id) VALUES($1,$2) ON CONFLICT(driver_id,ride_id) DO NOTHING",
@@ -1262,7 +1512,7 @@ app.delete("/api/driver/requests/:id", async (req, res) => {
         const result=await pool.query("DELETE FROM rides WHERE id=$1 AND driver_id=$2 AND status IN ('pending','offered','rejected','cancelled') RETURNING id",[id,String(driver.id)]);
         if(!result.rowCount) return res.status(409).json({success:false,message:"لا يمكن حذف هذا الطلب؛ قد لا يكون تابعاً لحسابك أو أن الرحلة بدأت بالفعل."});
         return res.json({success:true,deletedCount:result.rowCount,message:"تم حذف الطلب من حسابك."});
-    } catch(error) { return sendError(res,error); }
+    }catch(error){return sendError(res,error);}
 });
 
 // ================= END GET RIDES =================
@@ -2067,7 +2317,16 @@ app.post("/api/rides/:id/offer", async (req, res) => {
              SET status = 'offered', driver_id = $1, price = $2
              WHERE r.id = $3
                AND r.status = 'pending'
-               AND (r.driver_id IS NULL OR r.driver_id = $1)
+               AND (
+                   r.driver_id = $1
+                   OR (
+                       r.driver_id IS NULL
+                       AND NOT EXISTS (
+                           SELECT 1 FROM ride_dispatch rd
+                           WHERE rd.ride_id = r.id AND rd.enabled = TRUE
+                       )
+                   )
+               )
                AND EXISTS (
                    SELECT 1
                    FROM drivers AS d
@@ -2077,7 +2336,7 @@ app.post("/api/rides/:id/offer", async (req, res) => {
                      AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
                      AND d.latitude IS NOT NULL
                      AND d.longitude IS NOT NULL
-                     AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+                     AND d.location_updated_at >= NOW() - INTERVAL '5 minutes'
                      AND (
                          6371 * ACOS(LEAST(1, GREATEST(-1,
                              COS(RADIANS(d.latitude))
@@ -2094,6 +2353,16 @@ app.post("/api/rides/:id/offer", async (req, res) => {
         if (!result.rowCount) return res.status(409).json({
             success: false, message: "الطلب غير متاح لك، أو أنك بعيد عن موقع الانطلاق، أو يجب تحديث موقعك والاتصال بالإنترنت."
         });
+        await pool.query(
+            `UPDATE ride_dispatch_attempts SET status='offered',responded_at=NOW()
+             WHERE ride_id=$1 AND driver_id=$2 AND status='sent'`,
+            [rideId,driverId]
+        );
+        await pool.query(
+            `UPDATE ride_dispatch SET attempt_expires_at=NULL,updated_at=NOW()
+             WHERE ride_id=$1 AND current_driver_id=$2 AND finished=FALSE`,
+            [rideId,driverId]
+        );
         await sendCustomerPush(
             rideId,
             "عرض سعر جديد من السائق",
@@ -2164,6 +2433,17 @@ app.post("/api/rides/:id/customer-accept", async (req, res) => {
             [req.params.id]
         );
         if (!result.rowCount) return res.status(409).json({ success: false, message: "العرض لم يعد متاحاً أو تم الرد عليه" });
+        await pool.query(
+            `UPDATE ride_dispatch SET finished=TRUE,current_driver_id=NULL,
+             attempt_expires_at=NULL,updated_at=NOW()
+             WHERE ride_id=$1 AND enabled=TRUE`,
+            [req.params.id]
+        );
+        await pool.query(
+            `UPDATE ride_dispatch_attempts SET status='accepted',responded_at=NOW()
+             WHERE ride_id=$1 AND status='offered'`,
+            [req.params.id]
+        );
         await sendDriverPush(
             result.rows[0].driver_id,
             "الزبون وافق على عرضك",
@@ -2178,25 +2458,47 @@ app.post("/api/rides/:id/customer-accept", async (req, res) => {
 
 app.post("/api/rides/:id/customer-reject", async (req, res) => {
     try {
-        if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "رقم الطلب غير صحيح" });
-        if (!await verifyRideTrackingToken(req, res)) return;
-        const result = await pool.query(
-            `UPDATE rides SET status = 'rejected'
-             WHERE id = $1 AND status = 'offered'
-             RETURNING id, status, driver_id`,
+        if (!validId(req.params.id)) return res.status(400).json({success:false,message:"رقم الطلب غير صحيح"});
+        if (!await verifyRideTrackingToken(req,res)) return;
+        const radarCheck=await pool.query("SELECT enabled,finished FROM ride_dispatch WHERE ride_id=$1",[req.params.id]);
+        if(radarCheck.rowCount && radarCheck.rows[0].enabled && !radarCheck.rows[0].finished){
+            const client=await pool.connect();
+            let rejectedDriverId=null;
+            try{
+                await client.query("BEGIN");
+                const locked=await client.query("SELECT status,driver_id FROM rides WHERE id=$1 FOR UPDATE",[req.params.id]);
+                if(!locked.rowCount || locked.rows[0].status!=="offered"){
+                    await client.query("ROLLBACK");
+                    return res.status(409).json({success:false,message:"لا يوجد عرض سعر قابل للرفض"});
+                }
+                rejectedDriverId=locked.rows[0].driver_id==null?null:String(locked.rows[0].driver_id);
+                await client.query("UPDATE rides SET status='pending',driver_id=NULL,price=0 WHERE id=$1 AND status='offered'",[req.params.id]);
+                if(rejectedDriverId) await client.query(
+                    `UPDATE ride_dispatch_attempts SET status='rejected',responded_at=NOW()
+                     WHERE ride_id=$1 AND driver_id=$2 AND status='offered'`,
+                    [req.params.id,rejectedDriverId]
+                );
+                await client.query(
+                    `UPDATE ride_dispatch SET current_driver_id=NULL,attempt_expires_at=NULL,
+                     next_search_at=NOW(),updated_at=NOW()
+                     WHERE ride_id=$1 AND enabled=TRUE AND finished=FALSE`,
+                    [req.params.id]
+                );
+                await client.query("COMMIT");
+            }catch(error){try{await client.query("ROLLBACK");}catch(_){}throw error;}
+            finally{client.release();}
+            if(rejectedDriverId) await sendDriverPush(rejectedDriverId,"الزبون رفض عرض السعر","رفض الزبون السعر المقترح. شكراً لك.",{event:"ride_rejected",rideId:req.params.id});
+            return res.json({success:true,message:"تم رفض العرض. الرادار يبحث عن السائق التالي."});
+        }
+        const result=await pool.query(
+            `UPDATE rides SET status='rejected' WHERE id=$1 AND status='offered'
+             RETURNING id,status,driver_id`,
             [req.params.id]
         );
-        if (!result.rowCount) return res.status(409).json({ success: false, message: "لا يوجد عرض سعر قابل للرفض" });
-        await sendDriverPush(
-            result.rows[0].driver_id,
-            "الزبون رفض عرض السعر",
-            "رفض الزبون السعر المقترح. يمكنك استقبال طلبات أخرى.",
-            { event: "ride_rejected", rideId: req.params.id }
-        );
-        return res.json({ success: true, message: "تم رفض عرض السعر" });
-    } catch (error) {
-        return sendError(res, error);
-    }
+        if(!result.rowCount) return res.status(409).json({success:false,message:"لا يوجد عرض سعر قابل للرفض"});
+        await sendDriverPush(result.rows[0].driver_id,"الزبون رفض عرض السعر","رفض الزبون السعر المقترح. يمكنك استقبال طلبات أخرى.",{event:"ride_rejected",rideId:req.params.id});
+        return res.json({success:true,message:"تم رفض عرض السعر"});
+    }catch(error){return sendError(res,error);}
 });
 
 // إلغاء طلب الزبون برمز تتبع آمن، قبل بدء تنفيذ الرحلة فقط.
@@ -2222,7 +2524,21 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
         }
 
         const cancelledRide = result.rows[0];
+        await pool.query(
+            `UPDATE ride_dispatch SET finished=TRUE,current_driver_id=NULL,
+             attempt_expires_at=NULL,updated_at=NOW() WHERE ride_id=$1 AND enabled=TRUE`,
+            [req.params.id]
+        );
+        await pool.query(
+            `UPDATE ride_dispatch_attempts SET status='cancelled',responded_at=NOW()
+             WHERE ride_id=$1 AND status IN ('sent','offered')`,
+            [req.params.id]
+        );
         const cancellationData = { event: "ride_cancelled", rideId: req.params.id };
+        const radarCancelCheck = await pool.query(
+            "SELECT enabled FROM ride_dispatch WHERE ride_id = $1",
+            [req.params.id]
+        );
         if (cancelledRide.driver_id != null) {
             await sendDriverPush(
                 cancelledRide.driver_id,
@@ -2230,7 +2546,7 @@ app.post("/api/rides/:id/customer-cancel", async (req, res) => {
                 "ألغى الزبون طلب هذه الرحلة.",
                 cancellationData
             );
-        } else {
+        } else if (!(radarCancelCheck.rowCount && radarCancelCheck.rows[0].enabled)) {
             await sendNearbyDriversPushForRide(
                 cancelledRide,
                 "تم إلغاء طلب الرحلة",
@@ -2479,6 +2795,12 @@ app.get("/api/rides/:id", async (req, res) => {
                 r.pickup_location,
                 r.destination_coords,
                 r.tracking_token_hash,
+                rd.enabled AS radar_enabled,
+                rd.radius_km AS radar_radius_km,
+                rd.attempt_no AS radar_attempt_no,
+                rd.current_driver_id AS radar_current_driver_id,
+                rd.attempt_expires_at AS radar_attempt_expires_at,
+                rd.finished AS radar_finished,
                 d.name AS driver_name,
                 d.phone AS driver_phone,
                 d.car AS driver_car,
@@ -2489,6 +2811,8 @@ app.get("/api/rides/:id", async (req, res) => {
              FROM rides r
              LEFT JOIN drivers d
                 ON d.id = r.driver_id
+             LEFT JOIN ride_dispatch rd
+                ON rd.ride_id = r.id
              WHERE r.id = $1`,
             [req.params.id]
         );
@@ -2514,6 +2838,23 @@ app.get("/api/rides/:id", async (req, res) => {
                 success: false,
                 message: "لا تملك صلاحية متابعة هذه الرحلة."
             });
+        }
+
+        if (ride.radar_enabled) {
+            await advanceRideRadar(req.params.id);
+            const refreshed = await pool.query(
+                `SELECT r.id,r.status,r.price,r.pickup,r.destination,r.pickup_location,
+                        r.destination_coords,r.tracking_token_hash,
+                        rd.enabled AS radar_enabled,rd.radius_km AS radar_radius_km,
+                        rd.attempt_no AS radar_attempt_no,rd.current_driver_id AS radar_current_driver_id,
+                        rd.attempt_expires_at AS radar_attempt_expires_at,rd.finished AS radar_finished,
+                        d.name AS driver_name,d.phone AS driver_phone,d.car AS driver_car,
+                        d.color AS driver_color,d.latitude,d.longitude,d.location_updated_at
+                 FROM rides r LEFT JOIN drivers d ON d.id=r.driver_id
+                 LEFT JOIN ride_dispatch rd ON rd.ride_id=r.id WHERE r.id=$1`,
+                [req.params.id]
+            );
+            if(refreshed.rowCount) Object.assign(ride,refreshed.rows[0]);
         }
 
         let driverLocation = null;
@@ -2546,6 +2887,13 @@ app.get("/api/rides/:id", async (req, res) => {
                 destination: ride.destination || "",
                 pickupLocation: ride.pickup_location || null,
                 destinationCoords: ride.destination_coords || null,
+                radar: ride.radar_enabled ? {
+                    enabled:true,
+                    radiusKm:Number(ride.radar_radius_km)||2,
+                    attemptNumber:Number(ride.radar_attempt_no)||0,
+                    waitingForDriver:ride.radar_current_driver_id!=null && !!ride.radar_attempt_expires_at,
+                    finished:!!ride.radar_finished
+                } : null,
                 driver: ride.driver_name ? {
                     name: ride.driver_name,
                     phone: ride.driver_phone || "",
@@ -3104,6 +3452,12 @@ async function startServer() {
 
 await expireExpiredDriverSubscriptions();
 await sendUpcomingSubscriptionReminders();
+
+// Advance radar timeouts even when the customer's app is in the background.
+await processPendingRideRadars();
+setInterval(() => {
+    processPendingRideRadars();
+}, 3000);
 
 setInterval(() => {
     expireExpiredDriverSubscriptions();
