@@ -772,6 +772,39 @@ async function initializeDatabase() {
         ON rides(driver_id)
     `);
 
+    // Sequential customer radar dispatch tables.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS ride_dispatch (
+            ride_id BIGINT PRIMARY KEY REFERENCES rides(id) ON DELETE CASCADE,
+            enabled BOOLEAN NOT NULL DEFAULT TRUE,
+            radius_km NUMERIC NOT NULL DEFAULT 2,
+            max_radius_km NUMERIC NOT NULL DEFAULT 15,
+            attempt_timeout_seconds INTEGER NOT NULL DEFAULT 20,
+            current_driver_id BIGINT REFERENCES drivers(id) ON DELETE SET NULL,
+            attempt_expires_at TIMESTAMPTZ,
+            next_search_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            attempt_no INTEGER NOT NULL DEFAULT 0,
+            finished BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    `);
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS ride_dispatch_attempts (
+            id BIGSERIAL PRIMARY KEY,
+            ride_id BIGINT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            attempt_no INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'sent' CHECK (status IN ('sent','offered','expired','rejected','accepted','cancelled')),
+            sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            expires_at TIMESTAMPTZ NOT NULL,
+            responded_at TIMESTAMPTZ,
+            UNIQUE (ride_id, driver_id),
+            UNIQUE (ride_id, attempt_no)
+        )
+    `);
+    await pool.query(`CREATE INDEX IF NOT EXISTS ride_dispatch_attempts_ride_idx ON ride_dispatch_attempts(ride_id, attempt_no)`);
+
     
     // تقييمات الزبائن بعد اكتمال الرحلات.
     await pool.query(`
