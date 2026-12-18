@@ -992,6 +992,7 @@ async function advanceRideRadar(rideId) {
     let pushDriverId = null;
     let pushRide = null;
     let expiredDriverId = null;
+    let searchExhausted = false;
     try {
         await client.query("BEGIN");
         const locked = await client.query(
@@ -1066,13 +1067,23 @@ async function advanceRideRadar(rideId) {
         );
 
         if (!candidate.rowCount) {
-            await client.query(
-                `UPDATE ride_dispatch SET radius_km=LEAST(max_radius_km,radius_km+3),
-                 next_search_at=NOW()+INTERVAL '5 seconds',updated_at=NOW() WHERE ride_id=$1`,
-                [String(rideId)]
-            );
+            if (Number(ride.radius_km) >= Number(ride.max_radius_km) && Number(ride.attempt_no) > 0) {
+                await client.query(
+                    `UPDATE ride_dispatch SET finished=TRUE,current_driver_id=NULL,
+                     attempt_expires_at=NULL,updated_at=NOW() WHERE ride_id=$1`,
+                    [String(rideId)]
+                );
+                searchExhausted = true;
+            } else {
+                await client.query(
+                    `UPDATE ride_dispatch SET radius_km=LEAST(max_radius_km,radius_km+3),
+                     next_search_at=NOW()+INTERVAL '5 seconds',updated_at=NOW() WHERE ride_id=$1`,
+                    [String(rideId)]
+                );
+            }
             await client.query("COMMIT");
             if (expiredDriverId) await sendDriverPush(expiredDriverId,"انتهت مهلة طلب الرادار","انتقل طلب الزبون إلى سائق آخر.",{event:"radar_expired",rideId:String(rideId)});
+            if (searchExhausted) await sendCustomerPush(String(rideId),"لم نعثر على سائق متاح","بحث رادار أوطو في النطاق القريب ولم يجد سائقاً آخر متاحاً. يمكنك إنشاء طلب جديد.",{event:"radar_no_driver",rideId:String(rideId)});
             return;
         }
 
