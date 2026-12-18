@@ -1046,7 +1046,7 @@ async function advanceRideRadar(rideId) {
              WHERE d.online=TRUE AND d.subscription_status='active'
                AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at>NOW())
                AND d.latitude BETWEEN -90 AND 90 AND d.longitude BETWEEN -180 AND 180
-               AND d.location_updated_at>=NOW()-INTERVAL '60 seconds'
+               AND d.location_updated_at>=NOW()-INTERVAL '5 minutes'
                AND NOT EXISTS (SELECT 1 FROM rides busy WHERE busy.driver_id=d.id AND busy.status IN ('accepted','started'))
                AND NOT EXISTS (SELECT 1 FROM ride_dispatch_attempts tried WHERE tried.ride_id=$3 AND tried.driver_id=d.id)
                AND NOT EXISTS (SELECT 1 FROM driver_hidden_rides hidden WHERE hidden.ride_id=$3 AND hidden.driver_id=d.id)
