@@ -3449,7 +3449,7 @@ input,select,textarea{border-radius:13px}
   <section id="driverReferralsSection" class="driver-tab-page driver-content-section">
     <div class="driver-section-heading"><div><span class="driver-section-kicker">برنامج سفراء أوطو</span><h2>🎁 ادعُ سائقاً واربح</h2><p>شارك كودك واربح 7 أيام إضافية بعد أول اشتراك مدفوع للسائق الجديد.</p></div><span class="driver-section-symbol">🎁</span></div>
     <div class="driver-referral-hero"><div class="driver-referral-hero-icon">🚕</div><div><strong>مكافأة لك ولصديقك</strong><p>صديقك يحصل على 7 أيام تجربة مجانية عند التسجيل بكودك، وأنت تحصل على 7 أيام إضافية بعد تفعيل أول اشتراك مدفوع له.</p></div></div>
-    <div class="driver-referral-code-card"><small>كود الدعوة الخاص بك</small><strong id="driverReferralCodeValue" dir="ltr">جاري التحميل...</strong><button type="button" class="btn btn-primary" onclick="copyDriverReferralCode()">📋 مشاركة كود الدعوة</button><p id="driverReferralShareStatus" aria-live="polite"></p></div>
+    <div class="driver-referral-code-card"><small>كود الدعوة الخاص بك</small><strong id="driverReferralCodeValue" dir="ltr">جاري التحميل...</strong><button type="button" class="btn btn-primary" onclick="shareDriverReferralWhatsApp()">🟢 مشاركة عبر واتساب</button><p id="driverReferralShareStatus" aria-live="polite"></p></div>
     <div class="driver-referral-stats"><div><strong id="driverReferralTotal">0</strong><small>إجمالي الدعوات</small></div><div><strong id="driverReferralPending">0</strong><small>في الانتظار</small></div><div><strong id="driverReferralRewarded">0</strong><small>مكافآت مكتسبة</small></div><div><strong id="driverReferralDays">0</strong><small>أيام ربحتها</small></div></div>
     <div class="driver-referral-list-card"><h3>📋 سجل الدعوات</h3><div id="driverReferralList"><div class="empty">جاري تحميل سجل الدعوات...</div></div></div>
     <p class="driver-referral-terms">تُمنح مكافأة واحدة فقط لكل سائق جديد بعد أول تفعيل مدفوع. لا تُحتسب الدعوات الذاتية أو الحسابات المكررة أو التجديدات.</p>
@@ -7905,16 +7905,25 @@ async function loadDriverReferrals(){
         }).join("");
     }catch(error){list.innerHTML='<div class="empty">'+escapeHTML(error.message||"تعذر تحميل سجل الدعوات")+'</div>';}
 }
-async function copyDriverReferralCode(){
+function shareDriverReferralWhatsApp(){
     const code=document.getElementById("driverReferralCodeValue")?.textContent?.trim()||"";
     const status=document.getElementById("driverReferralShareStatus");
     if(!/^AUTO[A-Z0-9]{8}$/.test(code)){if(status)status.textContent="كود الدعوة غير جاهز بعد.";return;}
-    const message="انضم إلى أوطو ورقلة بكود الدعوة "+code+" واحصل على 7 أيام تجربة مجانية. 🚕";
+    const message="🚕 انضم إلى أوطو ورقلة بكود الدعوة الخاص بي: "+code+" واحصل على 7 أيام تجربة مجانية! شاركنا الرحلات معاً.";
+    const whatsappUrl="https://wa.me/?text="+encodeURIComponent(message);
     try{
-        if(navigator.share){await navigator.share({title:"دعوة إلى أوطو ورقلة",text:message});if(status)status.textContent="تم فتح خيارات المشاركة.";}
-        else if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(message);if(status)status.textContent="تم نسخ رسالة الدعوة.";}
-        else{const el=document.createElement("textarea");el.value=message;el.style.position="fixed";el.style.opacity="0";document.body.appendChild(el);el.select();const ok=document.execCommand("copy");el.remove();if(!ok)throw Error("copy failed");if(status)status.textContent="تم نسخ رسالة الدعوة.";}
-    }catch(e){if(status)status.textContent="لم تتم المشاركة. يمكنك نسخ الكود يدوياً: "+code;}
+        const link=document.createElement("a");
+        link.href=whatsappUrl;
+        link.target="_blank";
+        link.rel="noopener noreferrer";
+        link.style.display="none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if(status)status.textContent="تم فتح واتساب لمشاركة كود الدعوة.";
+    }catch(e){
+        if(status)status.textContent="تعذر فتح واتساب. يمكنك نسخ الكود يدوياً: "+code;
+    }
 }
 
 function showDriverPanel(){
