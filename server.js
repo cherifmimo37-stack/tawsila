@@ -2371,25 +2371,47 @@ app.post("/api/rides/:id/customer-accept", async (req, res) => {
 
 app.post("/api/rides/:id/customer-reject", async (req, res) => {
     try {
-        if (!validId(req.params.id)) return res.status(400).json({ success: false, message: "رقم الطلب غير صحيح" });
-        if (!await verifyRideTrackingToken(req, res)) return;
-        const result = await pool.query(
-            `UPDATE rides SET status = 'rejected'
-             WHERE id = $1 AND status = 'offered'
-             RETURNING id, status, driver_id`,
+        if (!validId(req.params.id)) return res.status(400).json({success:false,message:"رقم الطلب غير صحيح"});
+        if (!await verifyRideTrackingToken(req,res)) return;
+        const radarCheck=await pool.query("SELECT enabled,finished FROM ride_dispatch WHERE ride_id=$1",[req.params.id]);
+        if(radarCheck.rowCount && radarCheck.rows[0].enabled && !radarCheck.rows[0].finished){
+            const client=await pool.connect();
+            let rejectedDriverId=null;
+            try{
+                await client.query("BEGIN");
+                const locked=await client.query("SELECT status,driver_id FROM rides WHERE id=$1 FOR UPDATE",[req.params.id]);
+                if(!locked.rowCount || locked.rows[0].status!=="offered"){
+                    await client.query("ROLLBACK");
+                    return res.status(409).json({success:false,message:"لا يوجد عرض سعر قابل للرفض"});
+                }
+                rejectedDriverId=locked.rows[0].driver_id==null?null:String(locked.rows[0].driver_id);
+                await client.query("UPDATE rides SET status='pending',driver_id=NULL,price=0 WHERE id=$1 AND status='offered'",[req.params.id]);
+                if(rejectedDriverId) await client.query(
+                    `UPDATE ride_dispatch_attempts SET status='rejected',responded_at=NOW()
+                     WHERE ride_id=$1 AND driver_id=$2 AND status='offered'`,
+                    [req.params.id,rejectedDriverId]
+                );
+                await client.query(
+                    `UPDATE ride_dispatch SET current_driver_id=NULL,attempt_expires_at=NULL,
+                     next_search_at=NOW(),updated_at=NOW()
+                     WHERE ride_id=$1 AND enabled=TRUE AND finished=FALSE`,
+                    [req.params.id]
+                );
+                await client.query("COMMIT");
+            }catch(error){try{await client.query("ROLLBACK");}catch(_){}throw error;}
+            finally{client.release();}
+            if(rejectedDriverId) await sendDriverPush(rejectedDriverId,"الزبون رفض عرض السعر","رفض الزبون السعر المقترح. شكراً لك.",{event:"ride_rejected",rideId:req.params.id});
+            return res.json({success:true,message:"تم رفض العرض. الرادار يبحث عن السائق التالي."});
+        }
+        const result=await pool.query(
+            `UPDATE rides SET status='rejected' WHERE id=$1 AND status='offered'
+             RETURNING id,status,driver_id`,
             [req.params.id]
         );
-        if (!result.rowCount) return res.status(409).json({ success: false, message: "لا يوجد عرض سعر قابل للرفض" });
-        await sendDriverPush(
-            result.rows[0].driver_id,
-            "الزبون رفض عرض السعر",
-            "رفض الزبون السعر المقترح. يمكنك استقبال طلبات أخرى.",
-            { event: "ride_rejected", rideId: req.params.id }
-        );
-        return res.json({ success: true, message: "تم رفض عرض السعر" });
-    } catch (error) {
-        return sendError(res, error);
-    }
+        if(!result.rowCount) return res.status(409).json({success:false,message:"لا يوجد عرض سعر قابل للرفض"});
+        await sendDriverPush(result.rows[0].driver_id,"الزبون رفض عرض السعر","رفض الزبون السعر المقترح. يمكنك استقبال طلبات أخرى.",{event:"ride_rejected",rideId:req.params.id});
+        return res.json({success:true,message:"تم رفض عرض السعر"});
+    }catch(error){return sendError(res,error);}
 });
 
 // إلغاء طلب الزبون برمز تتبع آمن، قبل بدء تنفيذ الرحلة فقط.
