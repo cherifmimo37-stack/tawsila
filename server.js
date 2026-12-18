@@ -2704,6 +2704,12 @@ app.get("/api/rides/:id", async (req, res) => {
                 r.pickup_location,
                 r.destination_coords,
                 r.tracking_token_hash,
+                rd.enabled AS radar_enabled,
+                rd.radius_km AS radar_radius_km,
+                rd.attempt_no AS radar_attempt_no,
+                rd.current_driver_id AS radar_current_driver_id,
+                rd.attempt_expires_at AS radar_attempt_expires_at,
+                rd.finished AS radar_finished,
                 d.name AS driver_name,
                 d.phone AS driver_phone,
                 d.car AS driver_car,
@@ -2714,6 +2720,8 @@ app.get("/api/rides/:id", async (req, res) => {
              FROM rides r
              LEFT JOIN drivers d
                 ON d.id = r.driver_id
+             LEFT JOIN ride_dispatch rd
+                ON rd.ride_id = r.id
              WHERE r.id = $1`,
             [req.params.id]
         );
