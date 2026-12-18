@@ -1405,6 +1405,10 @@ app.get("/api/rides", async (req, res) => {
              r.driver_id = $1
              OR (
                  r.driver_id IS NULL
+                 AND NOT EXISTS (
+                     SELECT 1 FROM ride_dispatch rd
+                     WHERE rd.ride_id = r.id AND rd.enabled = TRUE AND rd.finished = FALSE
+                 )
                  AND EXISTS (
                      SELECT 1
                      FROM drivers AS d
@@ -2313,7 +2317,16 @@ app.post("/api/rides/:id/offer", async (req, res) => {
              SET status = 'offered', driver_id = $1, price = $2
              WHERE r.id = $3
                AND r.status = 'pending'
-               AND (r.driver_id IS NULL OR r.driver_id = $1)
+               AND (
+                   r.driver_id = $1
+                   OR (
+                       r.driver_id IS NULL
+                       AND NOT EXISTS (
+                           SELECT 1 FROM ride_dispatch rd
+                           WHERE rd.ride_id = r.id AND rd.enabled = TRUE AND rd.finished = FALSE
+                       )
+                   )
+               )
                AND EXISTS (
                    SELECT 1
                    FROM drivers AS d
