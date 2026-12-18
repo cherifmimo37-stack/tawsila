@@ -2319,7 +2319,7 @@ app.post("/api/rides/:id/offer", async (req, res) => {
                      AND (d.subscription_expires_at IS NULL OR d.subscription_expires_at > NOW())
                      AND d.latitude IS NOT NULL
                      AND d.longitude IS NOT NULL
-                     AND d.location_updated_at >= NOW() - INTERVAL '60 seconds'
+                     AND d.location_updated_at >= NOW() - INTERVAL '5 minutes'
                      AND (
                          6371 * ACOS(LEAST(1, GREATEST(-1,
                              COS(RADIANS(d.latitude))
