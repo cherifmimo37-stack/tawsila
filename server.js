@@ -1394,7 +1394,7 @@ app.get("/api/rides", async (req, res) => {
 `SELECT
      EXISTS (
          SELECT 1 FROM ride_dispatch rd
-         WHERE rd.ride_id = r.id AND rd.enabled = TRUE AND rd.finished = FALSE
+         WHERE rd.ride_id = r.id AND rd.enabled = TRUE
      ) AS radar_dispatch,
      r.*
  FROM rides AS r
@@ -1407,7 +1407,7 @@ app.get("/api/rides", async (req, res) => {
                  r.driver_id IS NULL
                  AND NOT EXISTS (
                      SELECT 1 FROM ride_dispatch rd
-                     WHERE rd.ride_id = r.id AND rd.enabled = TRUE AND rd.finished = FALSE
+                     WHERE rd.ride_id = r.id AND rd.enabled = TRUE
                  )
                  AND EXISTS (
                      SELECT 1
@@ -2323,7 +2323,7 @@ app.post("/api/rides/:id/offer", async (req, res) => {
                        r.driver_id IS NULL
                        AND NOT EXISTS (
                            SELECT 1 FROM ride_dispatch rd
-                           WHERE rd.ride_id = r.id AND rd.enabled = TRUE AND rd.finished = FALSE
+                           WHERE rd.ride_id = r.id AND rd.enabled = TRUE
                        )
                    )
                )
