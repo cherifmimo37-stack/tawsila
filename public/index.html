@@ -2981,6 +2981,55 @@ input,select,textarea{border-radius:13px}
 #customer #map{position:relative!important;z-index:1!important;max-width:100%!important}
 #customer #customerLiveTrackingPanel[hidden]{display:none!important}
 </style>
+
+<style id="auto-driver-documents-premium-panel">
+#driver .driver-documents-launch{
+  width:100%;display:flex;align-items:center;gap:13px;margin:0 0 15px;padding:15px 16px;
+  border:1px solid rgba(22,143,208,.38);border-right:4px solid #F07812;border-radius:16px;
+  background:linear-gradient(120deg,#0D2B46 0%,#16466B 100%);color:#fff;text-align:right;
+  box-shadow:0 9px 22px rgba(7,35,58,.13);font-family:inherit;
+}
+#driver .driver-documents-launch-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.12);font-size:23px}
+#driver .driver-documents-launch-copy{display:grid;gap:4px;flex:1;min-width:0}
+#driver .driver-documents-launch-copy strong{color:#F4C45A;font-size:15px;font-weight:1000}
+#driver .driver-documents-launch-copy small{color:#DCEAF4;font-size:11px;line-height:1.6;font-weight:600}
+#driver .driver-documents-launch-arrow{color:#F4C45A;font-size:22px;font-weight:900}
+#driver .driver-documents-card[hidden]{display:none!important}
+#driver .driver-documents-card.is-open{
+  display:flex!important;position:fixed!important;inset:0!important;z-index:10050!important;
+  align-items:center!important;justify-content:center!important;overflow-y:auto!important;
+  margin:0!important;padding:calc(22px + env(safe-area-inset-top)) 14px calc(22px + env(safe-area-inset-bottom))!important;
+  border:0!important;border-radius:0!important;background:rgba(4,18,32,.76)!important;
+  backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important;
+}
+#driver .driver-documents-dialog{
+  position:relative;width:min(100%,540px);max-height: min(88vh,760px);overflow-y:auto;
+  padding:23px 18px 19px;border:1px solid rgba(22,143,208,.34);border-top:4px solid #F07812;
+  border-radius:20px;background:linear-gradient(150deg,#fff 0%,#f3f8fc 100%);
+  box-shadow:0 22px 65px rgba(0,0,0,.3);
+}
+#driver .driver-documents-close{
+  position:absolute;top:10px;left:12px;display:grid;place-items:center;width:36px;height:36px;
+  border:1px solid #dbe5ed;border-radius:11px;background:#eef4f8;color:#173d58;font-size:25px;line-height:1;
+}
+#driver .driver-documents-heading{padding-left:40px;margin:2px 0 19px}
+#driver .driver-documents-heading h3{color:#0D2B46;font-size:18px;font-weight:1000}
+#driver .driver-documents-heading p{color:#6d8192;font-size:12px}
+#driver .driver-documents-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#driver .driver-document-field{padding:13px;border:1px solid #dce7ef;border-radius:13px;background:#fff;color:#173d58;font-size:13px}
+#driver .driver-document-field input{min-height:45px;border:1px solid #cddce7;border-radius:10px;background:#f7fafc;color:#0D2B46;font-size:14px}
+#driver .driver-documents-save{width:100%;min-height:49px;margin-top:18px;border:0;border-radius:13px;background:linear-gradient(135deg,#168FD0,#0866A5);color:#fff;font-size:15px;font-weight:1000;box-shadow:0 7px 18px rgba(8,102,165,.2)}
+#driver .driver-documents-message{margin-top:12px}
+body.driver-documents-open{overflow:hidden!important}
+@media(max-width:520px){
+ #driver .driver-documents-launch{padding:13px 12px;gap:10px}
+ #driver .driver-documents-launch-icon{width:42px;height:42px;flex-basis:42px}
+ #driver .driver-documents-launch-copy strong{font-size:14px}
+ #driver .driver-documents-launch-copy small{font-size:10px}
+ #driver .driver-documents-dialog{padding:21px 14px 16px;border-radius:17px}
+ #driver .driver-documents-fields{grid-template-columns:1fr;gap:10px}
+}
+</style>
 </head>
 
 <body>
@@ -8076,6 +8125,12 @@ function showDriverPanel(){
             </button>
         </div>
 
+        <button type="button" id="openDriverDocumentsButton" class="driver-documents-launch" onclick="openDriverDocuments()" aria-controls="driverDocumentsCard">
+            <span class="driver-documents-launch-icon" aria-hidden="true">📄</span>
+            <span class="driver-documents-launch-copy"><strong>وثائقي وتنبيهاتي</strong><small>إدارة تواريخ الوثائق والتنبيه قبل انتهاء الصلاحية</small></span>
+            <span class="driver-documents-launch-arrow" aria-hidden="true">←</span>
+        </button>
+
         <div class="driver-profile-card">
             <div class="driver-profile-edit auto-driver-edit-profile">
                 <h3><span class="auto-profile-heading-icon">✎</span> تعديل معلوماتي</h3>
@@ -8085,11 +8140,14 @@ function showDriverPanel(){
                 <div class="form-group auto-profile-field"><label for="driverEditPlate">رقم التسجيل</label><div class="auto-profile-input-wrap"><span class="auto-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2m3 0h2m3 0h1M7 14h10"/></svg></span><input id="driverEditPlate" dir="rtl" value="${escapeHTML(currentDriver.plate||"")}" maxlength="40"></div></div>
                 <button type="button" class="btn btn-primary" onclick="saveDriverProfile()">💾 حفظ المعلومات</button>
             </div>
-            <section id="driverDocumentsCard" class="driver-documents-card" aria-labelledby="driverDocumentsTitle">
-                <div class="driver-documents-heading"><span aria-hidden="true">📄</span><div><h3 id="driverDocumentsTitle">وثائقي وتنبيهاتي</h3><p>سجّل تاريخ انتهاء كل وثيقة لتصلك رسالة صوتية قبل 3 أيام فقط.</p></div></div>
-                <div id="driverDocumentsFields" class="driver-documents-fields"><p class="driver-documents-loading">جارٍ تحميل الوثائق...</p></div>
-                <button type="button" class="btn btn-primary driver-documents-save" onclick="saveDriverDocuments()">💾 حفظ تواريخ الوثائق</button>
-                <p id="driverDocumentsMessage" class="driver-documents-message" role="status" aria-live="polite"></p>
+            <section id="driverDocumentsCard" class="driver-documents-card" aria-labelledby="driverDocumentsTitle" hidden>
+                <div class="driver-documents-dialog">
+                    <button type="button" class="driver-documents-close" onclick="closeDriverDocuments()" aria-label="إغلاق">×</button>
+                    <div class="driver-documents-heading"><span aria-hidden="true">📄</span><div><h3 id="driverDocumentsTitle">إدارة وثائقي</h3><p>سجّل تاريخ انتهاء كل وثيقة، وسنرسل لك إشعاراً قبل 3 أيام فقط.</p></div></div>
+                    <div id="driverDocumentsFields" class="driver-documents-fields"><p class="driver-documents-loading">جارٍ تحميل الوثائق...</p></div>
+                    <button type="button" class="btn btn-primary driver-documents-save" onclick="saveDriverDocuments()">حفظ تواريخ الوثائق</button>
+                    <p id="driverDocumentsMessage" class="driver-documents-message" role="status" aria-live="polite"></p>
+                </div>
             </section>
             <div class="driver-profile-subscription">
                 <span class="driver-profile-subscription-icon">🛡️</span>
@@ -8119,6 +8177,24 @@ function showDriverPanel(){
     startDriverRidesAutoRefresh();
     loadDriverCompletedRides();
   startDriverSubscriptionAutoRefresh();
+}
+
+function openDriverDocuments(){
+    const panel=document.getElementById("driverDocumentsCard");
+    if(!panel)return;
+    panel.hidden=false;
+    panel.classList.add("is-open");
+    document.body.classList.add("driver-documents-open");
+    const closeButton=panel.querySelector(".driver-documents-close");
+    if(closeButton)closeButton.focus();
+}
+function closeDriverDocuments(){
+    const panel=document.getElementById("driverDocumentsCard");
+    if(!panel)return;
+    panel.classList.remove("is-open");
+    panel.hidden=true;
+    document.body.classList.remove("driver-documents-open");
+    document.getElementById("openDriverDocumentsButton")?.focus();
 }
 
 async function loadDriverDocuments(){
