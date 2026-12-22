@@ -8214,7 +8214,7 @@ async function loadDriverDocuments(){
         if(!response.ok||!data.success)throw new Error(data.message||"تعذر تحميل الوثائق");
         const icons={insurance:"🛡️",technical_inspection:"🔧",registration:"🚘",driving_license:"🪪"};
         fields.innerHTML=labels.map(function(item){
-            const key=item[0],label=item[1],raw=data.documents&&/^\\d{4}-\\d{2}-\\d{2}$/.test(data.documents[key]||"")?data.documents[key]:"";
+            const key=item[0],label=item[1],raw=data.documents&&/^\d{4}-\d{2}-\d{2}$/.test(data.documents[key]||"")?data.documents[key]:"";
             const value=raw?formatDriverDateFrench(raw):"";
             return '<label class="driver-document-field driver-document-'+key+'" for="driverDocument_'+key+'"><span class="driver-document-label"><i aria-hidden="true">'+icons[key]+'</i>'+label+'</span><small class="driver-document-hint">تاريخ نهاية الصلاحية</small><input id="driverDocument_'+key+'" type="text" lang="fr" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="JJ/MM/AAAA" value="'+value+'" oninput="formatDriverFrenchDateInput(this)" aria-label="'+label+' - تاريخ نهاية الصلاحية"><em>اليوم / الشهر / السنة</em></label>';
         }).join("");
