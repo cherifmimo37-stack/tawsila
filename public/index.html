@@ -2573,7 +2573,9 @@ button:disabled{opacity:.58!important;cursor:wait!important;transform:none!impor
 #driver .driver-documents-heading p{margin:4px 0 0;color:#718396;font-size:12px;line-height:1.7}
 #driver .driver-documents-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 #driver .driver-document-field{display:flex;flex-direction:column;gap:7px;padding:11px;border:1px solid #e1e9ef;border-radius:11px;background:#fff;color:#29465b;font-size:12px;font-weight:800}
-#driver .driver-document-field input{width:100%;min-height:40px;padding:7px;border:1px solid #d5e0e8;border-radius:8px;background:#fbfdff;color:#193b54;font:inherit;font-weight:700}
+#driver .driver-document-field input{width:100%;min-height:40px;padding:7px;border:1px solid #d5e0e8;border-radius:8px;background:#fbfdff;color:#193b54;font:inherit;font-weight:700;direction:ltr!important;unicode-bidi:plaintext;text-align:left}
+#driver .driver-document-field input::-webkit-date-and-time-value{text-align:left}
+#driver .driver-document-field input::-webkit-calendar-picker-indicator{opacity:.8}
 #driver .driver-documents-save{width:100%;margin-top:13px;min-height:44px}
 #driver .driver-documents-message{min-height:18px;margin:8px 0 0;color:#28734e;font-size:12px;font-weight:700;line-height:1.6}
 #driver .driver-documents-loading,#driver .driver-documents-error{grid-column:1/-1;margin:0;padding:12px;color:#718396;font-size:12px}
@@ -8208,7 +8210,7 @@ async function loadDriverDocuments(){
         if(!response.ok||!data.success)throw new Error(data.message||"تعذر تحميل الوثائق");
         fields.innerHTML=labels.map(function(item){
             const key=item[0],label=item[1],value=data.documents&&/^\d{4}-\d{2}-\d{2}$/.test(data.documents[key]||"")?data.documents[key]:"";
-            return '<label class="driver-document-field" for="driverDocument_'+key+'"><span>'+label+'</span><input id="driverDocument_'+key+'" type="date" value="'+value+'" dir="ltr"></label>';
+            return '<label class="driver-document-field" for="driverDocument_'+key+'"><span>'+label+'</span><input id="driverDocument_'+key+'" type="date" lang="en-US" value="'+value+'" dir="ltr" inputmode="numeric"></label>';
         }).join("");
     }catch(error){
         fields.innerHTML='<p class="driver-documents-error">تعذر تحميل الوثائق. تحقق من اتصالك ثم أعد المحاولة.</p>';
