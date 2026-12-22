@@ -835,7 +835,10 @@ async function initializeDatabase() {
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             PRIMARY KEY (driver_id, subscription_expires_at, notification_type)
         )
-    `); (
+    `);
+
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS customer_push_tokens (
             token TEXT PRIMARY KEY,
             ride_id BIGINT NOT NULL REFERENCES rides(id) ON DELETE CASCADE,
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
