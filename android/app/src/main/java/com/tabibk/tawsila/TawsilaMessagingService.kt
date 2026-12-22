@@ -50,6 +50,8 @@ class TawsilaMessagingService : FirebaseMessagingService() {
         rideId: String?,
         event: String?
     ) {
+        // Reuse the existing notification channel so current installed app versions
+        // can receive document reminders without requiring a new APK.
         val channelId = "tawsila_notifications_v7"
         val manager = getSystemService(NotificationManager::class.java)
 

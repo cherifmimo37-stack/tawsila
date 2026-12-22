@@ -837,6 +837,28 @@ async function initializeDatabase() {
         )
     `);
 
+    // Driver document expiry dates and one-time reminder ledger (additive, no existing data changes).
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_documents (
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            document_type TEXT NOT NULL CHECK (document_type IN ('insurance','technical_inspection','registration','driving_license')),
+            expiry_date DATE NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (driver_id, document_type)
+        )
+    `);
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS driver_document_notifications (
+            driver_id BIGINT NOT NULL REFERENCES drivers(id) ON DELETE CASCADE,
+            document_type TEXT NOT NULL,
+            expiry_date DATE NOT NULL,
+            notification_type TEXT NOT NULL DEFAULT 'three_days_before',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (driver_id, document_type, expiry_date, notification_type)
+        )
+    `);
+
+
     await pool.query(`
         CREATE TABLE IF NOT EXISTS customer_push_tokens (
             token TEXT PRIMARY KEY,
@@ -1614,6 +1636,59 @@ app.get("/api/driver/referrals", async (req,res) => {
         ]);
         return res.json({success:true,referralCode:driver.referralCode||"",summary:summary.rows[0],referrals:items.rows});
     } catch(error) { return sendError(res,error); }
+});
+
+// Driver-owned document expiry dates. Only the authenticated driver can read or update their records.
+app.get("/api/driver/documents", async (req, res) => {
+    try {
+        const authHeader = req.get("authorization") || "";
+        if (!authHeader.startsWith("Bearer ")) return res.status(401).json({ success: false, message: "يرجى تسجيل الدخول كسائق" });
+        const driver = await getDriverFromSession(authHeader.slice(7));
+        if (!driver) return res.status(401).json({ success: false, message: "جلسة الدخول غير صالحة" });
+        const result = await pool.query(
+            "SELECT document_type, to_char(expiry_date, 'YYYY-MM-DD') AS expiry_date FROM driver_documents WHERE driver_id = $1",
+            [String(driver.id)]
+        );
+        const documents = {};
+        for (const row of result.rows) documents[row.document_type] = row.expiry_date;
+        return res.json({ success: true, documents });
+    } catch (error) { return sendError(res, error); }
+});
+
+app.put("/api/driver/documents", async (req, res) => {
+    try {
+        const authHeader = req.get("authorization") || "";
+        if (!authHeader.startsWith("Bearer ")) return res.status(401).json({ success: false, message: "يرجى تسجيل الدخول كسائق" });
+        const driver = await getDriverFromSession(authHeader.slice(7));
+        if (!driver) return res.status(401).json({ success: false, message: "جلسة الدخول غير صالحة" });
+        const allowed = ["insurance", "technical_inspection", "registration", "driving_license"];
+        const documents = req.body && req.body.documents;
+        if (!documents || typeof documents !== "object" || Array.isArray(documents) ||
+            Object.keys(documents).some(key => !allowed.includes(key))) {
+            return res.status(400).json({ success: false, message: "بيانات الوثائق غير صالحة." });
+        }
+        for (const type of allowed) {
+            if (!Object.prototype.hasOwnProperty.call(documents, type)) continue;
+            const value = documents[type];
+            if (value === null || value === "") {
+                await pool.query("DELETE FROM driver_documents WHERE driver_id = $1 AND document_type = $2", [String(driver.id), type]);
+                continue;
+            }
+            if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+                !Number.isFinite(Date.parse(value + "T00:00:00Z")) ||
+                new Date(value + "T00:00:00Z").toISOString().slice(0, 10) !== value) {
+                return res.status(400).json({ success: false, message: "تحقق من تاريخ الوثيقة." });
+            }
+            await pool.query(
+                `INSERT INTO driver_documents (driver_id, document_type, expiry_date)
+                 VALUES ($1, $2, $3::date)
+                 ON CONFLICT (driver_id, document_type)
+                 DO UPDATE SET expiry_date = EXCLUDED.expiry_date, updated_at = NOW()`,
+                [String(driver.id), type, value]
+            );
+        }
+        return res.json({ success: true, message: "تم حفظ تواريخ الوثائق." });
+    } catch (error) { return sendError(res, error); }
 });
 
 app.put("/api/driver/profile", async (req, res) => {
@@ -3032,6 +3107,62 @@ async function expireExpiredDriverSubscriptions() {
     }
 }
 
+// Send exactly one audible push three calendar days before each saved document expiry.
+async function sendUpcomingDriverDocumentReminders() {
+    try {
+        if (!firebaseMessaging) return;
+        const candidates = await pool.query(`
+            SELECT d.driver_id, d.document_type, d.expiry_date, dr.name
+            FROM driver_documents d
+            JOIN drivers dr ON dr.id = d.driver_id
+            WHERE d.expiry_date = (NOW() AT TIME ZONE 'Africa/Algiers')::date + 3
+              AND EXISTS (SELECT 1 FROM driver_push_tokens p WHERE p.driver_id = d.driver_id)
+              AND NOT EXISTS (
+                  SELECT 1 FROM driver_document_notifications n
+                  WHERE n.driver_id = d.driver_id
+                    AND n.document_type = d.document_type
+                    AND n.expiry_date = d.expiry_date
+                    AND n.notification_type = 'three_days_before'
+              )
+            ORDER BY d.expiry_date ASC
+            LIMIT 300
+        `);
+        const labels = {
+            insurance: "التأمين",
+            technical_inspection: "المراقبة التقنية",
+            registration: "البطاقة الرمادية",
+            driving_license: "رخصة السياقة"
+        };
+        for (const item of candidates.rows) {
+            const reserved = await pool.query(`
+                INSERT INTO driver_document_notifications (driver_id, document_type, expiry_date)
+                VALUES ($1, $2, $3)
+                ON CONFLICT DO NOTHING RETURNING driver_id
+            `, [String(item.driver_id), item.document_type, item.expiry_date]);
+            if (!reserved.rowCount) continue;
+            const sentCount = await sendDriverPush(
+                item.driver_id,
+                "⚠️ تنبيه صلاحية الوثائق — أوطو",
+                "بقيت 3 أيام على انتهاء صلاحية " + (labels[item.document_type] || "إحدى وثائقك") + ". يرجى تجديدها قبل انتهاء الصلاحية.",
+                {
+                    event: "document_expiry_" + item.document_type + "_" + String(item.expiry_date).slice(0, 10),
+                    documentType: item.document_type,
+                    expiryDate: String(item.expiry_date).slice(0, 10),
+                    driverId: String(item.driver_id)
+                }
+            );
+            if (!sentCount) {
+                await pool.query(
+                    "DELETE FROM driver_document_notifications WHERE driver_id = $1 AND document_type = $2 AND expiry_date = $3 AND notification_type = 'three_days_before'",
+                    [String(item.driver_id), item.document_type, item.expiry_date]
+                );
+            }
+        }
+    } catch (error) {
+        console.error("Driver document reminder check failed:", error);
+    }
+}
+
 async function sendUpcomingSubscriptionReminders() {
     try {
         if (!firebaseMessaging) return;
@@ -3104,6 +3235,7 @@ async function startServer() {
 
 await expireExpiredDriverSubscriptions();
 await sendUpcomingSubscriptionReminders();
+await sendUpcomingDriverDocumentReminders();
 
 setInterval(() => {
     expireExpiredDriverSubscriptions();
@@ -3111,6 +3243,7 @@ setInterval(() => {
 
 setInterval(() => {
     sendUpcomingSubscriptionReminders();
+    sendUpcomingDriverDocumentReminders();
 }, 15 * 60 * 1000);
 
 app.listen(PORT, () => {
