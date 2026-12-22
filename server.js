@@ -3030,7 +3030,7 @@ async function expireExpiredDriverSubscriptions() {
         );
     }
 }
-() {
+async function sendUpcomingSubscriptionReminders() {
     try {
         if (!firebaseMessaging) return;
         const candidates = await pool.query(`
