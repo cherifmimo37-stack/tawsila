@@ -50,22 +50,33 @@ class TawsilaMessagingService : FirebaseMessagingService() {
         rideId: String?,
         event: String?
     ) {
-        val channelId = "tawsila_notifications_v7"
+        val isDocumentExpiry = event?.startsWith("document_expiry_") == true
+        // A dedicated, user-controllable channel gives document reminders their own
+        // notification-volume sound settings without changing existing ride alerts.
+        val channelId = if (isDocumentExpiry) {
+            "tawsila_document_expiry_v1"
+        } else {
+            "tawsila_notifications_v7"
+        }
         val manager = getSystemService(NotificationManager::class.java)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(channelId) == null) {
             val sound = Uri.parse("android.resource://$packageName/${R.raw.auto_notification}")
             val attributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setUsage(if (isDocumentExpiry) AudioAttributes.USAGE_NOTIFICATION else AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
             val channel = NotificationChannel(
                 channelId,
-                "إشعارات أوطو",
+                if (isDocumentExpiry) "تنبيهات صلاحية الوثائق" else "إشعارات أوطو",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "بيب بيب قصير لتحديثات الطلبات والرحلات"
+                description = if (isDocumentExpiry) {
+                    "تنبيه صوتي قبل ثلاثة أيام من انتهاء صلاحية وثائق السائق"
+                } else {
+                    "بيب بيب قصير لتحديثات الطلبات والرحلات"
+                }
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 420, 120, 420, 120, 650)
                 enableLights(false)
