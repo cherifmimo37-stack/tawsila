@@ -1615,7 +1615,7 @@ app.get("/api/driver/referrals", async (req,res) => {
         return res.json({success:true,referralCode:driver.referralCode||"",summary:summary.rows[0],referrals:items.rows});
     } catch(error) { return sendError(res,error); }
 });
-, async (req, res) => {
+app.put("/api/driver/profile", async (req, res) => {
     try {
         const authHeader=req.get("authorization")||"";
         if(!authHeader.startsWith("Bearer ")) return res.status(401).json({success:false,message:"يرجى تسجيل الدخول كسائق"});
