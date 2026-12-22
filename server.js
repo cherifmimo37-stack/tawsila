@@ -1674,7 +1674,7 @@ app.put("/api/driver/documents", async (req, res) => {
                 await pool.query("DELETE FROM driver_documents WHERE driver_id = $1 AND document_type = $2", [String(driver.id), type]);
                 continue;
             }
-            if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value) ||
+            if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
                 !Number.isFinite(Date.parse(value + "T00:00:00Z")) ||
                 new Date(value + "T00:00:00Z").toISOString().slice(0, 10) !== value) {
                 return res.status(400).json({ success: false, message: "تحقق من تاريخ الوثيقة." });
@@ -3140,8 +3140,6 @@ async function sendUpcomingDriverDocumentReminders() {
                 ON CONFLICT DO NOTHING RETURNING driver_id
             `, [String(item.driver_id), item.document_type, item.expiry_date]);
             if (!reserved.rowCount) continue;
-            const dateText = new Date(String(item.expiry_date).slice(0, 10) + "T00:00:00Z")
-                .toLocaleDateString("ar-DZ", { timeZone: "Africa/Algiers", timeZoneName: undefined });
             const sentCount = await sendDriverPush(
                 item.driver_id,
                 "⚠️ تنبيه صلاحية الوثائق — أوطو",
