@@ -6810,12 +6810,20 @@ async function showNearbyDestinationPlaces(){
         suggestions.innerHTML='<div style="padding:12px;color:#b87916">📍 حدد موقع انطلاقك أولاً لعرض الأماكن القريبة.</div>';
         return;
     }
-    suggestions.innerHTML='<div style="padding:12px">⏳ جارٍ جلب الأماكن القريبة منك...</div>';
+    if(!currentUserMunicipality){
+        suggestions.innerHTML='<div style="padding:12px">⏳ جارٍ تحديد بلدية موقع انطلاقك...</div>';
+        await getReadableLocationName(userLocation.lat,userLocation.lng,true);
+    }
+    if(!currentUserMunicipality){
+        suggestions.innerHTML='<div style="padding:12px;color:#b87916">تعذر تحديد البلدية. حدّث موقع الانطلاق على الخريطة ثم أعد المحاولة.</div>';
+        return;
+    }
+    suggestions.innerHTML='<div style="padding:12px">⏳ جارٍ جلب الأماكن القريبة داخل بلدية '+currentUserMunicipality+'...</div>';
     try{
-        const response=await fetch("/api/places/nearby?lat="+encodeURIComponent(userLocation.lat)+"&lng="+encodeURIComponent(userLocation.lng));
+        const response=await fetch("/api/places/nearby?lat="+encodeURIComponent(userLocation.lat)+"&lng="+encodeURIComponent(userLocation.lng)+"&municipality="+encodeURIComponent(currentUserMunicipality));
         const data=await response.json();
         if(!data.success||!Array.isArray(data.places)||!data.places.length){
-            suggestions.innerHTML='<div style="padding:12px">لم نعثر على أماكن مسجلة في محيطك حالياً.</div>';return;
+            suggestions.innerHTML='<div style="padding:12px">لم نعثر على أماكن قريبة مسجلة داخل بلدية '+currentUserMunicipality+' حالياً.</div>';return;
         }
         renderDestinationSuggestions(data.places);
     }catch(error){

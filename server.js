@@ -266,10 +266,19 @@ function validCoordinatePair(value) {
 app.get("/api/places/nearby", async (req, res) => {
     try {
         const lat=Number(req.query.lat), lng=Number(req.query.lng);
+        const municipality=String(req.query.municipality||"").trim();
         if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)
             return res.status(400).json({success:false,places:[]});
-        const query='[out:json][timeout:12];(node(around:5000,'+lat+','+lng+')["amenity"~"place_of_worship|hospital|clinic|school|pharmacy|restaurant|fuel|bank"];way(around:5000,'+lat+','+lng+')["amenity"~"place_of_worship|hospital|clinic|school|pharmacy|restaurant|fuel|bank"];node(around:5000,'+lat+','+lng+')["shop"];way(around:5000,'+lat+','+lng+')["shop"];);out center tags 35;';
-        const response=await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(query),{signal:AbortSignal.timeout(16000),headers:{"Accept":"application/json"}});
+        if(municipality.length<2||municipality.length>60)
+            return res.status(400).json({success:false,places:[],message:"Municipality is required"});
+        
+        // البحث داخل حدود البلدية الإدارية الجزائرية (admin_level=8)،
+        // مع إبقاء نطاق 5 كم حول نقطة انطلاق الزبون.
+        if(!/^[\\p{L}\\p{M}\\s'’.-]+$/u.test(municipality))
+            return res.status(400).json({success:false,places:[],message:"Invalid municipality"});
+        const safeName=municipality.trim();
+        const query='[out:json][timeout:20];(rel["boundary"="administrative"]["admin_level"="8"]["name"="'+safeName+'"];rel["boundary"="administrative"]["admin_level"="8"]["name:ar"="'+safeName+'"];);map_to_area -> .municipalityArea;(nwr(around:5000,'+lat+','+lng+')(area.municipalityArea)["amenity"~"place_of_worship|hospital|clinic|school|pharmacy|restaurant|fuel|bank"];nwr(around:5000,'+lat+','+lng+')(area.municipalityArea)["shop"];);out center tags 35;';
+        const response=await fetch("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(query),{signal:AbortSignal.timeout(24000),headers:{"Accept":"application/json"}});
         if(!response.ok) throw new Error("Nearby places service unavailable");
         const data=await response.json();
         const labels={hospital:"مستشفى",clinic:"عيادة",pharmacy:"صيدلية",school:"مدرسة",place_of_worship:"مسجد أو مكان عبادة",restaurant:"مطعم",fuel:"محطة وقود",bank:"بنك"};
