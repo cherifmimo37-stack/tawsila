@@ -6728,12 +6728,15 @@ async function selectDestinationMunicipality(){
     const municipalitySelect = document.getElementById("destinationMunicipality");
     const destinationInput = document.getElementById("destination");
     const suggestions = document.getElementById("destinationSuggestions");
+    const info = document.getElementById("destinationInfo");
+    const distanceInfo = document.getElementById("distanceInfo");
     const municipality = municipalitySelect ? municipalitySelect.value.trim() : "";
 
-    if(!municipality) return;
+    if(!municipality || !destinationInput || !suggestions) return;
 
-    const normalizeMunicipality = value => String(value || "").replace(/[أإآ]/g,"ا").trim().toLocaleLowerCase("ar");
-    if(currentUserMunicipality && normalizeMunicipality(municipality) === normalizeMunicipality(currentUserMunicipality)){
+    const normalize = value => normalizeArabicPlaceName(value);
+
+    if(currentUserMunicipality && normalize(municipality) === normalize(currentUserMunicipality)){
         if(destinationSearchRequest) destinationSearchRequest.abort();
         destinationLocation = null;
         selectedDestinationPlace = null;
@@ -6741,18 +6744,18 @@ async function selectDestinationMunicipality(){
         selectedDistance = 0;
         if(routeLine && map){ map.removeLayer(routeLine); routeLine = null; }
         if(destinationMarker && map){ map.removeLayer(destinationMarker); destinationMarker = null; }
-        const input = document.getElementById("destination");
-        if(input) input.value = "";
-        if(map && userLocation){ map.setView([userLocation.lat,userLocation.lng],15); }
+        destinationInput.value = "";
+        if(map && userLocation) map.setView([userLocation.lat,userLocation.lng],15);
         updateCustomerPrice();
-        document.getElementById("destinationSuggestions").innerHTML = "";
-        document.getElementById("destinationInfo").textContent = "📍 نفس بلدية انطلاقك (" + municipality + "). اختر الحي أو الشارع مباشرة من الخريطة.";
-        document.getElementById("distanceInfo").textContent = "🗺️ اضغط على نقطة الوجهة داخل الخريطة لتحديدها وحساب طريقها.";
+        suggestions.innerHTML = "";
+        if(info) info.textContent = "📍 نفس بلدية انطلاقك (" + municipality + "). اختر الحي أو الشارع مباشرة من الخريطة.";
+        if(distanceInfo) distanceInfo.textContent = "🗺️ اضغط على نقطة الوجهة داخل الخريطة لتحديدها وحساب طريقها.";
         return;
     }
 
     if(destinationSearchRequest) destinationSearchRequest.abort();
-    destinationSearchRequest = new AbortController();
+    const requestController = new AbortController();
+    destinationSearchRequest = requestController;
 
     selectedDestinationPlace = null;
     destinationLocation = null;
@@ -6765,44 +6768,43 @@ async function selectDestinationMunicipality(){
     updateCustomerPrice();
     destinationInput.value = municipality + "، ورقلة";
     suggestions.innerHTML = "";
-    document.getElementById("destinationInfo").textContent =
-        "⏳ جارٍ تحديد موقع بلدية " + municipality + " ورسم الطريق...";
-    document.getElementById("distanceInfo").textContent =
-        "📏 جارٍ تجهيز المسار وحساب المسافة...";
+    if(info) info.textContent = "⏳ جارٍ تحديد موقع بلدية " + municipality + "...";
+    if(distanceInfo) distanceInfo.textContent = "📏 جارٍ تجهيز المسار وحساب المسافة...";
 
     try{
         const response = await fetch(
             "/api/places/search?q=" + encodeURIComponent(municipality),
-            { signal: destinationSearchRequest.signal }
+            { signal: requestController.signal }
         );
         const data = await response.json();
 
-        if(!response.ok || !data.success || !Array.isArray(data.places) || !data.places.length){
-            throw new Error("لم يتم العثور على موقع البلدية");
+        if(requestController.signal.aborted || destinationSearchRequest !== requestController) return;
+        if(!response.ok || !data.success || !Array.isArray(data.places)){
+            throw new Error("تعذر البحث عن البلدية");
         }
 
-        const normalized = value => String(value || "").trim().toLocaleLowerCase("ar");
+        // لا نختار أول نتيجة عشوائية؛ يجب أن تطابق اسم البلدية فعلياً.
         const exact = data.places.find(place =>
-            normalized(place.name) === normalized(municipality) ||
-            normalized(place.city) === normalized(municipality)
+            normalize(place.name) === normalize(municipality) ||
+            normalize(place.city) === normalize(municipality)
         );
-        const place = exact || data.places[0];
+
+        if(!exact || !Number.isFinite(Number(exact.lat)) || !Number.isFinite(Number(exact.lng))){
+            throw new Error("لم يتم العثور على إحداثيات مؤكدة لهذه البلدية");
+        }
 
         selectDestinationPlace({
-            ...place,
+            ...exact,
             name: municipality,
             address: municipality + "، ولاية ورقلة"
         });
 
-        document.getElementById("destinationInfo").textContent =
-            "🏁 الوجهة المختارة: بلدية " + municipality + " — تم تحديدها على الخريطة";
+        if(info) info.textContent = "🏁 الوجهة المختارة: بلدية " + municipality + " — تم تحديد الموقع على الخريطة.";
     }catch(error){
         if(error.name === "AbortError") return;
         console.error("Municipality destination error:", error);
-        document.getElementById("destinationInfo").textContent =
-            "⚠️ تعذر تحديد موقع البلدية تلقائياً. جرّب اختيار الوجهة من الخريطة.";
-        document.getElementById("distanceInfo").textContent =
-            "📏 لم يتم حساب المسافة بعد";
+        if(info) info.textContent = "⚠️ تعذر تحديد مركز البلدية تلقائياً. اختر نقطة الوجهة يدوياً من الخريطة أو ابحث عن حي/شارع.";
+        if(distanceInfo) distanceInfo.textContent = "📏 لم يتم حساب المسافة بعد.";
     }
 }
 
