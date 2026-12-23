@@ -3182,9 +3182,24 @@ input,select,textarea{border-radius:13px}
 
     
 <div class="form-group">
+  <label for="destinationWilaya">الولاية</label>
+  <select id="destinationWilaya">
+    <option value="ورقلة" selected>ولاية ورقلة</option>
+  </select>
+</div>
+
+<div class="form-group">
+  <label for="destinationMunicipalitySearch">ابحث عن البلدية</label>
+  <input id="destinationMunicipalitySearch" type="search"
+    placeholder="اكتب اسم البلدية للعثور عليها..."
+    autocomplete="off">
+  <small class="field-hint">البحث متاح في بلديات ولاية ورقلة الثمانية.</small>
+</div>
+
+<div class="form-group">
   <label for="destinationMunicipality">اختر البلدية</label>
-  <select id="destinationMunicipality" disabled>
-    <option value="">حدد موقعك أولاً لعرض بلديات الوجهة</option>
+  <select id="destinationMunicipality">
+    <option value="">اختر بلدية الوجهة</option>
     <option value="ورقلة">ورقلة</option>
     <option value="الرويسات">الرويسات</option>
     <option value="حاسي مسعود">حاسي مسعود</option>
@@ -6656,6 +6671,58 @@ async function calculateDistance(){
 }
 
 
+// بلديات ولاية ورقلة المعتمدة في بحث وجهة الزبون
+const OUARGLA_MUNICIPALITIES = [
+    "ورقلة",
+    "الرويسات",
+    "حاسي مسعود",
+    "نقوسة",
+    "عين البيضاء",
+    "سيدي خويلد",
+    "حاسي بن عبد الله",
+    "البرمة"
+];
+
+function normalizeArabicPlaceName(value){
+    return String(value || "")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/[ىي]/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLocaleLowerCase("ar");
+}
+
+// فلترة قائمة البلديات دون تغيير قائمة البلديات الأصلية
+function filterDestinationMunicipalities(){
+    const search = document.getElementById("destinationMunicipalitySearch");
+    const select = document.getElementById("destinationMunicipality");
+    if(!search || !select) return;
+
+    const query = normalizeArabicPlaceName(search.value);
+    const previousValue = select.value;
+    const matches = OUARGLA_MUNICIPALITIES.filter(name =>
+        !query || normalizeArabicPlaceName(name).includes(query)
+    );
+
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = matches.length
+        ? "اختر بلدية الوجهة"
+        : "لا توجد بلدية مطابقة للبحث";
+    select.appendChild(placeholder);
+
+    matches.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
+    });
+
+    if(matches.includes(previousValue)) select.value = previousValue;
+}
+
 // اختيار البلدية يرسم الطريق تلقائياً على الخريطة
 async function selectDestinationMunicipality(){
     const municipalitySelect = document.getElementById("destinationMunicipality");
@@ -6917,10 +6984,25 @@ function initDestinationSearch(){
     input.dataset.searchInitialized = "true";
 
     const municipalitySelect = document.getElementById("destinationMunicipality");
+    const municipalitySearch = document.getElementById("destinationMunicipalitySearch");
+    const wilayaSelect = document.getElementById("destinationWilaya");
+
     if(municipalitySelect && municipalitySelect.dataset.routeInitialized !== "true"){
         municipalitySelect.dataset.routeInitialized = "true";
         municipalitySelect.addEventListener("change", selectDestinationMunicipality);
     }
+    if(municipalitySearch && municipalitySearch.dataset.filterInitialized !== "true"){
+        municipalitySearch.dataset.filterInitialized = "true";
+        municipalitySearch.addEventListener("input", filterDestinationMunicipalities);
+    }
+    if(wilayaSelect && wilayaSelect.dataset.changeInitialized !== "true"){
+        wilayaSelect.dataset.changeInitialized = "true";
+        wilayaSelect.addEventListener("change", function(){
+            if(municipalitySearch) municipalitySearch.value = "";
+            filterDestinationMunicipalities();
+        });
+    }
+    filterDestinationMunicipalities();
 
 
     input.addEventListener("focus", function(){
