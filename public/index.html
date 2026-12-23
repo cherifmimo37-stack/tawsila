@@ -4393,6 +4393,11 @@ async function registerDriver(){
 
       localStorage.setItem("driverSessionToken", data.token);
 
+        // اربط جهاز السائق بحساب الإشعارات فور التسجيل حتى يصله إشعار التفعيل.
+        if (window.TawsilaPush && typeof window.TawsilaPush.refreshRegistration === "function") {
+            window.TawsilaPush.refreshRegistration();
+        }
+
         document.getElementById("driverPassword").value = "";
         const referralInput=document.getElementById("driverReferralCode");
         if(referralInput) referralInput.value="";
