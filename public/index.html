@@ -3182,13 +3182,6 @@ input,select,textarea{border-radius:13px}
 
     
 <div class="form-group">
-  <label for="destinationWilaya">الولاية</label>
-  <select id="destinationWilaya">
-    <option value="ورقلة" selected>ولاية ورقلة</option>
-  </select>
-</div>
-
-<div class="form-group">
   <label for="destinationMunicipalitySearch">ابحث عن البلدية</label>
   <input id="destinationMunicipalitySearch" type="search"
     placeholder="اكتب اسم البلدية للعثور عليها..."
@@ -6987,7 +6980,6 @@ function initDestinationSearch(){
 
     const municipalitySelect = document.getElementById("destinationMunicipality");
     const municipalitySearch = document.getElementById("destinationMunicipalitySearch");
-    const wilayaSelect = document.getElementById("destinationWilaya");
 
     if(municipalitySelect && municipalitySelect.dataset.routeInitialized !== "true"){
         municipalitySelect.dataset.routeInitialized = "true";
@@ -6996,13 +6988,6 @@ function initDestinationSearch(){
     if(municipalitySearch && municipalitySearch.dataset.filterInitialized !== "true"){
         municipalitySearch.dataset.filterInitialized = "true";
         municipalitySearch.addEventListener("input", filterDestinationMunicipalities);
-    }
-    if(wilayaSelect && wilayaSelect.dataset.changeInitialized !== "true"){
-        wilayaSelect.dataset.changeInitialized = "true";
-        wilayaSelect.addEventListener("change", function(){
-            if(municipalitySearch) municipalitySearch.value = "";
-            filterDestinationMunicipalities();
-        });
     }
     filterDestinationMunicipalities();
 
