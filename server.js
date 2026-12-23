@@ -2798,6 +2798,20 @@ app.post("/api/admin/drivers/:id/subscription", async (req, res) => {
 
         await client.query("COMMIT");
 
+        // أرسل إشعار التفعيل بعد تثبيت العملية في قاعدة البيانات؛ لا ترسل إشعاراً عند التجديد.
+        if (action === "activate") {
+            await sendDriverPush(
+                driver.id,
+                "🎉 تم تفعيل حسابك في أوطو",
+                "مبروك! تمت الموافقة على حسابك وتفعيل اشتراكك. يمكنك الآن الاتصال واستقبال طلبات الرحلات.",
+                {
+                    event: "driver_account_activated",
+                    driverId: String(driver.id),
+                    target: "driver"
+                }
+            );
+        }
+
         return res.json({
             success: true,
             referralRewardGranted,
